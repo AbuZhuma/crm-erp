@@ -1,0 +1,37 @@
+# Lives on the server as /app/crm/docker-compose.yml (uploaded by CI).
+# Layout of the host: abuzhuma repo, infra/README.md.
+# - own network `crm`: cannot reach, and is not reachable from, other containers;
+# - the only way in is 127.0.0.1:18081, proxied by the shared edge nginx
+#   (deploy/edge/crm.abuzhuma.com.conf); the port is listed in abuzhuma infra/ports.md;
+# - everything it owns lives under /app/crm, data included;
+# - memory, CPU and process limits, so it cannot starve the neighbours.
+name: crm
+
+services:
+  web:
+    image: ghcr.io/abuzhuma/crm:${IMAGE_TAG:-latest}
+    container_name: crm
+    restart: unless-stopped
+    env_file: .env            # see deploy/env.example; created once by hand, never touched by CI
+    environment:
+      RUST_LOG: ${RUST_LOG:-info}
+    ports:
+      - "127.0.0.1:18081:8080"
+    volumes:
+      - ./data:/app/data      # SQLite db (+ files later); backed up by infra/scripts/backup.sh
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+    networks:
+      - crm
+
+networks:
+  crm:
+    name: crm

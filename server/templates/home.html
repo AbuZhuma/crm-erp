@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t.home_title }}{% endblock %}
+{% block heading %}{{ t.home_title }}{% endblock %}
+{% block content %}
+<section class="panel empty-state">
+  <h2 class="empty-state-title">{{ t.home_empty_title }}</h2>
+  <p class="text-muted">{{ t.home_empty_text }}</p>
+</section>
+{% endblock %}

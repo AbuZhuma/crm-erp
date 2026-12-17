@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ t.profile_title }}{% endblock %}
+{% block heading %}{{ t.profile_title }}{% endblock %}
+{% block content %}
+{%- if saved %}
+<p class="message message-success" role="status">{{ t.profile_saved }}</p>
+{%- endif %}
+{%- if let Some(e) = error %}
+<p class="message message-error" role="alert">{{ e }}</p>
+{%- endif %}
+<div class="panel-grid">
+  <section class="panel">
+    <dl class="facts">
+      <dt>{{ t.profile_id }}</dt>
+      <dd><code class="id-code">{{ shell.user.public_id }}</code><div class="text-muted">{{ t.profile_id_hint }}</div></dd>
+      <dt>{{ t.profile_username }}</dt>
+      <dd>{{ shell.user.username }}<div class="text-muted"><a href="{{ accounts_url }}/account">{{ t.profile_username_hint }}</a></div></dd>
+      <dt>{{ t.profile_since }}</dt>
+      <dd>{{ t.date(shell.user.account_created_at.as_str()) }}</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <form method="post" action="/profile" class="form">
+      <label class="field">
+        <span class="field-label">{{ t.profile_timezone }}</span>
+        <select name="timezone" class="input">
+          {%- for tz in timezones %}
+          <option{% if *tz == shell.user.timezone.as_str() %} selected{% endif %}>{{ tz }}</option>
+          {%- endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">{{ t.profile_language }}</span>
+        <select name="lang" class="input">
+          <option value=""{% if shell.user.lang.is_none() %} selected{% endif %}>{{ t.lang_auto }}</option>
+          <option value="ru"{% if lang_selected("ru") %} selected{% endif %}>Русский</option>
+          <option value="en"{% if lang_selected("en") %} selected{% endif %}>English</option>
+        </select>
+      </label>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.btn_save }}</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

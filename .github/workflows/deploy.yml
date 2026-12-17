@@ -1,0 +1,131 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/abuzhuma/crm
+  DOMAIN: crm.abuzhuma.com
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE }}:latest
+          build-args: |
+            ASSET_VERSION=${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    # Off until the server exists: set the repository variable DEPLOY=on.
+    if: vars.DEPLOY == 'on'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare ssh
+        env:
+          KEY: ${{ secrets.SSH_KEY }}
+          HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Upload deploy files
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          tar -czf - deploy | ssh -i ~/.ssh/deploy_key "root@$HOST" \
+            'mkdir -p /app/crm && rm -rf /app/crm/deploy && tar -C /app/crm -xzf -'
+      - name: Roll out
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          TAG: ${{ needs.build.outputs.tag }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "root@$HOST" \
+            TAG="$TAG" DOMAIN="$DOMAIN" GHCR_USER="$GHCR_USER" GHCR_TOKEN="$GHCR_TOKEN" bash -s <<'REMOTE'
+            set -euo pipefail
+            cd /app/crm
+            [ -f .env ] || { echo "missing /app/crm/.env (see deploy/env.example)"; exit 1; }
+            [ -x /app/infra/scripts/install-site.sh ] || { echo "infra is not installed (abuzhuma repo, infra/README.md)"; exit 1; }
+            mkdir -p data
+            cp deploy/docker-compose.yml docker-compose.yml
+            if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/" .env; else echo "IMAGE_TAG=$TAG" >> .env; fi
+
+            export DOCKER_CONFIG=/app/crm/.docker
+            mkdir -p "$DOCKER_CONFIG"; chmod 700 "$DOCKER_CONFIG"
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+            docker compose pull -q
+            docker logout ghcr.io >/dev/null 2>&1 || true
+            docker compose up -d --remove-orphans
+
+            status=starting
+            for i in $(seq 1 30); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' crm 2>/dev/null || echo starting)
+              [ "$status" = healthy ] && break
+              sleep 2
+            done
+            [ "$status" = healthy ] || { echo "container not healthy: $status"; docker logs --tail 50 crm; exit 1; }
+            mkdir -p .deployed && echo "$TAG $(date -u +%FT%TZ)" > .deployed/web
+
+            /app/infra/scripts/install-site.sh "$DOMAIN" /app/crm/deploy/edge/$DOMAIN.conf
+
+            code=000
+            for i in $(seq 1 10); do
+              code=$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 15 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/healthz" 2>/dev/null || true)
+              [ "$code" = 200 ] && break
+              sleep 2
+            done
+            echo "https://$DOMAIN/healthz via local edge -> $code"
+            [ "$code" = 200 ] || { echo "edge does not serve the site"; exit 1; }
+
+            docker images ghcr.io/abuzhuma/crm --format '{{.Repository}}:{{.Tag}}' \
+              | grep -vxE "ghcr.io/abuzhuma/crm:($TAG|latest)" \
+              | xargs -r docker rmi >/dev/null 2>&1 || true
+            echo "deployed $TAG"
+          REMOTE

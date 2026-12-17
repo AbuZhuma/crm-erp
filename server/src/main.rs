@@ -1,0 +1,60 @@
+//! crm.abuzhuma.com: a CRM/ERP builder. See `docs/` for the design.
+
+mod app;
+mod auth;
+mod config;
+mod db;
+mod error;
+mod i18n;
+mod routes;
+
+pub use app::AppState;
+
+/// Cache-buster for CSS/JS: CI sets ASSET_VERSION to the commit sha at build time.
+pub const ASSET_VERSION: &str = match option_env!("ASSET_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "info,tower_http=info".into()),
+        )
+        .init();
+
+    let config = config::Config::from_env()?;
+    let db = db::Db::open(&config.database_path)?;
+    let bind = config.bind.clone();
+    let state = AppState::new(config, db)?;
+    let app = app::router(state);
+
+    let listener = tokio::net::TcpListener::bind(&bind).await?;
+    tracing::info!("listening on http://{bind}");
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+    Ok(())
+}
+
+/// Ctrl+C locally, SIGTERM from `docker stop`.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let term = async {
+        if let Ok(mut s) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            s.recv().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let term = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = term => {},
+    }
+}

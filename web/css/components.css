@@ -1,0 +1,79 @@
+/* Reusable components. One block per component; modifiers as .name-variant. */
+
+/* Panel: white surface with a border ---------------------------------------- */
+
+.panel {
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: var(--s4);
+}
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+
+/* Empty state ---------------------------------------------------------------- */
+
+.empty-state { padding: var(--s6) var(--s5); text-align: center; }
+.empty-state-title { font-size: var(--fs-md); margin-bottom: var(--s2); }
+
+/* Text ------------------------------------------------------------------------ */
+
+.text-muted { color: var(--c-text-muted); }
+.id-code { font-size: var(--fs-md); font-weight: 600; user-select: all; }
+
+/* Facts: label / value pairs ---------------------------------------------------- */
+
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s3) var(--s5); margin: 0; }
+.facts dt { color: var(--c-text-muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Messages ---------------------------------------------------------------------- */
+
+.message { padding: var(--s2) var(--s3); margin: 0 0 var(--s4); border: 1px solid; border-left-width: 4px; border-radius: var(--radius); }
+.message-success { color: var(--c-success); background: var(--c-success-bg); }
+.message-error { color: var(--c-error); background: var(--c-error-bg); }
+.message-warning { color: var(--c-warning); background: var(--c-warning-bg); }
+.message-info { color: var(--c-info); background: var(--c-info-bg); }
+
+/* Buttons ------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-h);
+  padding: 0 var(--s4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-panel);
+  color: var(--c-accent);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--c-hover); text-decoration: none; }
+.btn-primary { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-accent-text); }
+.btn-primary:hover { background: var(--c-accent-hover); border-color: var(--c-accent-hover); color: var(--c-accent-text); }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-on-dark { color: var(--c-shell-text); }
+.btn-on-dark:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* Forms ---------------------------------------------------------------------------- */
+
+.form { display: flex; flex-direction: column; gap: var(--s4); }
+.field { display: flex; flex-direction: column; gap: var(--s1); }
+.field-label { font-weight: 600; color: var(--c-text-muted); font-size: var(--fs-sm); }
+.input {
+  height: var(--control-h);
+  padding: 0 var(--s2);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-panel);
+  max-width: 420px;
+}
+.input:focus { outline: none; border-color: var(--c-accent); box-shadow: var(--focus); }
+.form-actions { display: flex; gap: var(--s2); }

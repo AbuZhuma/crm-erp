@@ -1,0 +1,119 @@
+//! Shared state and the router: which address goes to which handler, and the layers
+//! every response passes through.
+
+use axum::{
+    extract::{Request, State},
+    http::{header, HeaderValue, Method, StatusCode},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Router,
+};
+use std::sync::Arc;
+use std::time::Duration;
+use tower::ServiceBuilder;
+use tower_http::{
+    compression::CompressionLayer, services::ServeDir, set_header::SetResponseHeaderLayer,
+    trace::TraceLayer,
+};
+
+use crate::config::Config;
+use crate::db::Db;
+use crate::routes;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub config: Arc<Config>,
+    pub db: Arc<Db>,
+    /// HTTP client for calls to the account service.
+    pub http: reqwest::Client,
+}
+
+impl AppState {
+    pub fn new(config: Config, db: Arc<Db>) -> anyhow::Result<Self> {
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .user_agent(concat!("crm/", env!("CARGO_PKG_VERSION")))
+            .build()?;
+        Ok(AppState {
+            config: Arc::new(config),
+            db,
+            http,
+        })
+    }
+}
+
+/// Content Security Policy: everything from this origin only; no inline scripts.
+const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; \
+                   connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+
+pub fn router(state: AppState) -> Router {
+    let header = |name, value: &'static str| {
+        SetResponseHeaderLayer::if_not_present(name, HeaderValue::from_static(value))
+    };
+
+    let pages = Router::new()
+        .route("/", get(routes::pages::home))
+        .route(
+            "/profile",
+            get(routes::profile::show).post(routes::profile::save),
+        )
+        .route("/auth/login", get(routes::auth::login))
+        .route("/auth/callback", get(routes::auth::callback))
+        .route("/auth/logout", post(routes::auth::logout))
+        .route("/auth/signed-out", get(routes::auth::signed_out))
+        .route("/lang/{code}", get(routes::pages::switch_lang))
+        .fallback(routes::pages::not_found)
+        .layer(header(header::CACHE_CONTROL, "private, no-cache"));
+
+    let api = Router::new()
+        .route("/me", get(routes::api::me))
+        .layer(header(header::CACHE_CONTROL, "no-store"));
+
+    let static_files = ServiceBuilder::new()
+        // Asset URLs carry the build version (`?v=`), so a long cache is safe.
+        .layer(header(
+            header::CACHE_CONTROL,
+            "public, max-age=31536000, immutable",
+        ))
+        .service(ServeDir::new(&state.config.static_dir));
+
+    Router::new()
+        .merge(pages)
+        .nest("/api/v1", api)
+        .route("/healthz", get(routes::pages::health))
+        .nest_service("/static", static_files)
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            same_origin_writes,
+        ))
+        .layer(header(header::CONTENT_SECURITY_POLICY, CSP))
+        .layer(header(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
+        .layer(header(header::REFERRER_POLICY, "same-origin"))
+        .layer(header(header::X_FRAME_OPTIONS, "DENY"))
+        .layer(CompressionLayer::new())
+        .layer(TraceLayer::new_for_http())
+        .with_state(state)
+}
+
+/// Requests that change something must come from this service's own pages. Browsers send
+/// `Origin` with every such request; a foreign one (even another abuzhuma subdomain) is
+/// refused. Requests without `Origin` (API clients, curl) are not from a browser page.
+async fn same_origin_writes(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    let changes = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
+    let origin = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok());
+    match origin {
+        Some(origin) if changes && origin != state.config.public_url => {
+            tracing::warn!(
+                "refused {} {} from origin {origin}",
+                req.method(),
+                req.uri()
+            );
+            (StatusCode::FORBIDDEN, "Cross-origin request refused").into_response()
+        }
+        _ => next.run(req).await,
+    }
+}
