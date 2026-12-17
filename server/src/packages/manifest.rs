@@ -52,3 +52,12 @@ pub struct DatasetFile {
     pub schema: String,
     pub records: Vec<toml::Table>,
 }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoleFile {
+    pub id: String,
+    pub title: I18n,
+    /// Permission atoms (docs/013), e.g. `records.read`.
+    pub permissions: Vec<String>,
+}

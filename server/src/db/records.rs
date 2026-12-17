@@ -15,7 +15,7 @@ pub struct Record {
     pub id: String,
     pub collection_id: String,
     pub revision: i64,
-    /// Member the record belongs to; visibility by hierarchy will use it (stage 2).
+    /// Member the record belongs to: who sees it follows from them (docs/006).
     pub owner: String,
     #[serde(serialize_with = "super::ts::serialize")]
     pub created_at: i64,
@@ -41,6 +41,11 @@ pub fn columns(schema: &Schema) -> Vec<String> {
         .iter()
         .flat_map(|f| f.column_names())
         .collect()
+}
+
+/// The index of live records by owner, made by schema sync for every table.
+pub fn owner_index(table: &str) -> String {
+    format!("{table}__owner")
 }
 
 pub(super) fn select(schema: &Schema) -> String {
@@ -225,4 +230,53 @@ pub fn count_missing_extra(
         params![collection_id, format!("$.{field}")],
         |r| r.get(0),
     )?)
+}
+
+/// Give a record to another member. `false` on a revision mismatch.
+pub fn set_owner(
+    conn: &Connection,
+    schema: &Schema,
+    id: &str,
+    revision: i64,
+    owner: &str,
+    member_id: &str,
+    now: i64,
+) -> Result<bool> {
+    let n = conn
+        .prepare_cached(&format!(
+            "UPDATE \"{}\" SET owner_member_id = ?3, revision = revision + 1, updated_at = ?4, updated_by = ?5 WHERE id = ?1 AND revision = ?2",
+            schema.table
+        ))?
+        .execute(params![id, revision, owner, now, member_id])?;
+    Ok(n == 1)
+}
+
+/// Give every record of `from` in a workspace to `to`, in one table; how many.
+pub fn reassign_all(
+    conn: &Connection,
+    table: &str,
+    workspace_id: &str,
+    from: &str,
+    to: &str,
+    member_id: &str,
+    now: i64,
+) -> Result<usize> {
+    Ok(conn.execute(
+        &format!(
+            "UPDATE \"{table}\" SET owner_member_id = ?3, revision = revision + 1, updated_at = ?4, updated_by = ?5
+             WHERE workspace_id = ?1 AND owner_member_id = ?2"
+        ),
+        params![workspace_id, from, to, now, member_id],
+    )?)
+}
+
+/// Owners of records, by ID, for filtering the journal; missing IDs are left out.
+pub fn owners(conn: &Connection, table: &str, ids: &[&str]) -> Result<Vec<(String, String)>> {
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT id, owner_member_id FROM \"{table}\" WHERE id IN (SELECT value FROM json_each(?1))"
+    ))?;
+    let rows = stmt.query_map([serde_json::to_string(ids)?], |r| {
+        Ok((r.get(0)?, r.get(1)?))
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }

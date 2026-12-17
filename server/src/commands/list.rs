@@ -6,11 +6,12 @@ use serde::Serialize;
 use serde_json::{json, Value as Json};
 
 use super::access::{self, Need};
-use super::{values, Caller};
+use super::{values, Caller, Env};
+use crate::access::atoms::RECORDS_READ;
+use crate::access::Scope;
 use crate::db::record_list::{self, Deleted, Filter, ListQuery};
 use crate::error::ApiError;
 use crate::fields::{self, Field, FieldDef, Op, Options, Title};
-use crate::packages::Registry;
 
 pub const PAGE_DEFAULT: usize = 50;
 pub const PAGE_MAX: usize = 500;
@@ -88,18 +89,22 @@ fn decode_cursor(raw: &str, sort: &str) -> Result<(Sql, String), ApiError> {
 /// `cursor`, `deleted=exclude|include|only`, `fields=a,b`, `count=true`.
 pub fn records(
     conn: &Connection,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     ws: &str,
     coll_id: &str,
     params: &[(String, String)],
 ) -> Result<RecordPage, ApiError> {
-    access::workspace(conn, caller, ws, Need::Read)?;
-    let t = values::load(conn, reg, ws, coll_id)?;
+    let a = access::workspace(conn, env, caller, ws, Need::Read)?;
+    a.find_collection(coll_id)?;
+    a.require(RECORDS_READ, &Scope::Collection(coll_id.to_string()))?;
+    let t = values::load(conn, &env.reg, ws, coll_id)?;
+    let hidden = a.hidden(coll_id, &t.schema, &t.coll.fields);
     let schema = &t.schema;
+    // Fields the member may not read do not exist for filters, sorting and `fields`.
+    let readable = |id: &str| schema.field(id).filter(|_| !hidden.hides(id));
     let field_or_common = |id: &str| {
-        schema
-            .field(id)
+        readable(id)
             .map(|f| (f.column_names()[0].clone(), None))
             .or_else(|| common_field(id).map(|f| (id.to_string(), Some(f))))
     };
@@ -112,6 +117,7 @@ pub fn records(
         after: None,
         limit: PAGE_DEFAULT,
         deleted: Deleted::Exclude,
+        owners: a.owners_filter(),
     };
     let (mut sort_key, mut cursor, mut pick, mut want_count) =
         (String::from("id"), None, None::<Vec<String>>, false);
@@ -121,7 +127,7 @@ pub fn records(
                 .ok_or_else(|| bad("unknown_field", "no such field to filter on", key))?;
             let field = common
                 .as_ref()
-                .or_else(|| schema.field(id))
+                .or_else(|| readable(id))
                 .ok_or_else(|| bad("unknown_field", "no such field", key))?;
             let (op_name, raw) = value
                 .split_once(':')
@@ -196,7 +202,7 @@ pub fn records(
                     .filter(|s| !s.is_empty())
                     .map(str::to_string)
                     .collect();
-                if let Some(f) = list.iter().find(|f| schema.field(f).is_none()) {
+                if let Some(f) = list.iter().find(|f| readable(f).is_none()) {
                     return Err(bad("unknown_field", format!("no field `{f}`"), "fields"));
                 }
                 pick = Some(list);
@@ -229,6 +235,7 @@ pub fn records(
     let items = rows
         .into_iter()
         .map(|mut r| {
+            a.cut_record(&mut r, &hidden);
             if let Some(keep) = &pick {
                 r.fields.retain(|k, _| keep.contains(k));
             }

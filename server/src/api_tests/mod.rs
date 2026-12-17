@@ -2,7 +2,11 @@
 
 mod access;
 mod fields;
+mod limits;
+mod members;
 mod perf;
+mod perf_access;
 mod pipeline;
 mod records;
+mod rights;
 mod structure;

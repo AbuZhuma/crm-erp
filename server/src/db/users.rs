@@ -53,6 +53,18 @@ pub fn sign_in(conn: &Connection, who: &SignedIn, default_timezone: &str) -> Res
     Ok(())
 }
 
+/// Someone invited before their first sign-in: known by ID and name, never signed in
+/// (`last_login_at` 0). A known account only gets its name refreshed.
+pub fn remember(conn: &Connection, who: &SignedIn, default_timezone: &str) -> Result<()> {
+    conn.execute(
+        "INSERT INTO users (public_id, username, timezone, account_created_at, first_seen_at, last_login_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, 0)
+         ON CONFLICT(public_id) DO UPDATE SET username = excluded.username",
+        params![who.public_id, who.username, default_timezone, who.account_created_at, now_ms()],
+    )?;
+    Ok(())
+}
+
 pub fn get(conn: &Connection, public_id: &str) -> Result<Option<User>> {
     Ok(conn
         .query_row(

@@ -4,13 +4,16 @@ use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
-use super::access::{self, Need};
+use super::access::{self, Access, Need};
 use super::records::{self as record_cmds, CreateInput as RecordInput};
-use super::{check_revision, clean_name, place, values, Caller, Entry, Journal, MAX_COLLECTIONS};
+use super::{
+    check_revision, clean_name, place, values, Caller, Entry, Env, Journal, MAX_COLLECTIONS,
+};
+use crate::access::atoms::SECTION_CONFIGURE;
+use crate::access::Scope;
 use crate::db::collections::{self, Collection};
-use crate::db::{new_id, sections};
+use crate::db::{self, new_id, sections};
 use crate::error::ApiError;
-use crate::packages::Registry;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,29 +37,40 @@ pub struct UpdateInput {
     pub position: Option<i64>,
 }
 
-pub fn find(conn: &Connection, ws_id: &str, id: &str) -> Result<Collection, ApiError> {
+/// A collection the member sees.
+pub fn find(conn: &Connection, a: &Access, id: &str) -> Result<Collection, ApiError> {
+    a.find_collection(id)?;
+    load(conn, &a.ws.id, id)
+}
+
+/// A collection as it is now, also one made in this transaction.
+fn load(conn: &Connection, ws_id: &str, id: &str) -> Result<Collection, ApiError> {
     collections::get(conn, ws_id, id)?.ok_or_else(|| ApiError::not_found("collection"))
 }
 
-fn live_section(conn: &Connection, ws_id: &str, id: &str) -> Result<(), ApiError> {
-    match sections::get(conn, ws_id, id)? {
+/// A live section the member may put collections into.
+fn live_section(conn: &Connection, a: &Access, id: &str) -> Result<(), ApiError> {
+    match sections::get(conn, &a.ws.id, id)?.filter(|_| a.sees_section(id)) {
         None => Err(ApiError::invalid("invalid_section", "no such section").field("section_id")),
         Some(s) if s.archived_at.is_some() => {
             Err(ApiError::invalid("invalid_section", "the section is archived").field("section_id"))
         }
-        Some(_) => Ok(()),
+        Some(_) => a
+            .require(SECTION_CONFIGURE, &Scope::Section(id.to_string()))
+            .map_err(|e| e.field("section_id")),
     }
 }
 
 pub fn create(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     ws_id: &str,
     input: CreateInput,
 ) -> Result<Collection, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
+    let reg = &env.reg;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let schema = reg
         .schema(&input.schema)
         .ok_or_else(|| ApiError::invalid("unknown_schema", "no such schema").field("schema"))?;
@@ -78,7 +92,7 @@ pub fn create(
             }
         }
     }
-    live_section(conn, ws_id, &input.section_id)?;
+    live_section(conn, &a, &input.section_id)?;
     if collections::count(conn, ws_id)? >= MAX_COLLECTIONS {
         return Err(ApiError::conflict(
             "limit_reached",
@@ -109,6 +123,7 @@ pub fn create(
     collections::insert(conn, &c)?;
     siblings.insert(at, c.id.clone());
     collections::set_positions(conn, &siblings)?;
+    db::access::bump(conn, ws_id)?;
     let after = json!({ "name": c.name, "schema": c.schema_id, "section_id": c.section_id, "position": at });
     j.record(
         conn,
@@ -133,19 +148,21 @@ pub fn create(
             record_cmds::insert(conn, j, reg, &a, &target, &input)?;
         }
     }
-    find(conn, ws_id, &c.id)
+    load(conn, ws_id, &c.id)
 }
 
 pub fn update(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
     ws_id: &str,
     id: &str,
     input: UpdateInput,
 ) -> Result<Collection, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let old = find(conn, ws_id, id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    let old = find(conn, &a, id)?;
+    a.require(SECTION_CONFIGURE, &Scope::Collection(id.to_string()))?;
     check_revision(old.revision, input.revision)?;
     let name = match &input.name {
         Some(n) => clean_name(n, "name")?,
@@ -156,7 +173,8 @@ pub fn update(
         .clone()
         .unwrap_or_else(|| old.section_id.clone());
     if section != old.section_id {
-        live_section(conn, ws_id, &section)?;
+        live_section(conn, &a, &section)?;
+        db::access::bump(conn, ws_id)?;
     }
     let mut old_siblings = collections::ids_in_section(conn, &old.section_id)?;
     old_siblings.retain(|c| c != id);
@@ -203,19 +221,21 @@ pub fn update(
             after: Some(Json::Object(after)),
         },
     )?;
-    find(conn, ws_id, id)
+    load(conn, ws_id, id)
 }
 
 pub fn set_archived(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
     ws_id: &str,
     id: &str,
     archive: bool,
 ) -> Result<Collection, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let old = find(conn, ws_id, id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    let old = find(conn, &a, id)?;
+    a.require(SECTION_CONFIGURE, &Scope::Collection(id.to_string()))?;
     match (archive, old.archived_at) {
         (true, Some(_)) => {
             return Err(ApiError::conflict(
@@ -232,7 +252,7 @@ pub fn set_archived(
         _ => {}
     }
     if !archive {
-        live_section(conn, ws_id, &old.section_id)?;
+        live_section(conn, &a, &old.section_id)?;
     }
     collections::set_archived(conn, id, archive.then_some(j.now))?;
     j.record(
@@ -248,5 +268,5 @@ pub fn set_archived(
             after: None,
         },
     )?;
-    find(conn, ws_id, id)
+    load(conn, ws_id, id)
 }

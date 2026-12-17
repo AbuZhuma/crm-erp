@@ -1,0 +1,20 @@
+id = "core.admin"
+title = { ru = "Администратор пространства", en = "Workspace administrator" }
+permissions = [
+    "workspace.configure",
+    "members.invite",
+    "members.manage",
+    "positions.manage",
+    "roles.manage",
+    "access.manage",
+    "section.view",
+    "section.configure",
+    "records.read",
+    "records.create",
+    "records.update",
+    "records.delete",
+    "records.restore",
+    "records.reassign",
+    "field.read",
+    "field.write",
+]

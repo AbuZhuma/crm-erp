@@ -10,14 +10,15 @@ use crate::AppState;
 
 pub async fn openapi(State(state): State<AppState>, ApiCaller(c): ApiCaller) -> ApiResult {
     let caller = c.clone();
+    let env = state.env();
     let scope = read(&state, move |conn| {
         let mut workspaces = Vec::new();
         for ws in q::workspaces(conn, &caller)?
             .into_iter()
             .filter(|w| w.archived_at.is_none())
         {
-            let sections = q::sections(conn, &caller, &ws.id)?;
-            let collections = q::collections(conn, &caller, &ws.id)?;
+            let sections = q::sections(conn, &env, &caller, &ws.id)?;
+            let collections = q::readable_collections(conn, &env, &caller, &ws.id)?;
             workspaces.push((ws, sections, collections));
         }
         Ok(Scope { workspaces })

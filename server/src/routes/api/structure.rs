@@ -5,8 +5,8 @@ use axum::{
     http::StatusCode,
 };
 
-use super::{json, read, ApiCaller, Cmd, Empty};
-use crate::commands::{self, collections as coll, read as q, sections as sec, user_fields as uf};
+use super::{command, query, ApiCaller, Cmd, Empty};
+use crate::commands::{collections as coll, read as q, sections as sec, user_fields as uf};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -15,7 +15,7 @@ pub async fn sections(
     ApiCaller(c): ApiCaller,
     Path(ws): Path<String>,
 ) -> ApiResult {
-    json(read(&state, move |conn| q::sections(conn, &c, &ws)).await?)
+    query(&state, move |conn, env| q::sections(conn, env, &c, &ws)).await
 }
 
 pub async fn section(
@@ -23,7 +23,7 @@ pub async fn section(
     ApiCaller(c): ApiCaller,
     Path((ws, id)): Path<(String, String)>,
 ) -> ApiResult {
-    json(read(&state, move |conn| q::section(conn, &c, &ws, &id)).await?)
+    query(&state, move |conn, env| q::section(conn, env, &c, &ws, &id)).await
 }
 
 pub async fn create_section(
@@ -32,12 +32,12 @@ pub async fn create_section(
     Path(ws): Path<String>,
     body: Cmd<sec::CreateInput>,
 ) -> ApiResult {
-    commands::run(
+    command(
         &state,
         &c,
         body.key,
         StatusCode::CREATED,
-        move |tx, j, c| sec::create(tx, j, c, &ws, body.body),
+        move |tx, j, env, c| sec::create(tx, j, env, c, &ws, body.body),
     )
     .await
 }
@@ -48,9 +48,13 @@ pub async fn update_section(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<sec::UpdateInput>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        sec::update(tx, j, c, &ws, &id, body.body)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| sec::update(tx, j, env, c, &ws, &id, body.body),
+    )
     .await
 }
 
@@ -60,9 +64,13 @@ pub async fn archive_section(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<Empty>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        sec::set_archived(tx, j, c, &ws, &id, true)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| sec::set_archived(tx, j, env, c, &ws, &id, true),
+    )
     .await
 }
 
@@ -72,9 +80,13 @@ pub async fn restore_section(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<Empty>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        sec::set_archived(tx, j, c, &ws, &id, false)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| sec::set_archived(tx, j, env, c, &ws, &id, false),
+    )
     .await
 }
 
@@ -83,7 +95,7 @@ pub async fn collections(
     ApiCaller(c): ApiCaller,
     Path(ws): Path<String>,
 ) -> ApiResult {
-    json(read(&state, move |conn| q::collections(conn, &c, &ws)).await?)
+    query(&state, move |conn, env| q::collections(conn, env, &c, &ws)).await
 }
 
 pub async fn collection(
@@ -91,7 +103,10 @@ pub async fn collection(
     ApiCaller(c): ApiCaller,
     Path((ws, id)): Path<(String, String)>,
 ) -> ApiResult {
-    json(read(&state, move |conn| q::collection(conn, &c, &ws, &id)).await?)
+    query(&state, move |conn, env| {
+        q::collection(conn, env, &c, &ws, &id)
+    })
+    .await
 }
 
 pub async fn create_collection(
@@ -100,13 +115,12 @@ pub async fn create_collection(
     Path(ws): Path<String>,
     body: Cmd<coll::CreateInput>,
 ) -> ApiResult {
-    let reg = state.registry.clone();
-    commands::run(
+    command(
         &state,
         &c,
         body.key,
         StatusCode::CREATED,
-        move |tx, j, c| coll::create(tx, j, c, &reg, &ws, body.body),
+        move |tx, j, env, c| coll::create(tx, j, env, c, &ws, body.body),
     )
     .await
 }
@@ -117,9 +131,13 @@ pub async fn update_collection(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<coll::UpdateInput>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        coll::update(tx, j, c, &ws, &id, body.body)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| coll::update(tx, j, env, c, &ws, &id, body.body),
+    )
     .await
 }
 
@@ -129,9 +147,13 @@ pub async fn archive_collection(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<Empty>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        coll::set_archived(tx, j, c, &ws, &id, true)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| coll::set_archived(tx, j, env, c, &ws, &id, true),
+    )
     .await
 }
 
@@ -141,9 +163,13 @@ pub async fn restore_collection(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<Empty>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        coll::set_archived(tx, j, c, &ws, &id, false)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| coll::set_archived(tx, j, env, c, &ws, &id, false),
+    )
     .await
 }
 
@@ -153,13 +179,12 @@ pub async fn add_field(
     Path((ws, id)): Path<(String, String)>,
     body: Cmd<uf::AddInput>,
 ) -> ApiResult {
-    let reg = state.registry.clone();
-    commands::run(
+    command(
         &state,
         &c,
         body.key,
         StatusCode::CREATED,
-        move |tx, j, c| uf::add(tx, j, c, &reg, &ws, &id, body.body),
+        move |tx, j, env, c| uf::add(tx, j, env, c, &ws, &id, body.body),
     )
     .await
 }
@@ -170,21 +195,20 @@ pub async fn update_field(
     Path((ws, id, field)): Path<(String, String, String)>,
     body: Cmd<uf::UpdateInput>,
 ) -> ApiResult {
-    let reg = state.registry.clone();
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        uf::update(
-            tx,
-            j,
-            c,
-            &reg,
-            uf::FieldPath {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| {
+            let path = uf::FieldPath {
                 ws: &ws,
                 coll: &id,
                 field: &field,
-            },
-            body.body,
-        )
-    })
+            };
+            uf::update(tx, j, env, c, path, body.body)
+        },
+    )
     .await
 }
 
@@ -194,20 +218,19 @@ pub async fn remove_field(
     Path((ws, id, field)): Path<(String, String, String)>,
     body: Cmd<uf::RemoveInput>,
 ) -> ApiResult {
-    let reg = state.registry.clone();
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        uf::remove(
-            tx,
-            j,
-            c,
-            &reg,
-            uf::FieldPath {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| {
+            let path = uf::FieldPath {
                 ws: &ws,
                 coll: &id,
                 field: &field,
-            },
-            body.body,
-        )
-    })
+            };
+            uf::remove(tx, j, env, c, path, body.body)
+        },
+    )
     .await
 }

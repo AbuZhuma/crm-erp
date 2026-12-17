@@ -7,12 +7,13 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
 use super::access::{self, Access, Need};
-use super::{check_revision, values, Caller, Entry, Journal, MAX_USER_FIELDS};
+use super::{check_revision, values, Caller, Entry, Env, Journal, MAX_USER_FIELDS};
+use crate::access::atoms::SECTION_CONFIGURE;
+use crate::access::Scope;
 use crate::db::collections::{self, Collection};
 use crate::db::records;
 use crate::error::ApiError;
 use crate::fields::{FieldDef, Title};
-use crate::packages::Registry;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -45,14 +46,16 @@ pub struct FieldPath<'a> {
 
 fn open(
     conn: &Connection,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     ws_id: &str,
     coll_id: &str,
     revision: i64,
 ) -> Result<(Access, values::Target), ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let t = values::load(conn, reg, ws_id, coll_id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    a.find_collection(coll_id)?;
+    a.require(SECTION_CONFIGURE, &Scope::Collection(coll_id.to_string()))?;
+    let t = values::load(conn, &env.reg, ws_id, coll_id)?;
     if t.coll.archived_at.is_some() {
         return Err(ApiError::conflict(
             "archived",
@@ -111,13 +114,13 @@ fn save(
 pub fn add(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     ws_id: &str,
     coll_id: &str,
     input: AddInput,
 ) -> Result<Collection, ApiError> {
-    let (a, t) = open(conn, caller, reg, ws_id, coll_id, input.revision)?;
+    let (a, t) = open(conn, env, caller, ws_id, coll_id, input.revision)?;
     if t.coll.fields.len() >= MAX_USER_FIELDS {
         return Err(ApiError::conflict(
             "limit_reached",
@@ -135,7 +138,7 @@ pub fn add(
         .field("field.id"));
     }
     if let Some(target) = &def.options.target {
-        if reg.schema(target).is_none() && !reg.interfaces.contains_key(target) {
+        if env.reg.schema(target).is_none() && !env.reg.interfaces.contains_key(target) {
             return Err(
                 ApiError::invalid("invalid_field", format!("unknown target `{target}`"))
                     .field("field.target"),
@@ -165,8 +168,8 @@ pub fn add(
 pub fn update(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     path: FieldPath,
     input: UpdateInput,
 ) -> Result<Collection, ApiError> {
@@ -175,7 +178,7 @@ pub fn update(
         coll: coll_id,
         field: field_id,
     } = path;
-    let (a, t) = open(conn, caller, reg, ws_id, coll_id, input.revision)?;
+    let (a, t) = open(conn, env, caller, ws_id, coll_id, input.revision)?;
     let mut fields = t.coll.fields.clone();
     let def = fields
         .iter_mut()
@@ -221,8 +224,8 @@ pub fn update(
 pub fn remove(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     path: FieldPath,
     input: RemoveInput,
 ) -> Result<Collection, ApiError> {
@@ -231,7 +234,7 @@ pub fn remove(
         coll: coll_id,
         field: field_id,
     } = path;
-    let (a, t) = open(conn, caller, reg, ws_id, coll_id, input.revision)?;
+    let (a, t) = open(conn, env, caller, ws_id, coll_id, input.revision)?;
     let Some(pos) = t.coll.fields.iter().position(|f| f.id == field_id) else {
         return Err(ApiError::not_found("field"));
     };

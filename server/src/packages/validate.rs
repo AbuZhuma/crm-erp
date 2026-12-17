@@ -95,6 +95,7 @@ impl Loader {
             ),
             ("schema", self.reg.schemas.keys().cloned().collect()),
             ("dataset", self.reg.datasets.keys().cloned().collect()),
+            ("role", self.reg.roles.keys().cloned().collect()),
             (
                 "field type",
                 TYPES.iter().map(|(id, _)| id.to_string()).collect(),

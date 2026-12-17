@@ -4,7 +4,7 @@ use anyhow::Result;
 use rusqlite::types::Value as Sql;
 use rusqlite::{params_from_iter, Connection};
 
-use super::records::{from_row, select, Record};
+use super::records::{from_row, owner_index, select, Record};
 use crate::fields::Op;
 use crate::packages::Schema;
 
@@ -31,6 +31,23 @@ pub struct ListQuery {
     pub after: Option<(Sql, String)>,
     pub limit: usize,
     pub deleted: Deleted,
+    /// Only records of these owners (JSON list of member IDs); `None`: everyone's.
+    pub owners: Option<String>,
+}
+
+/// Up to this many owners, the owner index reads only their records; SQLite would
+/// otherwise walk the whole collection in ID order (3.6 ms against 0.15 ms on 100k
+/// records with two visible owners). With more owners its own plan is as fast.
+const FEW_OWNERS: usize = 100;
+
+/// `INDEXED BY` for few visible owners; the index holds only live records.
+fn index_hint(q: &ListQuery, schema: &Schema) -> String {
+    match &q.owners {
+        Some(list) if q.deleted == Deleted::Exclude && list.matches(',').count() < FEW_OWNERS => {
+            format!(" INDEXED BY \"{}\"", owner_index(&schema.table))
+        }
+        _ => String::new(),
+    }
 }
 
 fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
@@ -44,6 +61,10 @@ fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
         Deleted::Exclude => sql += " AND deleted_at IS NULL",
         Deleted::Only => sql += " AND deleted_at IS NOT NULL",
         Deleted::Include => {}
+    }
+    if let Some(list) = &q.owners {
+        let v = push(&mut values, Sql::Text(list.clone()));
+        sql += &format!(" AND owner_member_id IN (SELECT value FROM json_each({v}))");
     }
     for f in &q.filters {
         let c = format!("\"{}\"", f.column);
@@ -97,7 +118,12 @@ pub fn list(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<Vec<Rec
         None => format!(" ORDER BY id {dir}"),
     };
     values.push(Sql::Integer(q.limit as i64 + 1));
-    let sql = format!("{}{cond}{order} LIMIT ?{}", select(schema), values.len());
+    let sql = format!(
+        "{}{}{cond}{order} LIMIT ?{}",
+        select(schema),
+        index_hint(q, schema),
+        values.len()
+    );
     let mut stmt = conn.prepare_cached(&sql)?;
     let rows = stmt.query_map(params_from_iter(values), |r| from_row(schema, r))?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -105,7 +131,11 @@ pub fn list(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<Vec<Rec
 
 pub fn count(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<i64> {
     let (cond, values) = conditions(q, false);
-    let sql = format!("SELECT COUNT(*) FROM \"{}\"{cond}", schema.table);
+    let sql = format!(
+        "SELECT COUNT(*) FROM \"{}\"{}{cond}",
+        schema.table,
+        index_hint(q, schema)
+    );
     Ok(conn
         .prepare_cached(&sql)?
         .query_row(params_from_iter(values), |r| r.get(0))?)

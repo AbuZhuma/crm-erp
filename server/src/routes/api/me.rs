@@ -111,6 +111,7 @@ pub async fn create_token(
         last_used_at: None,
     };
     let saved = token.clone();
+    let env = state.env();
     state
         .db
         .write(move |tx| {
@@ -122,7 +123,7 @@ pub async fn create_token(
                 .into());
             }
             for ws in saved.workspaces.iter().flatten() {
-                access::workspace(tx, &c, ws, access::Need::Read)
+                access::workspace(tx, &env, &c, ws, access::Need::Read)
                     .map_err(|e| e.field("workspaces"))?;
             }
             tokens::insert(tx, &saved, &hash)

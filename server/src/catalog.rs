@@ -3,8 +3,10 @@
 
 use serde_json::{json, Value as Json};
 
+use crate::access::atoms::ATOMS;
 use crate::fields::{Field, TYPES};
 use crate::packages::registry::package_of;
+use crate::packages::registry::Role;
 use crate::packages::{Registry, Schema};
 
 /// A field as the catalog and the API reference show it.
@@ -28,6 +30,19 @@ fn schema_json(reg: &Registry, s: &Schema) -> Json {
     })
 }
 
+fn role_json(r: &Role) -> Json {
+    json!({ "id": r.id, "kind": "role", "package": r.package, "title": r.title, "permissions": r.permissions })
+}
+
+/// Every permission atom with the narrowest object it can be granted on.
+fn atoms_json() -> Json {
+    const LEVELS: [&str; 4] = ["workspace", "section", "collection", "field"];
+    json!(ATOMS
+        .iter()
+        .map(|(id, level)| json!({ "id": id, "narrowest": LEVELS[*level as usize] }))
+        .collect::<Vec<_>>())
+}
+
 pub fn build(reg: &Registry) -> Json {
     let packages: Vec<Json> = reg
         .packages
@@ -49,7 +64,8 @@ pub fn build(reg: &Registry) -> Json {
         .values()
         .map(|d| json!({ "id": d.id, "kind": "dataset", "package": d.package, "title": d.title, "schema": d.schema, "records": d.records.len() }))
         .collect();
-    json!({ "packages": packages, "field_types": field_types, "interfaces": interfaces, "schemas": schemas, "datasets": datasets })
+    let roles: Vec<Json> = reg.roles.values().map(role_json).collect();
+    json!({ "packages": packages, "field_types": field_types, "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles, "permissions": atoms_json() })
 }
 
 /// The heading of a wiki text in both languages, without `#`.
@@ -73,6 +89,7 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
             .keys()
             .chain(reg.schemas.keys())
             .chain(reg.datasets.keys())
+            .chain(reg.roles.keys())
             .filter(|d| package_of(d) == id)
             .collect();
         json!({ "id": p.id, "kind": "package", "version": p.version, "title": p.title, "description": p.description, "depends": p.depends, "details": details })
@@ -87,6 +104,8 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
         json!({ "id": i.id, "kind": "interface", "package": i.package, "title": i.title, "fields": i.fields, "implemented_by": by })
     } else if let Some(d) = reg.datasets.get(id) {
         json!({ "id": d.id, "kind": "dataset", "package": d.package, "title": d.title, "schema": d.schema, "records": d.records })
+    } else if let Some(r) = reg.roles.get(id) {
+        role_json(r)
     } else if TYPES.iter().any(|(t, _)| *t == id) {
         json!({ "id": id, "kind": "field_type", "package": package_of(id) })
     } else {

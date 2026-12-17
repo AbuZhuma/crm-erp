@@ -86,6 +86,18 @@ strings! {
     api_download,
     api_no_collections,
     api_required,
+    nav_invitations,
+    inv_title,
+    inv_empty_title,
+    inv_empty_text,
+    inv_from,
+    inv_sent,
+    inv_expires,
+    inv_accept,
+    inv_decline,
+    inv_accepted,
+    inv_declined,
+    inv_failed,
 }
 
 impl Strings {

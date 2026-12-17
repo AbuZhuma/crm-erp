@@ -1,12 +1,12 @@
-//! Workspaces, their members and their journal.
+//! Workspaces, their journal, and handing a workspace over.
 
 use axum::{
     extract::{Path, State},
     http::StatusCode,
 };
 
-use super::{json, read, ApiCaller, Cmd, Empty, Params};
-use crate::commands::{self, read as q, workspaces as cmd};
+use super::{command, json, query, read, ApiCaller, Cmd, Empty, Params};
+use crate::commands::{read as q, workspaces as cmd};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -19,7 +19,7 @@ pub async fn get(
     ApiCaller(c): ApiCaller,
     Path(ws): Path<String>,
 ) -> ApiResult {
-    json(read(&state, move |conn| q::workspace(conn, &c, &ws)).await?)
+    query(&state, move |conn, env| q::workspace(conn, env, &c, &ws)).await
 }
 
 pub async fn create(
@@ -27,13 +27,12 @@ pub async fn create(
     ApiCaller(c): ApiCaller,
     body: Cmd<cmd::CreateInput>,
 ) -> ApiResult {
-    let limit = state.config.max_own_workspaces;
-    commands::run(
+    command(
         &state,
         &c,
         body.key,
         StatusCode::CREATED,
-        move |tx, j, c| cmd::create(tx, j, c, limit, body.body),
+        move |tx, j, env, c| cmd::create(tx, j, env, c, body.body),
     )
     .await
 }
@@ -44,9 +43,13 @@ pub async fn rename(
     Path(ws): Path<String>,
     body: Cmd<cmd::UpdateInput>,
 ) -> ApiResult {
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        cmd::rename(tx, j, c, &ws, body.body)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| cmd::rename(tx, j, env, c, &ws, body.body),
+    )
     .await
 }
 
@@ -56,10 +59,13 @@ pub async fn archive(
     Path(ws): Path<String>,
     body: Cmd<Empty>,
 ) -> ApiResult {
-    let limit = state.config.max_own_workspaces;
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        cmd::set_archived(tx, j, c, limit, &ws, true)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| cmd::set_archived(tx, j, env, c, &ws, true),
+    )
     .await
 }
 
@@ -69,19 +75,30 @@ pub async fn restore(
     Path(ws): Path<String>,
     body: Cmd<Empty>,
 ) -> ApiResult {
-    let limit = state.config.max_own_workspaces;
-    commands::run(&state, &c, body.key, StatusCode::OK, move |tx, j, c| {
-        cmd::set_archived(tx, j, c, limit, &ws, false)
-    })
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| cmd::set_archived(tx, j, env, c, &ws, false),
+    )
     .await
 }
 
-pub async fn members(
+pub async fn transfer(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,
     Path(ws): Path<String>,
+    body: Cmd<cmd::TransferInput>,
 ) -> ApiResult {
-    json(read(&state, move |conn| q::members(conn, &c, &ws)).await?)
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| cmd::transfer(tx, j, env, c, &ws, body.body),
+    )
+    .await
 }
 
 /// `?since=<seq>&limit=`: what happened after `since`.
@@ -94,10 +111,8 @@ pub async fn changes(
     p.only(&["since", "limit"])?;
     let since = p.int("since")?.unwrap_or(0);
     let limit = p.int("limit")?;
-    json(
-        read(&state, move |conn| {
-            q::changes_since(conn, &c, &ws, since, limit)
-        })
-        .await?,
-    )
+    query(&state, move |conn, env| {
+        q::changes_since(conn, env, &c, &ws, since, limit)
+    })
+    .await
 }

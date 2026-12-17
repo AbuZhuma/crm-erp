@@ -22,7 +22,6 @@ const LATER_KINDS: &[&str] = &[
     "metrics",
     "widgets",
     "templates",
-    "roles",
 ];
 const MAX_FIELDS: usize = 200;
 const PACKAGE_ID_MAX: usize = 20;
@@ -59,7 +58,7 @@ pub fn table_to_json(t: toml::Table) -> Result<Map<String, Json>, String> {
         .collect()
 }
 
-fn read_toml<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
+pub(super) fn read_toml<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
     toml::from_str(&text).map_err(|e| e.to_string())
 }
@@ -154,7 +153,7 @@ impl Loader {
             match kind.as_str() {
                 "package.toml" => {}
                 "src" if path.is_dir() => {}
-                "interfaces" | "schemas" | "datasets" if path.is_dir() => {
+                "interfaces" | "schemas" | "datasets" | "roles" if path.is_dir() => {
                     self.load_kind(&name, &kind, &path)
                 }
                 "wiki" if path.is_dir() => self.load_wiki(&name, &path),
@@ -176,7 +175,7 @@ impl Loader {
         );
     }
 
-    fn check_i18n(&mut self, path: &Path, what: &str, t: &I18n) {
+    pub(super) fn check_i18n(&mut self, path: &Path, what: &str, t: &I18n) {
         if t.ru.trim().is_empty() || t.en.trim().is_empty() {
             self.error(path, format!("{what} needs non-empty `ru` and `en`"));
         }
@@ -201,6 +200,7 @@ impl Loader {
             let result = match kind {
                 "interfaces" => self.load_interface(package, &id, &path),
                 "schemas" => self.load_schema(package, &id, &path),
+                "roles" => self.load_role(package, &id, &path),
                 _ => self.load_dataset(package, &id, &path),
             };
             if let Err(e) = result {
@@ -210,7 +210,7 @@ impl Loader {
         }
     }
 
-    fn expect_id(found: &str, id: &str) -> Result<(), String> {
+    pub(super) fn expect_id(found: &str, id: &str) -> Result<(), String> {
         if found == id {
             Ok(())
         } else {

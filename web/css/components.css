@@ -77,3 +77,8 @@
 }
 .input:focus { outline: none; border-color: var(--c-accent); box-shadow: var(--focus); }
 .form-actions { display: flex; gap: var(--s2); }
+
+/* Panel title ------------------------------------------------------------------- */
+
+.panel-title { font-size: var(--fs-md); margin: 0 0 var(--s3); }
+.panel .form-actions { margin-top: var(--s4); }

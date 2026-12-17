@@ -4,12 +4,14 @@ use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
-use super::access::{self, Need};
+use super::access::{self, Access, Need};
 use super::{
-    check_revision, clean_name, double_option, place, Caller, Entry, Journal, MAX_SECTIONS,
+    check_revision, clean_name, double_option, place, Caller, Entry, Env, Journal, MAX_SECTIONS,
 };
-use crate::db::new_id;
+use crate::access::atoms::SECTION_CONFIGURE;
+use crate::access::Scope;
 use crate::db::sections::{self, Section};
+use crate::db::{self, new_id};
 use crate::error::ApiError;
 
 #[derive(Deserialize)]
@@ -31,15 +33,32 @@ pub struct UpdateInput {
     pub position: Option<i64>,
 }
 
-pub fn find(conn: &Connection, ws_id: &str, id: &str) -> Result<Section, ApiError> {
+/// A section the member sees.
+pub fn find(conn: &Connection, a: &Access, id: &str) -> Result<Section, ApiError> {
+    if !a.sees_section(id) {
+        return Err(ApiError::not_found("section"));
+    }
+    load(conn, &a.ws.id, id)
+}
+
+/// A section as it is now, also one made in this transaction.
+fn load(conn: &Connection, ws_id: &str, id: &str) -> Result<Section, ApiError> {
     sections::get(conn, ws_id, id)?.ok_or_else(|| ApiError::not_found("section"))
 }
 
-fn live_parent(conn: &Connection, ws_id: &str, parent: Option<&str>) -> Result<(), ApiError> {
+/// Where a section is put: under `parent` or at the top. Configuring there is needed.
+fn may_place(a: &Access, parent: Option<&str>) -> Result<(), ApiError> {
+    let scope = parent.map_or(Scope::Workspace, |p| Scope::Section(p.to_string()));
+    a.require(SECTION_CONFIGURE, &scope)
+}
+
+fn live_parent(conn: &Connection, a: &Access, parent: Option<&str>) -> Result<(), ApiError> {
     if let Some(p) = parent {
-        let s = sections::get(conn, ws_id, p)?.ok_or_else(|| {
-            ApiError::invalid("invalid_parent", "no such section").field("parent_id")
-        })?;
+        let s = sections::get(conn, &a.ws.id, p)?
+            .filter(|_| a.sees_section(p))
+            .ok_or_else(|| {
+                ApiError::invalid("invalid_parent", "no such section").field("parent_id")
+            })?;
         if s.archived_at.is_some() {
             return Err(
                 ApiError::invalid("invalid_parent", "the section is archived").field("parent_id"),
@@ -52,11 +71,12 @@ fn live_parent(conn: &Connection, ws_id: &str, parent: Option<&str>) -> Result<(
 pub fn create(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
     ws_id: &str,
     input: CreateInput,
 ) -> Result<Section, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let name = clean_name(&input.name, "name")?;
     if sections::count(conn, ws_id)? >= MAX_SECTIONS {
         return Err(ApiError::conflict(
@@ -65,7 +85,8 @@ pub fn create(
         ));
     }
     let parent = input.parent_id.as_deref();
-    live_parent(conn, ws_id, parent)?;
+    live_parent(conn, &a, parent)?;
+    may_place(&a, parent)?;
     let mut siblings = sections::sibling_ids(conn, ws_id, parent)?;
     let at = place(input.position, siblings.len());
     let s = Section {
@@ -81,6 +102,7 @@ pub fn create(
     sections::insert(conn, &s)?;
     siblings.insert(at, s.id.clone());
     sections::set_positions(conn, &siblings)?;
+    db::access::bump(conn, ws_id)?;
     let after = json!({ "name": s.name, "parent_id": s.parent_id, "position": at });
     j.record(
         conn,
@@ -95,19 +117,21 @@ pub fn create(
             after: Some(after),
         },
     )?;
-    find(conn, ws_id, &s.id)
+    load(conn, ws_id, &s.id)
 }
 
 pub fn update(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
     ws_id: &str,
     id: &str,
     input: UpdateInput,
 ) -> Result<Section, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let old = find(conn, ws_id, id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    let old = find(conn, &a, id)?;
+    a.require(SECTION_CONFIGURE, &Scope::Section(id.to_string()))?;
     check_revision(old.revision, input.revision)?;
     let name = match &input.name {
         Some(n) => clean_name(n, "name")?,
@@ -118,7 +142,9 @@ pub fn update(
         .clone()
         .unwrap_or_else(|| old.parent_id.clone());
     if parent != old.parent_id {
-        live_parent(conn, ws_id, parent.as_deref())?;
+        live_parent(conn, &a, parent.as_deref())?;
+        may_place(&a, parent.as_deref())?;
+        db::access::bump(conn, ws_id)?;
         if let Some(p) = &parent {
             if p == id || sections::ancestors(conn, p)?.iter().any(|x| x == id) {
                 return Err(ApiError::invalid(
@@ -174,19 +200,21 @@ pub fn update(
             after: Some(Json::Object(after)),
         },
     )?;
-    find(conn, ws_id, id)
+    load(conn, ws_id, id)
 }
 
 pub fn set_archived(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
     ws_id: &str,
     id: &str,
     archive: bool,
 ) -> Result<Section, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let old = find(conn, ws_id, id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    let old = find(conn, &a, id)?;
+    a.require(SECTION_CONFIGURE, &Scope::Section(id.to_string()))?;
     match (archive, old.archived_at) {
         (true, Some(_)) => {
             return Err(ApiError::conflict(
@@ -203,7 +231,7 @@ pub fn set_archived(
         _ => {}
     }
     if !archive {
-        live_parent(conn, ws_id, old.parent_id.as_deref())?;
+        live_parent(conn, &a, old.parent_id.as_deref())?;
     }
     sections::set_archived(conn, id, archive.then_some(j.now))?;
     j.record(
@@ -219,5 +247,5 @@ pub fn set_archived(
             after: None,
         },
     )?;
-    find(conn, ws_id, id)
+    load(conn, ws_id, id)
 }

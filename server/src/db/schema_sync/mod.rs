@@ -6,6 +6,7 @@
 //! - a new schema: the table and its indexes are created;
 //! - a new field: its columns are added;
 //! - `index` turned on or off: the index is created or dropped;
+//! - every table has an index by owner, for lists limited by visibility;
 //! - a field removed, its type or target changed, a schema removed: the start stops, as
 //!   data would be lost or misread. Such changes need a migration in the package.
 
@@ -72,6 +73,15 @@ fn create_index(tx: &Transaction, table: &str, field: &str) -> Result<()> {
     tx.execute_batch(&format!(
         "CREATE INDEX \"{}\" ON \"{table}\"(collection_id, \"{field}\", id) WHERE deleted_at IS NULL",
         index_name(table, field)
+    ))?;
+    Ok(())
+}
+
+/// Lists limited to visible owners (docs/006) read this index, one range per owner.
+fn ensure_owner_index(tx: &Transaction, table: &str) -> Result<()> {
+    tx.execute_batch(&format!(
+        "CREATE INDEX IF NOT EXISTS \"{}\" ON \"{table}\"(collection_id, owner_member_id, id) WHERE deleted_at IS NULL",
+        super::records::owner_index(table)
     ))?;
     Ok(())
 }
@@ -191,6 +201,7 @@ fn sync_schema(tx: &Transaction, reg: &Registry, schema: &Schema) -> Result<()> 
             }
         }
     }
+    ensure_owner_index(tx, table)?;
     tx.execute(
         "INSERT INTO schema_tables (schema_id, table_name, columns, indexes, synced_at) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT(schema_id) DO UPDATE SET columns = excluded.columns, indexes = excluded.indexes, synced_at = excluded.synced_at",

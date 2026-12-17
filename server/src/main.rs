@@ -1,5 +1,6 @@
 //! crm.abuzhuma.com: a CRM/ERP builder. See `docs/` for the design.
 
+mod access;
 #[cfg(test)]
 mod api_tests;
 mod app;

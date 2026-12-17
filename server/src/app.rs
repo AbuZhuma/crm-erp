@@ -33,6 +33,8 @@ pub struct AppState {
     /// The catalog as JSON text: it never changes while the server runs.
     pub catalog: Arc<String>,
     pub events: Arc<Bus>,
+    /// Access snapshots of workspaces (docs/013).
+    pub access: Arc<crate::access::Cache>,
     pub limiter: Arc<Limiter>,
     /// HTTP client for calls to the account service.
     pub http: reqwest::Client,
@@ -52,9 +54,21 @@ impl AppState {
             registry,
             catalog,
             events: Arc::new(Bus::new()),
+            access: Arc::default(),
             limiter,
             http,
         })
+    }
+}
+
+impl AppState {
+    pub fn env(&self) -> crate::commands::Env {
+        crate::commands::Env {
+            reg: self.registry.clone(),
+            access: self.access.clone(),
+            max_own_workspaces: self.config.max_own_workspaces,
+            default_timezone: self.config.default_timezone.name().to_string(),
+        }
     }
 }
 
@@ -72,6 +86,11 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/profile",
             get(routes::profile::show).post(routes::profile::save),
+        )
+        .route("/invitations", get(routes::invitations::show))
+        .route(
+            "/invitations/{id}/{answer}",
+            post(routes::invitations::answer),
         )
         .route("/auth/login", get(routes::auth::login))
         .route("/auth/callback", get(routes::auth::callback))

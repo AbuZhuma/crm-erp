@@ -1,5 +1,6 @@
 //! Test helpers: the whole application on a fresh database, called without a network.
-//! Each test gets its own database file and its own users.
+//! Each test gets its own database file and its own users. abuzhuma is a small local
+//! server that knows every `AZ-<digits>` account (username: the ID in lower case).
 
 use axum::body::{to_bytes, Body};
 use axum::http::{header, HeaderMap, Method, Request, StatusCode};
@@ -68,7 +69,7 @@ pub fn config(name: &str) -> Config {
             .join("crm.db"),
         static_dir: Path::new(env!("CARGO_MANIFEST_DIR")).join("../web"),
         public_url: "http://localhost:8080".into(),
-        accounts_url: "http://localhost:1".into(),
+        accounts_url: MOCK.into(),
         client_id: "crm".into(),
         client_secret: "test".into(),
         default_timezone: chrono_tz::Asia::Bishkek,
@@ -79,12 +80,47 @@ pub fn config(name: &str) -> Config {
     }
 }
 
+/// `accounts_url` that asks [`TestApp::with`] to start the abuzhuma stand-in.
+const MOCK: &str = "mock";
+
+/// Answers `GET /api/v1/users/lookup?q=` like abuzhuma does.
+async fn accounts_stub() -> String {
+    use axum::extract::Query;
+    use axum::response::IntoResponse;
+    use std::collections::HashMap;
+    async fn lookup(Query(q): Query<HashMap<String, String>>) -> axum::response::Response {
+        let id = q.get("q").map(|s| s.to_uppercase()).unwrap_or_default();
+        let known = id
+            .strip_prefix("AZ-")
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        if !known {
+            return (
+                StatusCode::NOT_FOUND,
+                axum::Json(json!({ "code": "not_found" })),
+            )
+                .into_response();
+        }
+        let user = json!({ "public_id": id, "username": id.to_lowercase(), "created_at": "2026-01-01T00:00:00Z" });
+        axum::Json(user).into_response()
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let app = Router::new().route("/api/v1/users/lookup", axum::routing::get(lookup));
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    format!("http://{addr}")
+}
+
 impl TestApp {
     pub async fn new(name: &str) -> Self {
         Self::with(config(name)).await
     }
 
-    pub async fn with(config: Config) -> Self {
+    pub async fn with(mut config: Config) -> Self {
+        if config.accounts_url == MOCK {
+            config.accounts_url = accounts_stub().await;
+        }
         if let Some(dir) = config.database_path.parent() {
             let _ = std::fs::remove_dir_all(dir);
         }
@@ -125,6 +161,31 @@ impl TestApp {
         }
     }
 
+    /// `public_id` invited to `ws` by `by` with `roles` on the whole workspace and
+    /// `positions`, then accepted: the member's client and member ID.
+    pub async fn join(
+        &self,
+        by: &Client<'_>,
+        ws: &str,
+        public_id: &str,
+        roles: &[&str],
+        positions: &[&str],
+    ) -> (Client<'_>, String) {
+        let m = by
+            .post(
+                &format!("/workspaces/{ws}/members"),
+                json!({ "user": public_id, "roles": roles, "positions": positions }),
+            )
+            .await
+            .ok();
+        let id = m["id"].as_str().unwrap().to_string();
+        let c = self.user(public_id).await;
+        c.post(&format!("/invitations/{id}/accept"), json!({}))
+            .await
+            .ok();
+        (c, id)
+    }
+
     pub fn client(&self, auth: Auth) -> Client<'_> {
         Client { app: self, auth }
     }
@@ -143,9 +204,23 @@ impl Client<'_> {
         body: Option<Json>,
         key: Option<&str>,
     ) -> Resp {
-        let mut req = Request::builder()
-            .method(method)
-            .uri(format!("/api/v1{path}"));
+        self.send_to(method, &format!("/api/v1{path}"), body, key)
+            .await
+    }
+
+    /// A page of the interface (no `/api/v1` prefix), as a browser on this site asks.
+    pub async fn page(&self, method: Method, path: &str) -> Resp {
+        self.send_to(method, path, None, None).await
+    }
+
+    async fn send_to(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Option<Json>,
+        key: Option<&str>,
+    ) -> Resp {
+        let mut req = Request::builder().method(method).uri(uri);
         match &self.auth {
             Auth::Session(t) => req = req.header(header::COOKIE, format!("{SESSION_COOKIE}={t}")),
             Auth::Token(t) => req = req.header(header::AUTHORIZATION, format!("Bearer {t}")),

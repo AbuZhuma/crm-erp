@@ -1,0 +1,12 @@
+id = "core.editor"
+title = { ru = "Редактор", en = "Editor" }
+permissions = [
+    "section.view",
+    "records.read",
+    "records.create",
+    "records.update",
+    "records.delete",
+    "records.restore",
+    "field.read",
+    "field.write",
+]

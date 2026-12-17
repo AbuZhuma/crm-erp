@@ -14,6 +14,7 @@ pub struct Registry {
     pub interfaces: BTreeMap<String, Interface>,
     pub schemas: BTreeMap<String, Arc<Schema>>,
     pub datasets: BTreeMap<String, Dataset>,
+    pub roles: BTreeMap<String, Role>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -49,6 +50,14 @@ pub struct Dataset {
     pub title: I18n,
     pub schema: String,
     pub records: Vec<Map<String, Json>>,
+}
+
+/// A named set of permissions that a workspace can give to members and positions.
+pub struct Role {
+    pub id: String,
+    pub package: String,
+    pub title: I18n,
+    pub permissions: Vec<String>,
 }
 
 /// `notes.note` → `d_notes__note`. Names never contain `__`, so the mapping is one to one.
@@ -105,6 +114,17 @@ impl Registry {
         if let Some(s) = self.schemas.get(detail_id) {
             return Some(&s.title);
         }
+        if let Some(r) = self.roles.get(detail_id) {
+            return Some(&r.title);
+        }
         self.datasets.get(detail_id).map(|d| &d.title)
+    }
+
+    /// Roles of the packages → their permissions, for the access rules.
+    pub fn role_permissions(&self) -> BTreeMap<String, Vec<String>> {
+        self.roles
+            .values()
+            .map(|r| (r.id.clone(), r.permissions.clone()))
+            .collect()
     }
 }

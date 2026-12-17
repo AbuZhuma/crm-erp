@@ -1,0 +1,3 @@
+id = "core.viewer"
+title = { ru = "Читатель", en = "Viewer" }
+permissions = ["section.view", "records.read", "field.read"]

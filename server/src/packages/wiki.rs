@@ -69,6 +69,7 @@ impl Loader {
         needed.extend(self.reg.interfaces.keys().cloned());
         needed.extend(self.reg.schemas.keys().cloned());
         needed.extend(self.reg.datasets.keys().cloned());
+        needed.extend(self.reg.roles.keys().cloned());
         for (id, _) in TYPES {
             if self.reg.packages.contains_key(package_of(id)) {
                 needed.push(id.to_string());

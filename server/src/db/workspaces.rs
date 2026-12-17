@@ -17,10 +17,13 @@ pub struct Workspace {
     pub created_at: i64,
     #[serde(serialize_with = "super::ts::option")]
     pub archived_at: Option<i64>,
+    /// Raised by every change of access; see `db::access::bump`.
+    #[serde(skip)]
+    pub access_version: i64,
 }
 
 const COLS: &str =
-    "w.id, w.name, w.owner_user_id, w.revision, w.last_seq, w.created_at, w.archived_at";
+    "w.id, w.name, w.owner_user_id, w.revision, w.last_seq, w.created_at, w.archived_at, w.access_version";
 
 fn from_row(r: &Row) -> rusqlite::Result<Workspace> {
     Ok(Workspace {
@@ -31,6 +34,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Workspace> {
         last_seq: r.get(4)?,
         created_at: r.get(5)?,
         archived_at: r.get(6)?,
+        access_version: r.get(7)?,
     })
 }
 
@@ -41,6 +45,13 @@ pub fn insert(conn: &Connection, w: &Workspace) -> Result<()> {
         params![w.id, w.name, w.owner_user_id, w.revision, w.last_seq, w.created_at, w.archived_at],
     )?;
     Ok(())
+}
+
+pub fn get(conn: &Connection, id: &str) -> Result<Option<Workspace>> {
+    Ok(conn
+        .prepare_cached(&format!("SELECT {COLS} FROM workspaces w WHERE w.id = ?1"))?
+        .query_row([id], from_row)
+        .optional()?)
 }
 
 /// A workspace and the caller's member ID in it, if the caller is a member.
@@ -55,7 +66,7 @@ pub fn with_member(
              JOIN members m ON m.workspace_id = w.id AND m.user_id = ?2 AND m.status = 'active'
              WHERE w.id = ?1"
         ))?
-        .query_row(params![id, user_id], |r| Ok((from_row(r)?, r.get(7)?)))
+        .query_row(params![id, user_id], |r| Ok((from_row(r)?, r.get(8)?)))
         .optional()?)
 }
 
@@ -83,6 +94,15 @@ pub fn rename(conn: &Connection, id: &str, name: &str) -> Result<()> {
     conn.execute(
         "UPDATE workspaces SET name = ?2, revision = revision + 1 WHERE id = ?1",
         params![id, name],
+    )?;
+    Ok(())
+}
+
+/// Hand the workspace to another user.
+pub fn set_owner(conn: &Connection, id: &str, user_id: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE workspaces SET owner_user_id = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, user_id],
     )?;
     Ok(())
 }

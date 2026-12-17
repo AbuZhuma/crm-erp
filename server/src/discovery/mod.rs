@@ -6,6 +6,7 @@
 //!   → collection. The tree is also given as `x-crm-tree` for `/api/docs`.
 
 mod objects;
+mod people;
 mod platform;
 
 use serde_json::{json, Map, Value as Json};
@@ -20,7 +21,15 @@ use crate::packages::Registry;
 
 /// What the caller can reach, read under the same access rules as every query.
 pub struct Scope {
-    pub workspaces: Vec<(Workspace, Vec<Section>, Vec<Collection>)>,
+    pub workspaces: Vec<(Workspace, Vec<Section>, Vec<Reach>)>,
+}
+
+/// A collection whose records the caller reads: without the fields they may not read
+/// (user fields are already cut from `coll`), and whether they may create records.
+pub struct Reach {
+    pub coll: Collection,
+    pub hidden: std::collections::HashSet<String>,
+    pub create: bool,
 }
 
 pub fn reference(name: &str) -> Json {
@@ -95,12 +104,19 @@ fn collection_api(
     reg: &Registry,
     lang: &str,
     ws: &Workspace,
-    c: &Collection,
+    reach: &Reach,
     tag: &str,
 ) {
+    let c = &reach.coll;
     let Some(schema) = reg.schema(&c.schema_id) else {
         return;
     };
+    let schema_fields: Vec<Field> = schema
+        .fields
+        .iter()
+        .filter(|f| !reach.hidden.contains(f.id()))
+        .filter_map(|f| Field::new(f.def.clone()).ok())
+        .collect();
     let user_fields: Vec<Field> = c
         .fields
         .iter()
@@ -108,17 +124,16 @@ fn collection_api(
         .filter_map(|d| Field::new(d).ok())
         .collect();
     let key = c.id.as_str();
-    let required: Vec<&str> = schema
-        .fields
+    let required: Vec<&str> = schema_fields
         .iter()
         .filter(|f| f.def.required)
         .map(|f| f.id())
         .collect();
-    let mut fields = object_of(&schema.fields, lang);
+    let mut fields = object_of(&schema_fields, lang);
     let mut create = json!({
         "type": "object", "additionalProperties": false,
         "properties": { "fields": reference(&format!("Fields.{key}")), "extra": reference(&format!("Extra.{key}")) },
-        "example": { "fields": example_of(&schema.fields) },
+        "example": { "fields": example_of(&schema_fields) },
     });
     if !required.is_empty() {
         create["required"] = json!(["fields"]);
@@ -174,7 +189,7 @@ fn collection_api(
             json!({ "type": "boolean" }),
         ),
     ];
-    for f in &schema.fields {
+    for f in &schema_fields {
         let ops = field_json(f)["ops"].clone();
         params.push(query_param(
             &format!("f.{}", f.id()),
@@ -193,10 +208,23 @@ fn collection_api(
         ));
     }
     let path = format!("/workspaces/{}/collections/{key}/records", ws.id);
-    doc["paths"][path] = json!({
+    doc["paths"][&path] = json!({
         "get": op(&format!("list.{key}"), tag, &format!("List «{}»", c.name), params, None, vec![ok("200", "A page of records", reference(&format!("RecordPage.{key}")))]),
-        "post": op(&format!("create.{key}"), tag, &format!("Create in «{}»", c.name), vec![objects::idempotency_key()], Some(reference(&format!("Create.{key}"))), vec![ok("201", "The new record", reference(&format!("Record.{key}")))]),
     });
+    if reach.create {
+        doc["paths"][&path]["post"] = op(
+            &format!("create.{key}"),
+            tag,
+            &format!("Create in «{}»", c.name),
+            vec![objects::idempotency_key()],
+            Some(reference(&format!("Create.{key}"))),
+            vec![ok(
+                "201",
+                "The new record",
+                reference(&format!("Record.{key}")),
+            )],
+        );
+    }
 }
 
 pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -> Json {
@@ -219,17 +247,26 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     });
     let mut tags = vec![
         json!({ "name": "platform", "description": "Account, tokens, workspaces, structure, journal, catalog." }),
+        json!({ "name": "access", "description": "Members, invitations, positions, roles, grants and visibility." }),
     ];
     let mut tree = Vec::new();
     platform::add(&mut doc);
+    people::add(&mut doc);
+    if let (Some(all), Json::Object(more)) = (
+        doc["components"]["schemas"].as_object_mut(),
+        people::schemas(),
+    ) {
+        all.extend(more);
+    }
     for (ws, sections, collections) in &scope.workspaces {
         let mut ws_sections = Vec::new();
         for s in sections.iter().filter(|s| s.archived_at.is_none()) {
             let mut items = Vec::new();
-            for c in collections
+            for r in collections
                 .iter()
-                .filter(|c| c.section_id == s.id && c.archived_at.is_none())
+                .filter(|r| r.coll.section_id == s.id && r.coll.archived_at.is_none())
             {
+                let c = &r.coll;
                 let tag = format!("{} / {} / {}", ws.name, s.name, c.name);
                 let description = reg
                     .wiki
@@ -238,7 +275,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
                     .cloned()
                     .unwrap_or_default();
                 tags.push(json!({ "name": tag, "description": description }));
-                collection_api(&mut doc, reg, lang, ws, c, &tag);
+                collection_api(&mut doc, reg, lang, ws, r, &tag);
                 items
                     .push(json!({ "id": c.id, "name": c.name, "schema": c.schema_id, "tag": tag }));
             }

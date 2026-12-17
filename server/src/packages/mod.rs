@@ -7,6 +7,7 @@
 mod loader;
 mod manifest;
 pub mod registry;
+mod roles;
 mod validate;
 mod wiki;
 

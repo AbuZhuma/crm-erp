@@ -12,9 +12,16 @@
 
 pub mod access;
 pub mod collections;
+pub mod grants;
+mod journal;
+mod leaving;
 pub mod list;
+pub mod members;
+pub mod positions;
 pub mod read;
+mod record_state;
 pub mod records;
+pub mod roles;
 pub mod sections;
 pub mod user_fields;
 mod values;
@@ -25,16 +32,29 @@ use axum::response::IntoResponse;
 use rusqlite::{Connection, Transaction};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value as Json;
+use std::sync::Arc;
 
 use crate::db::{self, changes::Change, now_ms, users::User};
 use crate::error::{ApiError, ApiResult};
 use crate::events::Event;
+use crate::packages::Registry;
 use crate::AppState;
 
 pub const MAX_SECTIONS: i64 = 500;
 pub const MAX_COLLECTIONS: i64 = 500;
 pub const MAX_USER_FIELDS: usize = 100;
 const NAME_MAX: usize = 100;
+
+/// What commands and queries need besides the database and the caller.
+#[derive(Clone)]
+pub struct Env {
+    pub reg: Arc<Registry>,
+    pub access: Arc<crate::access::Cache>,
+    /// Active workspaces one user may own.
+    pub max_own_workspaces: i64,
+    /// For accounts first seen through an invitation.
+    pub default_timezone: String,
+}
 
 /// Who sends a command or a query.
 #[derive(Clone, Debug)]

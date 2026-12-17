@@ -4,111 +4,37 @@
 //! - Commands take a JSON body and an optional `Idempotency-Key` header ([`Cmd`]).
 //! - Errors: `{"code", "message", "field"?, "details"?}` ([`ApiError`]).
 
+mod access;
 mod catalog;
 mod discovery;
 mod me;
+mod members;
+mod org;
+mod paths;
 mod records;
 mod structure;
 mod workspaces;
 
+pub use paths::router;
+
 use axum::{
     body::Bytes,
     extract::{FromRequest, Query, Request},
-    http::{header, Method},
+    http::{header, Method, StatusCode},
     response::{IntoResponse, Response},
-    routing::{get, patch, post},
-    Json, Router,
+    Json,
 };
 use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::commands::CommandKey;
+use crate::commands::{self, Caller, CommandKey, Env, Journal};
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
 pub use crate::auth::ApiCaller;
 
 const KEY_MAX: usize = 100;
-
-pub fn router() -> Router<AppState> {
-    let ws = "/workspaces/{ws}";
-    Router::new()
-        .route("/me", get(me::me))
-        .route("/tokens", get(me::tokens).post(me::create_token))
-        .route("/tokens/{id}", axum::routing::delete(me::revoke_token))
-        .route(
-            "/workspaces",
-            get(workspaces::list).post(workspaces::create),
-        )
-        .route(ws, get(workspaces::get).patch(workspaces::rename))
-        .route(&format!("{ws}/archive"), post(workspaces::archive))
-        .route(&format!("{ws}/restore"), post(workspaces::restore))
-        .route(&format!("{ws}/members"), get(workspaces::members))
-        .route(&format!("{ws}/changes"), get(workspaces::changes))
-        .route(
-            &format!("{ws}/sections"),
-            get(structure::sections).post(structure::create_section),
-        )
-        .route(
-            &format!("{ws}/sections/{{id}}"),
-            get(structure::section).patch(structure::update_section),
-        )
-        .route(
-            &format!("{ws}/sections/{{id}}/archive"),
-            post(structure::archive_section),
-        )
-        .route(
-            &format!("{ws}/sections/{{id}}/restore"),
-            post(structure::restore_section),
-        )
-        .route(
-            &format!("{ws}/collections"),
-            get(structure::collections).post(structure::create_collection),
-        )
-        .route(
-            &format!("{ws}/collections/{{id}}"),
-            get(structure::collection).patch(structure::update_collection),
-        )
-        .route(
-            &format!("{ws}/collections/{{id}}/archive"),
-            post(structure::archive_collection),
-        )
-        .route(
-            &format!("{ws}/collections/{{id}}/restore"),
-            post(structure::restore_collection),
-        )
-        .route(
-            &format!("{ws}/collections/{{id}}/fields"),
-            post(structure::add_field),
-        )
-        .route(
-            &format!("{ws}/collections/{{id}}/fields/{{field}}"),
-            patch(structure::update_field).delete(structure::remove_field),
-        )
-        .route(
-            &format!("{ws}/collections/{{id}}/records"),
-            get(records::list).post(records::create),
-        )
-        .route(
-            &format!("{ws}/records/{{id}}"),
-            get(records::get)
-                .patch(records::update)
-                .delete(records::delete),
-        )
-        .route(
-            &format!("{ws}/records/{{id}}/restore"),
-            post(records::restore),
-        )
-        .route(
-            &format!("{ws}/records/{{id}}/history"),
-            get(records::history),
-        )
-        .route("/catalog", get(catalog::list))
-        .route("/catalog/{id}", get(catalog::detail))
-        .route("/discovery", get(discovery::openapi))
-        .fallback(|| async { ApiError::not_found("API method") })
-}
 
 pub fn json<T: Serialize>(value: T) -> ApiResult {
     Ok(Json(value).into_response())
@@ -124,6 +50,37 @@ where
         .db
         .read(move |c| f(c).map_err(anyhow::Error::from))
         .await?)
+}
+
+/// Run a query with the commands' environment on a reader connection.
+pub async fn query<T, F>(state: &AppState, f: F) -> ApiResult
+where
+    T: Serialize + Send + 'static,
+    F: FnOnce(&Connection, &Env) -> Result<T, ApiError> + Send + 'static,
+{
+    let env = state.env();
+    json(read(state, move |conn| f(conn, &env)).await?)
+}
+
+/// Run a command through the pipeline with the commands' environment.
+pub async fn command<T, F>(
+    state: &AppState,
+    caller: &Caller,
+    key: Option<CommandKey>,
+    status: StatusCode,
+    f: F,
+) -> ApiResult
+where
+    T: Serialize,
+    F: FnOnce(&rusqlite::Transaction, &mut Journal, &Env, &Caller) -> Result<T, ApiError>
+        + Send
+        + 'static,
+{
+    let env = state.env();
+    commands::run(state, caller, key, status, move |tx, j, c| {
+        f(tx, j, &env, c)
+    })
+    .await
 }
 
 /// A command body: JSON (an empty body counts as `{}`) and the idempotency key.
@@ -169,7 +126,7 @@ impl<T: DeserializeOwned> FromRequest<AppState> for Cmd<T> {
             .map_err(IntoResponse::into_response)?;
         if !bytes.is_empty() && !is_json {
             return Err(ApiError::new(
-                axum::http::StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
                 "json_required",
                 "Send the body as application/json.",
             )

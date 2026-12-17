@@ -79,3 +79,40 @@ pub async fn exchange_code(
         account_created_at: user.created_at,
     })
 }
+
+/// Find an account by exact username or public ID, for inviting someone who may never
+/// have signed in here. `Ok(None)`: there is no such account.
+pub async fn lookup_user(
+    http: &reqwest::Client,
+    config: &Config,
+    q: &str,
+) -> Result<Option<SignedIn>> {
+    let url = format!(
+        "{}/api/v1/users/lookup?q={}",
+        config.accounts_url,
+        encode(q)
+    );
+    let resp = http
+        .get(&url)
+        .basic_auth(&config.client_id, Some(&config.client_secret))
+        .send()
+        .await
+        .context("GET /api/v1/users/lookup")?;
+    let status = resp.status();
+    if status == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    if !status.is_success() {
+        let body = resp.text().await.unwrap_or_default();
+        bail!("user lookup: {status} {body}");
+    }
+    let user: RemoteUser = resp.json().await.context("user lookup: response")?;
+    if !user.public_id.starts_with("AZ-") || user.username.is_empty() {
+        bail!("user lookup: unexpected account {:?}", user.public_id);
+    }
+    Ok(Some(SignedIn {
+        public_id: user.public_id,
+        username: user.username,
+        account_created_at: user.created_at,
+    }))
+}

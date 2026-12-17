@@ -1,0 +1,162 @@
+//! Every method of `/api/v1` and its handler.
+
+use axum::{
+    routing::{delete, get, patch, post},
+    Router,
+};
+
+use super::{access, catalog, discovery, me, members, org, records, structure, workspaces};
+use crate::error::ApiError;
+use crate::AppState;
+
+pub fn router() -> Router<AppState> {
+    let ws = "/workspaces/{ws}";
+    Router::new()
+        .route("/me", get(me::me))
+        .route("/tokens", get(me::tokens).post(me::create_token))
+        .route("/tokens/{id}", delete(me::revoke_token))
+        .route(
+            "/workspaces",
+            get(workspaces::list).post(workspaces::create),
+        )
+        .route(ws, get(workspaces::get).patch(workspaces::rename))
+        .route(&format!("{ws}/archive"), post(workspaces::archive))
+        .route(&format!("{ws}/restore"), post(workspaces::restore))
+        .route(&format!("{ws}/transfer"), post(workspaces::transfer))
+        .route(&format!("{ws}/leave"), post(members::leave))
+        .route(
+            &format!("{ws}/members"),
+            get(members::list).post(members::invite),
+        )
+        .route(
+            &format!("{ws}/members/{{id}}"),
+            get(members::get).patch(members::update),
+        )
+        .route(
+            &format!("{ws}/members/{{id}}/revoke"),
+            post(members::revoke),
+        )
+        .route(
+            &format!("{ws}/members/{{id}}/remove"),
+            post(members::remove),
+        )
+        .route("/invitations", get(members::invitations))
+        .route("/invitations/{id}/accept", post(members::accept))
+        .route("/invitations/{id}/decline", post(members::decline))
+        .route(
+            &format!("{ws}/positions"),
+            get(org::positions).post(org::create_position),
+        )
+        .route(
+            &format!("{ws}/positions/{{id}}"),
+            get(org::position).patch(org::update_position),
+        )
+        .route(
+            &format!("{ws}/positions/{{id}}/archive"),
+            post(org::archive_position),
+        )
+        .route(
+            &format!("{ws}/positions/{{id}}/restore"),
+            post(org::restore_position),
+        )
+        .route(
+            &format!("{ws}/roles"),
+            get(org::roles).post(org::create_role),
+        )
+        .route(&format!("{ws}/roles/{{id}}"), patch(org::update_role))
+        .route(
+            &format!("{ws}/roles/{{id}}/archive"),
+            post(org::archive_role),
+        )
+        .route(
+            &format!("{ws}/roles/{{id}}/restore"),
+            post(org::restore_role),
+        )
+        .route(&format!("{ws}/access"), get(access::all))
+        .route(&format!("{ws}/access/explain"), get(access::explain))
+        .route(
+            &format!("{ws}/assignments"),
+            get(access::assignments).post(access::assign),
+        )
+        .route(
+            &format!("{ws}/assignments/{{id}}"),
+            delete(access::unassign),
+        )
+        .route(
+            &format!("{ws}/grants"),
+            get(access::grants).post(access::grant),
+        )
+        .route(&format!("{ws}/grants/{{id}}"), delete(access::ungrant))
+        .route(
+            &format!("{ws}/visibility"),
+            get(access::visibility).post(access::rule),
+        )
+        .route(&format!("{ws}/visibility/{{id}}"), delete(access::unrule))
+        .route(&format!("{ws}/changes"), get(workspaces::changes))
+        .route(
+            &format!("{ws}/sections"),
+            get(structure::sections).post(structure::create_section),
+        )
+        .route(
+            &format!("{ws}/sections/{{id}}"),
+            get(structure::section).patch(structure::update_section),
+        )
+        .route(
+            &format!("{ws}/sections/{{id}}/archive"),
+            post(structure::archive_section),
+        )
+        .route(
+            &format!("{ws}/sections/{{id}}/restore"),
+            post(structure::restore_section),
+        )
+        .route(
+            &format!("{ws}/collections"),
+            get(structure::collections).post(structure::create_collection),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}"),
+            get(structure::collection).patch(structure::update_collection),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/archive"),
+            post(structure::archive_collection),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/restore"),
+            post(structure::restore_collection),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/fields"),
+            post(structure::add_field),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/fields/{{field}}"),
+            patch(structure::update_field).delete(structure::remove_field),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/records"),
+            get(records::list).post(records::create),
+        )
+        .route(
+            &format!("{ws}/records/{{id}}"),
+            get(records::get)
+                .patch(records::update)
+                .delete(records::delete),
+        )
+        .route(
+            &format!("{ws}/records/{{id}}/restore"),
+            post(records::restore),
+        )
+        .route(
+            &format!("{ws}/records/{{id}}/owner"),
+            post(records::reassign),
+        )
+        .route(
+            &format!("{ws}/records/{{id}}/history"),
+            get(records::history),
+        )
+        .route("/catalog", get(catalog::list))
+        .route("/catalog/{id}", get(catalog::detail))
+        .route("/discovery", get(discovery::openapi))
+        .fallback(|| async { ApiError::not_found("API method") })
+}

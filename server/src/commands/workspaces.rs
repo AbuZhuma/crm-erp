@@ -1,13 +1,15 @@
-//! Workspace commands: create, rename, archive, restore.
+//! Workspace commands: create, rename, archive, restore, hand over to another member.
 
 use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::access::{self, Need};
-use super::{check_revision, clean_name, Caller, Entry, Journal};
+use super::access::{self, read_only, Need};
+use super::{check_revision, clean_name, Caller, Entry, Env, Journal};
+use crate::access::atoms::WORKSPACE_CONFIGURE;
+use crate::access::Scope;
 use crate::db::workspaces::{self, Workspace};
-use crate::db::{members, new_id};
+use crate::db::{members, new_id, now_ms};
 use crate::error::ApiError;
 
 #[derive(Deserialize)]
@@ -23,33 +25,37 @@ pub struct UpdateInput {
     pub name: String,
 }
 
-fn check_limit(conn: &Connection, caller: &Caller, limit: i64) -> Result<(), ApiError> {
-    if workspaces::count_active_owned(conn, &caller.user.public_id)? >= limit {
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransferInput {
+    /// The member who becomes the owner.
+    pub member: String,
+}
+
+fn check_limit(conn: &Connection, user_id: &str, limit: i64) -> Result<(), ApiError> {
+    if workspaces::count_active_owned(conn, user_id)? >= limit {
         return Err(ApiError::conflict(
             "limit_reached",
-            format!("At most {limit} active workspaces of your own; archive one first."),
+            format!("At most {limit} active workspaces of one's own; archive one first."),
         )
         .details(json!({ "limit": limit })));
     }
     Ok(())
 }
 
-fn reread(conn: &Connection, caller: &Caller, id: &str) -> Result<Workspace, ApiError> {
-    Ok(access::workspace(conn, caller, id, Need::Read)?.ws)
+fn reread(conn: &Connection, id: &str) -> Result<Workspace, ApiError> {
+    workspaces::get(conn, id)?.ok_or_else(|| ApiError::not_found("workspace"))
 }
 
 pub fn create(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    limit: i64,
     input: CreateInput,
 ) -> Result<Workspace, ApiError> {
     if caller.read_only {
-        return Err(ApiError::forbidden(
-            "read_only_token",
-            "This API token can only read.",
-        ));
+        return Err(read_only());
     }
     if caller.workspaces.is_some() {
         return Err(ApiError::forbidden(
@@ -58,7 +64,7 @@ pub fn create(
         ));
     }
     let name = clean_name(&input.name, "name")?;
-    check_limit(conn, caller, limit)?;
+    check_limit(conn, &caller.user.public_id, env.max_own_workspaces)?;
     let ws = Workspace {
         id: new_id(),
         name,
@@ -67,6 +73,7 @@ pub fn create(
         last_seq: 0,
         created_at: j.now,
         archived_at: None,
+        access_version: 0,
     };
     workspaces::insert(conn, &ws)?;
     let member_id = new_id();
@@ -84,17 +91,19 @@ pub fn create(
             after: Some(json!({ "name": ws.name })),
         },
     )?;
-    reread(conn, caller, &ws.id)
+    reread(conn, &ws.id)
 }
 
 pub fn rename(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
     id: &str,
     input: UpdateInput,
 ) -> Result<Workspace, ApiError> {
-    let a = access::workspace(conn, caller, id, Need::Write)?;
+    let a = access::workspace(conn, env, caller, id, Need::Write)?;
+    a.require(WORKSPACE_CONFIGURE, &Scope::Workspace)?;
     check_revision(a.ws.revision, input.revision)?;
     let name = clean_name(&input.name, "name")?;
     if name == a.ws.name {
@@ -114,24 +123,21 @@ pub fn rename(
             after: Some(json!({ "name": name })),
         },
     )?;
-    reread(conn, caller, id)
+    reread(conn, id)
 }
 
 /// Archive (`archive = true`) or restore. An archived workspace can be read, not changed.
 pub fn set_archived(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    limit: i64,
     id: &str,
     archive: bool,
 ) -> Result<Workspace, ApiError> {
-    let a = access::workspace(
-        conn,
-        caller,
-        id,
-        if archive { Need::Write } else { Need::Restore },
-    )?;
+    let need = if archive { Need::Write } else { Need::Restore };
+    let a = access::workspace(conn, env, caller, id, need)?;
+    a.require(WORKSPACE_CONFIGURE, &Scope::Workspace)?;
     if !archive {
         if a.ws.archived_at.is_none() {
             return Err(ApiError::conflict(
@@ -139,7 +145,7 @@ pub fn set_archived(
                 "The workspace is not archived.",
             ));
         }
-        check_limit(conn, caller, limit)?;
+        check_limit(conn, &a.ws.owner_user_id, env.max_own_workspaces)?;
     }
     let at = archive.then_some(j.now);
     workspaces::set_archived(conn, id, at)?;
@@ -156,5 +162,49 @@ pub fn set_archived(
             after: None,
         },
     )?;
-    reread(conn, caller, id)
+    reread(conn, id)
+}
+
+/// Hand the workspace to another active member. Only the owner can, and the new owner's
+/// limit of own workspaces applies.
+pub fn transfer(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &Caller,
+    id: &str,
+    input: TransferInput,
+) -> Result<Workspace, ApiError> {
+    let a = access::workspace(conn, env, caller, id, Need::Write)?;
+    if !a.owner() {
+        return Err(ApiError::forbidden(
+            "owner_only",
+            "Only the owner can hand the workspace over.",
+        ));
+    }
+    let to = members::get(conn, id, &input.member, now_ms())?
+        .filter(|m| m.is("active"))
+        .ok_or_else(|| {
+            ApiError::invalid("invalid_member", "not an active member").field("member")
+        })?;
+    if to.id == a.member_id {
+        return Err(ApiError::invalid("invalid_member", "you already own it").field("member"));
+    }
+    check_limit(conn, &to.user.public_id, env.max_own_workspaces)?;
+    workspaces::set_owner(conn, id, &to.user.public_id)?;
+    crate::db::access::bump(conn, id)?;
+    j.record(
+        conn,
+        id,
+        &a.member_id,
+        Entry {
+            entity: "workspace",
+            entity_id: id,
+            collection_id: None,
+            op: "transfer",
+            before: Some(json!({ "owner": a.ws.owner_user_id })),
+            after: Some(json!({ "owner": to.user.public_id })),
+        },
+    )?;
+    reread(conn, id)
 }

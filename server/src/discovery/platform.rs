@@ -36,7 +36,6 @@ pub fn add(doc: &mut Json) {
     ] {
         paths[format!("/workspaces/{{ws}}/{verb}")] = json!({ "post": op(&format!("workspaces.{verb}"), TAG, summary, vec![ws(), key()], None, vec![ok("200", "The workspace", reference("Workspace"))]) });
     }
-    paths["/workspaces/{ws}/members"] = json!({ "get": op("members.list", TAG, "Members", vec![ws()], None, vec![ok("200", "Members", arr("Member"))]) });
     paths["/workspaces/{ws}/changes"] = json!({ "get": op("changes.since", TAG, "Journal after `since`", vec![ws(), query_param("since", "Last `seq` you have; 0 for all.", json!({ "type": "integer" })), query_param("limit", "1..1000", json!({ "type": "integer" }))], None, vec![ok("200", "Changes", reference("ChangesPage"))]) });
 
     for (plural, one, input, update) in [

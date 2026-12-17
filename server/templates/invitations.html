@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ t.inv_title }}{% endblock %}
+{% block heading %}{{ t.inv_title }}{% endblock %}
+{% block content %}
+{%- if let Some(m) = notice %}
+<p class="message {% if failed %}message-error{% else %}message-success{% endif %}" role="status">{{ m }}</p>
+{%- endif %}
+{%- if invitations.is_empty() %}
+<section class="panel empty-state">
+  <h2 class="empty-state-title">{{ t.inv_empty_title }}</h2>
+  <p class="text-muted">{{ t.inv_empty_text }}</p>
+</section>
+{%- else %}
+<div class="panel-grid">
+  {%- for i in invitations %}
+  <section class="panel">
+    <h2 class="panel-title">{{ i.workspace }}</h2>
+    <dl class="facts">
+      {%- if let Some(by) = i.invited_by %}
+      <dt>{{ t.inv_from }}</dt>
+      <dd>{{ by }}</dd>
+      {%- endif %}
+      <dt>{{ t.inv_sent }}</dt>
+      <dd>{{ t.date(i.invited_at.as_str()) }}</dd>
+      <dt>{{ t.inv_expires }}</dt>
+      <dd>{{ t.date(i.expires_at.as_str()) }}</dd>
+    </dl>
+    <div class="form-actions">
+      <form method="post" action="/invitations/{{ i.id }}/accept"><button type="submit" class="btn btn-primary">{{ t.inv_accept }}</button></form>
+      <form method="post" action="/invitations/{{ i.id }}/decline"><button type="submit" class="btn">{{ t.inv_decline }}</button></form>
+    </div>
+  </section>
+  {%- endfor %}
+</div>
+{%- endif %}
+{% endblock %}

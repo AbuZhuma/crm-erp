@@ -5,13 +5,17 @@
 //! [`Db::write`], which run it on a blocking thread, so slow disks never stall the async
 //! runtime. Every write runs in one `IMMEDIATE` transaction: all of it or nothing.
 
+pub mod access;
 pub mod changes;
 pub mod collections;
 pub mod commands;
+pub mod grants;
 pub mod members;
 mod migrations;
+pub mod positions;
 pub mod record_list;
 pub mod records;
+pub mod roles;
 pub mod schema_sync;
 pub mod sections;
 pub mod sessions;
@@ -132,7 +136,14 @@ impl Db {
                     .unwrap_or_else(|e| e.into_inner());
             }
         };
-        let result = f(&conn);
+        // One read transaction per call: every query of a request sees the same data.
+        let result = conn
+            .execute_batch("BEGIN")
+            .map_err(anyhow::Error::from)
+            .and_then(|_| f(&conn));
+        if let Err(e) = conn.execute_batch("COMMIT") {
+            tracing::warn!("end of read: {e}");
+        }
         self.readers
             .idle
             .lock()

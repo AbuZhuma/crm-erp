@@ -126,6 +126,72 @@ const MIGRATIONS: &[&str] = &[
          indexes TEXT NOT NULL,                -- JSON list of indexed field IDs
          synced_at INTEGER NOT NULL
      ) STRICT;",
+    // 3: access (docs/013): invitations, positions, roles, grants and visibility rules.
+    // Subjects, objects and targets are short strings: `member:<id>`, `position:<id>`,
+    // `workspace`, `section:<id>`, `collection:<id>`, `field:<collection>:<field>`,
+    // `subtree:<position>`.
+    "ALTER TABLE workspaces ADD COLUMN access_version INTEGER NOT NULL DEFAULT 0;
+     ALTER TABLE members ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+     ALTER TABLE members ADD COLUMN invited_by TEXT REFERENCES members(id);
+     ALTER TABLE members ADD COLUMN invited_at INTEGER;
+     ALTER TABLE members ADD COLUMN left_at INTEGER;
+     -- status: active, invited, declined, revoked, left, removed
+     CREATE INDEX members_workspace ON members(workspace_id, status);
+     CREATE TABLE positions (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         parent_id TEXT REFERENCES positions(id),
+         name TEXT NOT NULL,
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX positions_workspace ON positions(workspace_id, parent_id);
+     CREATE TABLE member_positions (
+         member_id TEXT NOT NULL REFERENCES members(id),
+         position_id TEXT NOT NULL REFERENCES positions(id),
+         PRIMARY KEY (member_id, position_id)
+     ) STRICT, WITHOUT ROWID;
+     CREATE INDEX member_positions_position ON member_positions(position_id);
+     -- Roles made in a workspace; roles from packages live in the packages.
+     CREATE TABLE roles (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         name TEXT NOT NULL,
+         permissions TEXT NOT NULL,            -- JSON list of atoms
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX roles_workspace ON roles(workspace_id);
+     CREATE TABLE role_assignments (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         role_id TEXT NOT NULL,                -- core.viewer or a role of this workspace
+         subject TEXT NOT NULL,
+         scope TEXT NOT NULL,
+         created_at INTEGER NOT NULL,
+         UNIQUE (workspace_id, role_id, subject, scope)
+     ) STRICT;
+     CREATE TABLE grants (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         subject TEXT NOT NULL,
+         permission TEXT NOT NULL,
+         scope TEXT NOT NULL,
+         effect TEXT NOT NULL,                 -- allow / deny
+         created_at INTEGER NOT NULL,
+         UNIQUE (workspace_id, subject, permission, scope)
+     ) STRICT;
+     CREATE TABLE visibility_rules (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         subject TEXT NOT NULL,
+         target TEXT NOT NULL,
+         effect TEXT NOT NULL,                 -- allow (see) / deny (hide)
+         created_at INTEGER NOT NULL,
+         UNIQUE (workspace_id, subject, target)
+     ) STRICT;",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

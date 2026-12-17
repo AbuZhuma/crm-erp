@@ -1,16 +1,24 @@
-//! Record commands: create, update, delete (soft), restore.
+//! Record commands: create, update, delete (soft), restore, give to another member.
+//!
+//! A record exists for a member only if they read its collection and see its owner;
+//! otherwise it is 404. Each write needs its permission on the collection, and
+//! `field.write` on every field it sets.
 
 use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
-use super::access::{self, Access, Need};
+use super::access::{self, set_keys, Access, Need};
 use super::values::{self, Target};
-use super::{check_revision, Caller, Entry, Journal};
+use super::{check_revision, Caller, Entry, Env, Journal};
+use crate::access::atoms::{RECORDS_CREATE, RECORDS_UPDATE};
+use crate::access::Scope;
+use crate::db::new_id;
 use crate::db::records::{self, NewRecord, Record, Update};
-use crate::db::{new_id, ts};
 use crate::error::ApiError;
 use crate::packages::Registry;
+
+pub use super::record_state::{delete, reassign, restore, OwnerInput, RevisionInput};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,14 +39,7 @@ pub struct UpdateInput {
     pub extra: Map<String, Json>,
 }
 
-/// Body of delete and restore: the revision is optional there.
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields)]
-pub struct RevisionInput {
-    pub revision: Option<i64>,
-}
-
-fn writable(t: &Target) -> Result<(), ApiError> {
+pub(super) fn writable(t: &Target) -> Result<(), ApiError> {
     if t.coll.archived_at.is_some() {
         return Err(ApiError::conflict(
             "archived",
@@ -48,7 +49,12 @@ fn writable(t: &Target) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Insert one record; also used for datasets when a collection is created.
+pub(super) fn on(t: &Target) -> Scope {
+    Scope::Collection(t.coll.id.clone())
+}
+
+/// Insert one record without permission checks: the caller checked. Also used for
+/// datasets when a collection is created.
 pub fn insert(
     conn: &Connection,
     j: &mut Journal,
@@ -98,28 +104,39 @@ fn strip_nulls(mut m: Map<String, Json>) -> Json {
     Json::Object(m)
 }
 
-fn reread(conn: &Connection, t: &Target, id: &str) -> Result<Record, ApiError> {
+pub(super) fn reread(conn: &Connection, t: &Target, id: &str) -> Result<Record, ApiError> {
     records::get(conn, &t.schema, id)?
         .ok_or_else(|| anyhow::anyhow!("record {id} vanished in its own transaction").into())
+}
+
+/// The record as the member may see it: without fields they may not read.
+pub(super) fn shown(a: &Access, t: &Target, mut r: Record) -> Record {
+    a.cut_record(&mut r, &a.hidden(&t.coll.id, &t.schema, &t.coll.fields));
+    r
 }
 
 pub fn create(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     ws_id: &str,
     coll_id: &str,
     input: CreateInput,
 ) -> Result<Record, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let t = values::load(conn, reg, ws_id, coll_id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    a.find_collection(coll_id)?;
+    let t = values::load(conn, &env.reg, ws_id, coll_id)?;
+    a.require(RECORDS_CREATE, &on(&t))?;
+    a.require_write(coll_id, set_keys(&input.fields), "fields.")?;
+    a.require_write(coll_id, set_keys(&input.extra), "extra.")?;
     writable(&t)?;
-    insert(conn, j, reg, &a, &t, &input)
+    let r = insert(conn, j, &env.reg, &a, &t, &input)?;
+    Ok(shown(&a, &t, r))
 }
 
-/// A record of this workspace and its collection.
-pub fn find(
+/// A record of this workspace, whoever may see it.
+pub fn find_any(
     conn: &Connection,
     reg: &Registry,
     ws_id: &str,
@@ -135,17 +152,32 @@ pub fn find(
     Ok((t, rec))
 }
 
+/// A record the member sees.
+pub fn find(
+    conn: &Connection,
+    reg: &Registry,
+    a: &Access,
+    id: &str,
+) -> Result<(Target, Record), ApiError> {
+    let (t, rec) = find_any(conn, reg, &a.ws.id, id)?;
+    if !a.sees_record(&t.coll.id, &rec.owner) {
+        return Err(ApiError::not_found("record"));
+    }
+    Ok((t, rec))
+}
+
 pub fn update(
     conn: &Connection,
     j: &mut Journal,
+    env: &Env,
     caller: &Caller,
-    reg: &Registry,
     ws_id: &str,
     id: &str,
     input: UpdateInput,
 ) -> Result<Record, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let (t, old) = find(conn, reg, ws_id, id)?;
+    let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    let (t, old) = find(conn, &env.reg, &a, id)?;
+    a.require(RECORDS_UPDATE, &on(&t))?;
     writable(&t)?;
     if old.deleted_at.is_some() {
         return Err(ApiError::conflict(
@@ -154,10 +186,12 @@ pub fn update(
         ));
     }
     check_revision(old.revision, input.revision)?;
-    let c = values::for_update(conn, reg, ws_id, &t, &old, &input.fields, &input.extra)?;
+    let c = values::for_update(conn, &env.reg, ws_id, &t, &old, &input.fields, &input.extra)?;
     if c.is_empty() {
-        return Ok(old);
+        return Ok(shown(&a, &t, old));
     }
+    a.require_write(&t.coll.id, c.after.keys(), "fields.")?;
+    a.require_write(&t.coll.id, c.extra_after.keys(), "extra.")?;
     let extra = c
         .new_extra
         .as_ref()
@@ -199,80 +233,6 @@ pub fn update(
             after: Some(after),
         },
     )?;
-    reread(conn, &t, id)
-}
-
-/// Delete a record. Deleting keeps the record: it can be restored.
-pub fn delete(
-    conn: &Connection,
-    j: &mut Journal,
-    caller: &Caller,
-    reg: &Registry,
-    ws_id: &str,
-    id: &str,
-    input: RevisionInput,
-) -> Result<Record, ApiError> {
-    set_deleted(conn, j, caller, reg, (ws_id, id), input, true)
-}
-
-/// Restore a deleted record.
-pub fn restore(
-    conn: &Connection,
-    j: &mut Journal,
-    caller: &Caller,
-    reg: &Registry,
-    ws_id: &str,
-    id: &str,
-    input: RevisionInput,
-) -> Result<Record, ApiError> {
-    set_deleted(conn, j, caller, reg, (ws_id, id), input, false)
-}
-
-fn set_deleted(
-    conn: &Connection,
-    j: &mut Journal,
-    caller: &Caller,
-    reg: &Registry,
-    (ws_id, id): (&str, &str),
-    input: RevisionInput,
-    delete: bool,
-) -> Result<Record, ApiError> {
-    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
-    let (t, old) = find(conn, reg, ws_id, id)?;
-    writable(&t)?;
-    if let Some(rev) = input.revision {
-        check_revision(old.revision, rev)?;
-    }
-    match (delete, old.deleted_at) {
-        (true, Some(_)) => {
-            return Err(ApiError::conflict(
-                "already_deleted",
-                "The record is already deleted.",
-            ))
-        }
-        (false, None) => {
-            return Err(ApiError::conflict(
-                "not_deleted",
-                "The record is not deleted.",
-            ))
-        }
-        _ => {}
-    }
-    let at = delete.then_some(j.now);
-    records::set_deleted(conn, &t.schema, id, old.revision, at, &a.member_id, j.now)?;
-    let stamp = |v: Option<i64>| v.map_or(Json::Null, |ms| json!(ts::format(ms)));
-    j.record(
-        conn,
-        ws_id,
-        &a.member_id,
-        Entry {
-            entity: "record",
-            entity_id: id,
-            collection_id: Some(&t.coll.id),
-            op: if delete { "delete" } else { "restore" },
-            before: Some(json!({ "deleted_at": stamp(old.deleted_at) })),
-            after: Some(json!({ "deleted_at": stamp(at) })),
-        },
-    )?;
-    reread(conn, &t, id)
+    let r = reread(conn, &t, id)?;
+    Ok(shown(&a, &t, r))
 }
