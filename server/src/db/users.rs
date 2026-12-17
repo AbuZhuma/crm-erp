@@ -26,12 +26,17 @@ pub struct SignedIn {
 pub(super) const COLS: &str = "public_id, username, timezone, lang, account_created_at";
 
 pub(super) fn from_row(r: &Row) -> rusqlite::Result<User> {
+    from_row_at(r, 0)
+}
+
+/// A user from `COLS` starting at column `at` of a joined row.
+pub(super) fn from_row_at(r: &Row, at: usize) -> rusqlite::Result<User> {
     Ok(User {
-        public_id: r.get(0)?,
-        username: r.get(1)?,
-        timezone: r.get(2)?,
-        lang: r.get(3)?,
-        account_created_at: r.get(4)?,
+        public_id: r.get(at)?,
+        username: r.get(at + 1)?,
+        timezone: r.get(at + 2)?,
+        lang: r.get(at + 3)?,
+        account_created_at: r.get(at + 4)?,
     })
 }
 

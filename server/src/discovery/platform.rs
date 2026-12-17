@@ -1,0 +1,83 @@
+//! Platform methods: the same for every caller.
+
+use serde_json::{json, Value as Json};
+
+use super::objects::idempotency_key;
+use super::{ok, op, path_param, query_param, reference};
+
+const TAG: &str = "platform";
+
+fn arr(name: &str) -> Json {
+    json!({ "type": "array", "items": reference(name) })
+}
+
+pub fn add(doc: &mut Json) {
+    let ws = || path_param("ws", "Workspace ID");
+    let id = |what: &str| path_param("id", &format!("{what} ID"));
+    let key = idempotency_key;
+    let paths = &mut doc["paths"];
+    paths["/me"] = json!({ "get": op("me", TAG, "Who am I", vec![], None, vec![ok("200", "The caller", reference("Me"))]) });
+    paths["/tokens"] = json!({
+        "get": op("tokens.list", TAG, "My API tokens (session only)", vec![], None, vec![ok("200", "Tokens", arr("Token"))]),
+        "post": op("tokens.create", TAG, "New API token (session only); the token is shown once", vec![], Some(reference("TokenInput")), vec![ok("201", "The token", reference("NewToken"))]),
+    });
+    paths["/tokens/{id}"] = json!({ "delete": op("tokens.revoke", TAG, "Revoke a token", vec![id("Token")], None, vec![("204".into(), json!({ "description": "Revoked" }))]) });
+    paths["/workspaces"] = json!({
+        "get": op("workspaces.list", TAG, "My workspaces", vec![], None, vec![ok("200", "Workspaces", arr("Workspace"))]),
+        "post": op("workspaces.create", TAG, "New workspace (at most 50 active of your own)", vec![key()], Some(reference("WorkspaceInput")), vec![ok("201", "The workspace", reference("Workspace"))]),
+    });
+    paths["/workspaces/{ws}"] = json!({
+        "get": op("workspaces.get", TAG, "A workspace", vec![ws()], None, vec![ok("200", "The workspace", reference("Workspace"))]),
+        "patch": op("workspaces.rename", TAG, "Rename", vec![ws(), key()], Some(reference("WorkspaceUpdate")), vec![ok("200", "The workspace", reference("Workspace"))]),
+    });
+    for (verb, summary) in [
+        ("archive", "Archive: read-only until restored"),
+        ("restore", "Restore from the archive"),
+    ] {
+        paths[format!("/workspaces/{{ws}}/{verb}")] = json!({ "post": op(&format!("workspaces.{verb}"), TAG, summary, vec![ws(), key()], None, vec![ok("200", "The workspace", reference("Workspace"))]) });
+    }
+    paths["/workspaces/{ws}/members"] = json!({ "get": op("members.list", TAG, "Members", vec![ws()], None, vec![ok("200", "Members", arr("Member"))]) });
+    paths["/workspaces/{ws}/changes"] = json!({ "get": op("changes.since", TAG, "Journal after `since`", vec![ws(), query_param("since", "Last `seq` you have; 0 for all.", json!({ "type": "integer" })), query_param("limit", "1..1000", json!({ "type": "integer" }))], None, vec![ok("200", "Changes", reference("ChangesPage"))]) });
+
+    for (plural, one, input, update) in [
+        ("sections", "Section", "SectionInput", "SectionUpdate"),
+        (
+            "collections",
+            "Collection",
+            "CollectionInput",
+            "CollectionUpdate",
+        ),
+    ] {
+        paths[format!("/workspaces/{{ws}}/{plural}")] = json!({
+            "get": op(&format!("{plural}.list"), TAG, &format!("All {plural}"), vec![ws()], None, vec![ok("200", one, arr(one))]),
+            "post": op(&format!("{plural}.create"), TAG, &format!("New {}", one.to_lowercase()), vec![ws(), key()], Some(reference(input)), vec![ok("201", one, reference(one))]),
+        });
+        paths[format!("/workspaces/{{ws}}/{plural}/{{id}}")] = json!({
+            "get": op(&format!("{plural}.get"), TAG, one, vec![ws(), id(one)], None, vec![ok("200", one, reference(one))]),
+            "patch": op(&format!("{plural}.update"), TAG, "Rename or move", vec![ws(), id(one), key()], Some(reference(update)), vec![ok("200", one, reference(one))]),
+        });
+        for (verb, summary) in [
+            ("archive", "Archive (can be restored)"),
+            ("restore", "Restore from the archive"),
+        ] {
+            paths[format!("/workspaces/{{ws}}/{plural}/{{id}}/{verb}")] = json!({ "post": op(&format!("{plural}.{verb}"), TAG, summary, vec![ws(), id(one), key()], None, vec![ok("200", one, reference(one))]) });
+        }
+    }
+    let coll = || id("Collection");
+    paths["/workspaces/{ws}/collections/{id}/fields"] = json!({ "post": op("fields.add", TAG, "Add a user field", vec![ws(), coll(), key()], Some(reference("FieldAdd")), vec![ok("201", "The collection", reference("Collection"))]) });
+    paths["/workspaces/{ws}/collections/{id}/fields/{field}"] = json!({
+        "patch": op("fields.update", TAG, "Change title or required", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("FieldUpdate")), vec![ok("200", "The collection", reference("Collection"))]),
+        "delete": op("fields.remove", TAG, "Remove a user field without data", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("Revision")), vec![ok("200", "The collection", reference("Collection"))]),
+    });
+    let rec = || id("Record");
+    paths["/workspaces/{ws}/records/{id}"] = json!({
+        "get": op("records.get", TAG, "A record of any collection", vec![ws(), rec()], None, vec![ok("200", "The record", reference("Record"))]),
+        "patch": op("records.update", TAG, "Change fields; send the revision you read (see Update.<collection>)", vec![ws(), rec(), key()], Some(reference("RecordUpdate")), vec![ok("200", "The record", reference("Record"))]),
+        "delete": op("records.delete", TAG, "Delete (can be restored)", vec![ws(), rec(), key()], None, vec![ok("200", "The record", reference("Record"))]),
+    });
+    paths["/workspaces/{ws}/records/{id}/restore"] = json!({ "post": op("records.restore", TAG, "Restore a deleted record", vec![ws(), rec(), key()], None, vec![ok("200", "The record", reference("Record"))]) });
+    paths["/workspaces/{ws}/records/{id}/history"] = json!({ "get": op("records.history", TAG, "Every change of the record", vec![ws(), rec()], None, vec![ok("200", "Changes", arr("Change"))]) });
+    paths["/catalog"] = json!({ "get": op("catalog", TAG, "Packages and details", vec![], None, vec![ok("200", "The catalog", json!({ "type": "object" }))]) });
+    paths["/catalog/{id}"] = json!({ "get": op("catalog.detail", TAG, "One package or detail with its wiki text", vec![id("Detail")], None, vec![ok("200", "The detail", json!({ "type": "object" }))]) });
+    paths["/discovery"] = json!({ "get": op("discovery", TAG, "This document", vec![], None, vec![ok("200", "OpenAPI 3.1", json!({ "type": "object" }))]) });
+}

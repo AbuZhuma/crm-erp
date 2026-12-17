@@ -1,0 +1,71 @@
+/* API reference page: method tree on the left, the chosen method on the right; both
+   panels fill the height of the work area and scroll on their own. */
+
+.page-body:has(> .api-docs) { display: flex; min-height: 0; overflow: hidden; }
+
+.api-docs {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: var(--s4);
+}
+.api-tree, .api-detail { min-height: 0; overflow: auto; }
+.api-intro { margin-bottom: var(--s3); }
+
+.api-group { margin-bottom: var(--s3); }
+.api-group-title { font-weight: 600; padding: var(--s1) 0; }
+.api-group-sub { padding-left: var(--s3); border-left: 1px solid var(--c-border); margin-left: var(--s1); }
+.api-group-sub .api-group-title { font-weight: 600; color: var(--c-text-muted); }
+
+.api-op {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+  width: 100%;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.api-op:hover { background: var(--c-hover); }
+.api-op.is-active { background: var(--c-selected); border-left-color: var(--c-accent); }
+.api-op-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.api-method {
+  flex: none;
+  min-width: 52px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.api-method-get { color: var(--c-info); }
+.api-method-post { color: var(--c-success); }
+.api-method-patch { color: var(--c-warning); }
+.api-method-delete { color: var(--c-error); }
+
+.api-path { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.api-detail-head { display: flex; gap: var(--s3); align-items: baseline; margin-bottom: var(--s2); }
+.api-detail h3 { font-size: var(--fs-md); margin: var(--s5) 0 var(--s2); }
+
+.api-table { width: 100%; border-collapse: collapse; }
+.api-table th, .api-table td { text-align: left; vertical-align: top; padding: var(--s2); border-bottom: 1px solid var(--c-border); }
+.api-table th { color: var(--c-text-muted); font-weight: 600; }
+.api-table code { font-family: var(--font-mono); }
+
+.api-code {
+  margin: 0;
+  padding: var(--s3);
+  background: var(--c-page);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

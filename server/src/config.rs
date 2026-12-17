@@ -17,6 +17,12 @@ pub struct Config {
     pub client_secret: String,
     /// Time zone for new users until they choose one.
     pub default_timezone: chrono_tz::Tz,
+    /// Folder of packages (docs/004).
+    pub packages_dir: PathBuf,
+    /// Active workspaces one user may own.
+    pub max_own_workspaces: i64,
+    /// API requests per minute per token or session.
+    pub rate_limit_per_minute: u32,
     /// Plain-http cookies for local runs.
     pub dev: bool,
 }
@@ -27,6 +33,15 @@ fn var(key: &str) -> Option<String> {
 
 fn var_or(key: &str, default: &str) -> String {
     var(key).unwrap_or_else(|| default.to_string())
+}
+
+fn number<T: std::str::FromStr>(key: &str, default: T) -> Result<T> {
+    match var(key) {
+        Some(v) => v
+            .parse()
+            .map_err(|_| anyhow::anyhow!("{key} must be a number, got {v:?}")),
+        None => Ok(default),
+    }
 }
 
 fn required(key: &str) -> Result<String> {
@@ -52,6 +67,9 @@ impl Config {
             client_id: var_or("CLIENT_ID", "crm"),
             client_secret: required("CLIENT_SECRET")?,
             default_timezone,
+            packages_dir: var_or("PACKAGES_DIR", "packages").into(),
+            max_own_workspaces: number("MAX_OWN_WORKSPACES", 50)?,
+            rate_limit_per_minute: number("RATE_LIMIT_PER_MINUTE", 1200)?,
             dev: var("DEV").is_some_and(|v| v == "1"),
         };
         if !config.dev && !config.public_url.starts_with("https://") {

@@ -1,0 +1,252 @@
+//! Collection commands: create (optionally with datasets), update, archive, restore.
+
+use rusqlite::Connection;
+use serde::Deserialize;
+use serde_json::{json, Map, Value as Json};
+
+use super::access::{self, Need};
+use super::records::{self as record_cmds, CreateInput as RecordInput};
+use super::{check_revision, clean_name, place, values, Caller, Entry, Journal, MAX_COLLECTIONS};
+use crate::db::collections::{self, Collection};
+use crate::db::{new_id, sections};
+use crate::error::ApiError;
+use crate::packages::Registry;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateInput {
+    pub section_id: String,
+    pub schema: String,
+    /// Defaults to the schema's title in the caller's language.
+    pub name: Option<String>,
+    pub position: Option<i64>,
+    /// Datasets of this schema to add as the first records.
+    #[serde(default)]
+    pub datasets: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateInput {
+    pub revision: i64,
+    pub name: Option<String>,
+    pub section_id: Option<String>,
+    pub position: Option<i64>,
+}
+
+pub fn find(conn: &Connection, ws_id: &str, id: &str) -> Result<Collection, ApiError> {
+    collections::get(conn, ws_id, id)?.ok_or_else(|| ApiError::not_found("collection"))
+}
+
+fn live_section(conn: &Connection, ws_id: &str, id: &str) -> Result<(), ApiError> {
+    match sections::get(conn, ws_id, id)? {
+        None => Err(ApiError::invalid("invalid_section", "no such section").field("section_id")),
+        Some(s) if s.archived_at.is_some() => {
+            Err(ApiError::invalid("invalid_section", "the section is archived").field("section_id"))
+        }
+        Some(_) => Ok(()),
+    }
+}
+
+pub fn create(
+    conn: &Connection,
+    j: &mut Journal,
+    caller: &Caller,
+    reg: &Registry,
+    ws_id: &str,
+    input: CreateInput,
+) -> Result<Collection, ApiError> {
+    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
+    let schema = reg
+        .schema(&input.schema)
+        .ok_or_else(|| ApiError::invalid("unknown_schema", "no such schema").field("schema"))?;
+    for d in &input.datasets {
+        match reg.datasets.get(d) {
+            Some(ds) if ds.schema == schema.id => {}
+            Some(_) => {
+                return Err(ApiError::invalid(
+                    "invalid_dataset",
+                    format!("`{d}` is not a dataset of `{}`", schema.id),
+                )
+                .field("datasets"))
+            }
+            None => {
+                return Err(
+                    ApiError::invalid("invalid_dataset", format!("no dataset `{d}`"))
+                        .field("datasets"),
+                )
+            }
+        }
+    }
+    live_section(conn, ws_id, &input.section_id)?;
+    if collections::count(conn, ws_id)? >= MAX_COLLECTIONS {
+        return Err(ApiError::conflict(
+            "limit_reached",
+            format!("At most {MAX_COLLECTIONS} collections in a workspace."),
+        ));
+    }
+    let lang = caller.user.lang.as_deref().unwrap_or("ru");
+    let default_name = if lang == "en" {
+        &schema.title.en
+    } else {
+        &schema.title.ru
+    };
+    let name = clean_name(input.name.as_deref().unwrap_or(default_name), "name")?;
+    let mut siblings = collections::ids_in_section(conn, &input.section_id)?;
+    let at = place(input.position, siblings.len());
+    let c = Collection {
+        id: new_id(),
+        workspace_id: ws_id.to_string(),
+        section_id: input.section_id.clone(),
+        schema_id: schema.id.clone(),
+        name,
+        position: at as i64,
+        fields: Vec::new(),
+        revision: 1,
+        created_at: j.now,
+        archived_at: None,
+    };
+    collections::insert(conn, &c)?;
+    siblings.insert(at, c.id.clone());
+    collections::set_positions(conn, &siblings)?;
+    let after = json!({ "name": c.name, "schema": c.schema_id, "section_id": c.section_id, "position": at });
+    j.record(
+        conn,
+        ws_id,
+        &a.member_id,
+        Entry {
+            entity: "collection",
+            entity_id: &c.id,
+            collection_id: Some(&c.id),
+            op: "create",
+            before: None,
+            after: Some(after),
+        },
+    )?;
+    let target = values::load(conn, reg, ws_id, &c.id)?;
+    for d in &input.datasets {
+        for rec in &reg.datasets[d].records {
+            let input = RecordInput {
+                fields: rec.clone(),
+                extra: Map::new(),
+            };
+            record_cmds::insert(conn, j, reg, &a, &target, &input)?;
+        }
+    }
+    find(conn, ws_id, &c.id)
+}
+
+pub fn update(
+    conn: &Connection,
+    j: &mut Journal,
+    caller: &Caller,
+    ws_id: &str,
+    id: &str,
+    input: UpdateInput,
+) -> Result<Collection, ApiError> {
+    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
+    let old = find(conn, ws_id, id)?;
+    check_revision(old.revision, input.revision)?;
+    let name = match &input.name {
+        Some(n) => clean_name(n, "name")?,
+        None => old.name.clone(),
+    };
+    let section = input
+        .section_id
+        .clone()
+        .unwrap_or_else(|| old.section_id.clone());
+    if section != old.section_id {
+        live_section(conn, ws_id, &section)?;
+    }
+    let mut old_siblings = collections::ids_in_section(conn, &old.section_id)?;
+    old_siblings.retain(|c| c != id);
+    let mut new_siblings = if section == old.section_id {
+        old_siblings.clone()
+    } else {
+        collections::ids_in_section(conn, &section)?
+    };
+    let at = match input.position {
+        Some(_) => place(input.position, new_siblings.len()),
+        None if section == old.section_id => (old.position as usize).min(new_siblings.len()),
+        None => new_siblings.len(),
+    };
+    let (mut before, mut after) = (Map::new(), Map::new());
+    for (key, b, n) in [
+        ("name", json!(old.name), json!(name)),
+        ("section_id", json!(old.section_id), json!(section)),
+        ("position", json!(old.position), json!(at)),
+    ] {
+        if b != n {
+            before.insert(key.into(), b);
+            after.insert(key.into(), n);
+        }
+    }
+    if after.is_empty() {
+        return Ok(old);
+    }
+    collections::update(conn, id, &name, &section)?;
+    new_siblings.insert(at, id.to_string());
+    if section != old.section_id {
+        collections::set_positions(conn, &old_siblings)?;
+    }
+    collections::set_positions(conn, &new_siblings)?;
+    j.record(
+        conn,
+        ws_id,
+        &a.member_id,
+        Entry {
+            entity: "collection",
+            entity_id: id,
+            collection_id: Some(id),
+            op: "update",
+            before: Some(Json::Object(before)),
+            after: Some(Json::Object(after)),
+        },
+    )?;
+    find(conn, ws_id, id)
+}
+
+pub fn set_archived(
+    conn: &Connection,
+    j: &mut Journal,
+    caller: &Caller,
+    ws_id: &str,
+    id: &str,
+    archive: bool,
+) -> Result<Collection, ApiError> {
+    let a = access::workspace(conn, caller, ws_id, Need::Write)?;
+    let old = find(conn, ws_id, id)?;
+    match (archive, old.archived_at) {
+        (true, Some(_)) => {
+            return Err(ApiError::conflict(
+                "already_archived",
+                "The collection is already archived.",
+            ))
+        }
+        (false, None) => {
+            return Err(ApiError::conflict(
+                "not_archived",
+                "The collection is not archived.",
+            ))
+        }
+        _ => {}
+    }
+    if !archive {
+        live_section(conn, ws_id, &old.section_id)?;
+    }
+    collections::set_archived(conn, id, archive.then_some(j.now))?;
+    j.record(
+        conn,
+        ws_id,
+        &a.member_id,
+        Entry {
+            entity: "collection",
+            entity_id: id,
+            collection_id: Some(id),
+            op: if archive { "archive" } else { "restore" },
+            before: None,
+            after: None,
+        },
+    )?;
+    find(conn, ws_id, id)
+}

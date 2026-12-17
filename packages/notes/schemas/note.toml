@@ -1,0 +1,35 @@
+id = "notes.note"
+title = { ru = "Заметка", en = "Note" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Заголовок", en = "Title" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "body"
+type = "core.long_text"
+title = { ru = "Текст", en = "Text" }
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "День", en = "Day" }
+index = true
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+index = true
+options = [
+  { id = "open", title = { ru = "Открыта", en = "Open" } },
+  { id = "done", title = { ru = "Готово", en = "Done" } },
+]
+
+[[fields]]
+id = "pinned"
+type = "core.bool"
+title = { ru = "Закреплена", en = "Pinned" }

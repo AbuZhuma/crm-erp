@@ -1,0 +1,4 @@
+id = "core"
+version = "1.0.0"
+title = { ru = "Ядро", en = "Core" }
+description = { ru = "Базовые типы полей, на которых строятся все схемы.", en = "Basic field types every schema is built from." }

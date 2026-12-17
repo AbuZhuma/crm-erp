@@ -33,6 +33,28 @@ pub async fn home(t: Locale, PageUser(user): PageUser, OriginalUri(uri): Origina
     )
 }
 
+#[derive(Template)]
+#[template(path = "api_docs.html")]
+struct ApiDocsTpl {
+    t: Locale,
+    shell: Shell,
+}
+
+/// The personal API reference as a page; the data comes from `/api/v1/discovery`.
+pub async fn api_docs(
+    t: Locale,
+    PageUser(user): PageUser,
+    OriginalUri(uri): OriginalUri,
+) -> AppResult {
+    render(
+        StatusCode::OK,
+        ApiDocsTpl {
+            t,
+            shell: Shell::new(user, "api", uri.path()),
+        },
+    )
+}
+
 #[derive(Deserialize)]
 pub struct NextQuery {
     next: Option<String>,

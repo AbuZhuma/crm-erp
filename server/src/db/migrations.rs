@@ -26,6 +26,106 @@ const MIGRATIONS: &[&str] = &[
      ) STRICT;
      CREATE INDEX sessions_user ON sessions(user_id);
      CREATE INDEX sessions_expiry ON sessions(expires_at);",
+    // 2: the data core (docs/011): workspaces and their structure, the change journal,
+    // command keys, API tokens and the record of schema tables.
+    "CREATE TABLE workspaces (
+         id TEXT PRIMARY KEY,                  -- UUIDv7, like every ID below
+         name TEXT NOT NULL,
+         owner_user_id TEXT NOT NULL REFERENCES users(public_id),
+         revision INTEGER NOT NULL,
+         last_seq INTEGER NOT NULL DEFAULT 0,  -- last journal number of this workspace
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX workspaces_owner ON workspaces(owner_user_id);
+     CREATE TABLE members (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         user_id TEXT NOT NULL REFERENCES users(public_id),
+         status TEXT NOT NULL,                 -- active
+         joined_at INTEGER NOT NULL,
+         UNIQUE (workspace_id, user_id)
+     ) STRICT;
+     CREATE INDEX members_user ON members(user_id);
+     CREATE TABLE sections (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         parent_id TEXT REFERENCES sections(id),
+         name TEXT NOT NULL,
+         position INTEGER NOT NULL,            -- 0.. among siblings
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX sections_tree ON sections(workspace_id, parent_id, position);
+     CREATE TABLE collections (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         section_id TEXT NOT NULL REFERENCES sections(id),
+         schema_id TEXT NOT NULL,              -- package schema, e.g. notes.note
+         name TEXT NOT NULL,
+         position INTEGER NOT NULL,            -- 0.. within the section
+         fields TEXT NOT NULL DEFAULT '[]',    -- user fields (JSON), values live in `extra`
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX collections_section ON collections(section_id, position);
+     CREATE INDEX collections_workspace ON collections(workspace_id);
+     -- Which collection a record ID belongs to: records live in one table per schema.
+     CREATE TABLE record_index (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         collection_id TEXT NOT NULL REFERENCES collections(id)
+     ) STRICT, WITHOUT ROWID;
+     CREATE TABLE changes (
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         seq INTEGER NOT NULL,                 -- 1, 2, 3, ... without gaps
+         entity TEXT NOT NULL,                 -- workspace / section / collection / record
+         entity_id TEXT NOT NULL,
+         collection_id TEXT,                   -- for records and user fields
+         op TEXT NOT NULL,                     -- create / update / delete / restore / archive / ...
+         before TEXT,                          -- JSON, changed values only
+         after TEXT,
+         actor_member_id TEXT NOT NULL REFERENCES members(id),
+         via TEXT NOT NULL,                    -- ui / api
+         command_id TEXT,
+         at INTEGER NOT NULL,
+         PRIMARY KEY (workspace_id, seq)
+     ) STRICT, WITHOUT ROWID;
+     CREATE INDEX changes_entity ON changes(entity_id, seq);
+     -- Idempotency: the answer to a command, kept for a week, per user and key.
+     CREATE TABLE commands (
+         user_id TEXT NOT NULL,
+         command_id TEXT NOT NULL,
+         request_hash TEXT NOT NULL,
+         status INTEGER NOT NULL,
+         response TEXT NOT NULL,
+         at INTEGER NOT NULL,
+         PRIMARY KEY (user_id, command_id)
+     ) STRICT, WITHOUT ROWID;
+     CREATE INDEX commands_at ON commands(at);
+     CREATE TABLE api_tokens (
+         id TEXT PRIMARY KEY,
+         user_id TEXT NOT NULL REFERENCES users(public_id),
+         name TEXT NOT NULL,
+         token_hash TEXT NOT NULL UNIQUE,      -- SHA-256 of the token
+         read_only INTEGER NOT NULL,
+         workspaces TEXT,                      -- JSON list of workspace IDs; NULL: all
+         created_at INTEGER NOT NULL,
+         expires_at INTEGER,
+         last_used_at INTEGER,
+         revoked_at INTEGER
+     ) STRICT;
+     CREATE INDEX api_tokens_user ON api_tokens(user_id);
+     -- Tables made from package schemas, as last synced (db/schema_sync.rs).
+     CREATE TABLE schema_tables (
+         schema_id TEXT PRIMARY KEY,
+         table_name TEXT NOT NULL UNIQUE,
+         columns TEXT NOT NULL,                -- JSON
+         indexes TEXT NOT NULL,                -- JSON list of indexed field IDs
+         synced_at INTEGER NOT NULL
+     ) STRICT;",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

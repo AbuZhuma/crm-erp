@@ -1,0 +1,252 @@
+//! Checking record values sent by a client: schema fields and the collection's user
+//! fields (`extra`). Every value is converted to its canonical form, so what is stored,
+//! journaled and returned is exactly the same.
+
+use rusqlite::types::Value as Sql;
+use rusqlite::Connection;
+use serde_json::{Map, Value as Json};
+use std::sync::Arc;
+
+use crate::db::collections::{self, Collection};
+use crate::db::records::{self, Record};
+use crate::error::ApiError;
+use crate::fields::{Field, FieldError};
+use crate::packages::{Registry, Schema};
+
+/// A collection with what is needed to write its records.
+pub struct Target {
+    pub coll: Collection,
+    pub schema: Arc<Schema>,
+    pub user_fields: Vec<Field>,
+}
+
+pub fn load(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    coll_id: &str,
+) -> Result<Target, ApiError> {
+    let coll =
+        collections::get(conn, ws_id, coll_id)?.ok_or_else(|| ApiError::not_found("collection"))?;
+    let schema = reg.schema(&coll.schema_id).cloned().ok_or_else(|| {
+        anyhow::anyhow!(
+            "collection {} uses unknown schema {}",
+            coll.id,
+            coll.schema_id
+        )
+    })?;
+    let user_fields = coll
+        .fields
+        .iter()
+        .cloned()
+        .map(Field::new)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(anyhow::Error::msg)?;
+    Ok(Target {
+        coll,
+        schema,
+        user_fields,
+    })
+}
+
+fn field_error(e: FieldError, field: String) -> ApiError {
+    ApiError::invalid(e.code, e.message).field(field)
+}
+
+/// A reference must point to a live record of the same workspace that fits the target.
+fn check_ref(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    field: &Field,
+    value: &Json,
+    name: &str,
+) -> Result<(), ApiError> {
+    let (Some(target), Json::String(id)) = (field.ty.target(), value) else {
+        return Ok(());
+    };
+    let bad = |m: &str| ApiError::invalid("invalid_reference", m.to_string()).field(name);
+    let Some((rec_ws, rec_coll)) = records::locate(conn, id)? else {
+        return Err(bad("no such record"));
+    };
+    if rec_ws != ws_id {
+        return Err(bad("no such record"));
+    }
+    let coll = collections::get(conn, ws_id, &rec_coll)?.ok_or_else(|| bad("no such record"))?;
+    let schema = reg
+        .schema(&coll.schema_id)
+        .ok_or_else(|| bad("no such record"))?;
+    if !schema.fits(target) {
+        return Err(bad(&format!(
+            "the record is a `{}`, this field needs `{target}`",
+            schema.id
+        )));
+    }
+    match records::deleted_at(conn, &schema.table, id)? {
+        Some(None) => Ok(()),
+        Some(Some(_)) => Err(bad("the record is deleted")),
+        None => Err(bad("no such record")),
+    }
+}
+
+/// Column values of a canonical value (it passed checks once, so it passes again).
+fn columns_of(f: &Field, canonical: &Json) -> Result<Vec<Sql>, ApiError> {
+    match f.to_columns(canonical) {
+        Ok(Some(cols)) => Ok(cols),
+        Ok(None) => Ok(vec![Sql::Null; f.ty.columns().len()]),
+        Err(e) => Err(field_error(e, f.id().to_string())),
+    }
+}
+
+fn unknown_keys(input: &Map<String, Json>, known: &[Field], prefix: &str) -> Result<(), ApiError> {
+    match input
+        .keys()
+        .find(|k| !known.iter().any(|f| f.id() == k.as_str()))
+    {
+        Some(k) => {
+            Err(ApiError::invalid("unknown_field", "no such field").field(format!("{prefix}{k}")))
+        }
+        None => Ok(()),
+    }
+}
+
+pub struct NewValues {
+    /// Every schema field, canonical.
+    pub fields: Map<String, Json>,
+    /// One per column of the schema table.
+    pub columns: Vec<Sql>,
+    /// User fields with a value.
+    pub extra: Map<String, Json>,
+}
+
+pub fn for_create(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    t: &Target,
+    fields_in: &Map<String, Json>,
+    extra_in: &Map<String, Json>,
+) -> Result<NewValues, ApiError> {
+    unknown_keys(fields_in, &t.schema.fields, "fields.")?;
+    unknown_keys(extra_in, &t.user_fields, "extra.")?;
+    let mut fields = Map::new();
+    let mut columns = Vec::new();
+    for f in &t.schema.fields {
+        let name = format!("fields.{}", f.id());
+        let v = f
+            .canonical(fields_in.get(f.id()).unwrap_or(&Json::Null))
+            .map_err(|e| field_error(e, name.clone()))?;
+        if v.is_null() && f.def.required {
+            return Err(ApiError::invalid("required", "a value is required").field(name));
+        }
+        check_ref(conn, reg, ws_id, f, &v, &name)?;
+        columns.extend(columns_of(f, &v)?);
+        fields.insert(f.id().to_string(), v);
+    }
+    let mut extra = Map::new();
+    for f in &t.user_fields {
+        let name = format!("extra.{}", f.id());
+        let v = f
+            .canonical(extra_in.get(f.id()).unwrap_or(&Json::Null))
+            .map_err(|e| field_error(e, name.clone()))?;
+        if v.is_null() {
+            if f.def.required {
+                return Err(ApiError::invalid("required", "a value is required").field(name));
+            }
+            continue;
+        }
+        check_ref(conn, reg, ws_id, f, &v, &name)?;
+        extra.insert(f.id().to_string(), v);
+    }
+    Ok(NewValues {
+        fields,
+        columns,
+        extra,
+    })
+}
+
+/// What an update really changes; values equal to the stored ones are left out.
+#[derive(Default)]
+pub struct Changed {
+    pub before: Map<String, Json>,
+    pub after: Map<String, Json>,
+    pub sets: Vec<(String, Sql)>,
+    pub extra_before: Map<String, Json>,
+    pub extra_after: Map<String, Json>,
+    /// The record's whole new `extra`, if any user field changed.
+    pub new_extra: Option<Map<String, Json>>,
+}
+
+impl Changed {
+    pub fn is_empty(&self) -> bool {
+        self.after.is_empty() && self.extra_after.is_empty()
+    }
+}
+
+pub fn for_update(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    t: &Target,
+    old: &Record,
+    fields_in: &Map<String, Json>,
+    extra_in: &Map<String, Json>,
+) -> Result<Changed, ApiError> {
+    unknown_keys(fields_in, &t.schema.fields, "fields.")?;
+    unknown_keys(extra_in, &t.user_fields, "extra.")?;
+    let mut c = Changed::default();
+    for f in t
+        .schema
+        .fields
+        .iter()
+        .filter(|f| fields_in.contains_key(f.id()))
+    {
+        let name = format!("fields.{}", f.id());
+        let v = f
+            .canonical(&fields_in[f.id()])
+            .map_err(|e| field_error(e, name.clone()))?;
+        let prev = old.fields.get(f.id()).cloned().unwrap_or_default();
+        if v == prev {
+            continue;
+        }
+        if v.is_null() && f.def.required {
+            return Err(ApiError::invalid("required", "a value is required").field(name));
+        }
+        check_ref(conn, reg, ws_id, f, &v, &name)?;
+        for (col, val) in f.column_names().into_iter().zip(columns_of(f, &v)?) {
+            c.sets.push((col, val));
+        }
+        c.before.insert(f.id().to_string(), prev);
+        c.after.insert(f.id().to_string(), v);
+    }
+    let mut extra = old.extra.clone();
+    for f in t
+        .user_fields
+        .iter()
+        .filter(|f| extra_in.contains_key(f.id()))
+    {
+        let name = format!("extra.{}", f.id());
+        let v = f
+            .canonical(&extra_in[f.id()])
+            .map_err(|e| field_error(e, name.clone()))?;
+        let prev = old.extra.get(f.id()).cloned().unwrap_or_default();
+        if v == prev {
+            continue;
+        }
+        if v.is_null() && f.def.required {
+            return Err(ApiError::invalid("required", "a value is required").field(name));
+        }
+        check_ref(conn, reg, ws_id, f, &v, &name)?;
+        if v.is_null() {
+            extra.remove(f.id());
+        } else {
+            extra.insert(f.id().to_string(), v.clone());
+        }
+        c.extra_before.insert(f.id().to_string(), prev);
+        c.extra_after.insert(f.id().to_string(), v);
+    }
+    if !c.extra_after.is_empty() {
+        c.new_extra = Some(extra);
+    }
+    Ok(c)
+}

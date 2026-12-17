@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t.api_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/api-docs.css?v={{ crate::ASSET_VERSION }}">{% endblock %}
+{% block heading %}{{ t.api_title }}{% endblock %}
+{% block content %}
+<div class="api-docs" id="api-docs"
+     data-src="/api/v1/discovery"
+     data-lang="{{ t.code }}"
+     data-t-loading="{{ t.api_loading }}"
+     data-t-error="{{ t.api_load_error }}"
+     data-t-platform="{{ t.api_platform }}"
+     data-t-pick="{{ t.api_pick }}"
+     data-t-parameters="{{ t.api_parameters }}"
+     data-t-request="{{ t.api_request }}"
+     data-t-responses="{{ t.api_responses }}"
+     data-t-example="{{ t.api_example }}"
+     data-t-empty="{{ t.api_no_collections }}"
+     data-t-required="{{ t.api_required }}">
+  <nav class="panel api-tree" aria-label="{{ t.api_title }}">
+    <p class="text-muted api-intro">{{ t.api_intro }} <a href="/api/v1/discovery">{{ t.api_download }}</a></p>
+    <div class="api-tree-body"><p class="text-muted">{{ t.api_loading }}</p></div>
+  </nav>
+  <section class="panel api-detail" aria-live="polite"><p class="text-muted">{{ t.api_pick }}</p></section>
+</div>
+<script type="module" src="/static/js/api-docs.js?v={{ crate::ASSET_VERSION }}"></script>
+{% endblock %}

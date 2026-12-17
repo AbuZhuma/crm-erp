@@ -2,6 +2,7 @@
 <html lang="{{ t.code }}">
 <head>
 {% include "_head.html" %}
+{% block head %}{% endblock %}
 <title>{% block title %}{% endblock %} · {{ t.app_name }}</title>
 </head>
 <body>
@@ -22,6 +23,7 @@
   <nav class="sidebar">
     <a class="sidebar-item{% if shell.active == "home" %} is-active{% endif %}" href="/">{{ t.nav_home }}</a>
     <a class="sidebar-item{% if shell.active == "profile" %} is-active{% endif %}" href="/profile">{{ t.nav_profile }}</a>
+    <a class="sidebar-item{% if shell.active == "api" %} is-active{% endif %}" href="/api/docs">{{ t.nav_api }}</a>
   </nav>
   <main class="content">
     <header class="page-header"><h1 class="page-title">{% block heading %}{% endblock %}</h1></header>

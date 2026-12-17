@@ -1,0 +1,228 @@
+//! Field types: how a value is checked, stored in SQLite, read back, described for the
+//! API reference and compared in filters. Types are code; schemas in package files pick a
+//! type by ID (`core.text`) and set its options.
+//!
+//! A value travels as JSON in the API and as one or more SQLite columns. `null` (and an
+//! empty string) means "no value" and is handled here, before a type sees anything, so a
+//! type only deals with real values.
+
+mod boolean;
+mod choice;
+mod def;
+mod money;
+mod number;
+mod reference;
+mod text;
+mod time;
+
+pub use def::{name_ok, Choice, FieldDef, I18n, Options, Title};
+pub use reference::parse_id;
+pub use time::format_datetime;
+
+use rusqlite::types::Value as Sql;
+use serde_json::Value as Json;
+
+/// One SQLite column of a field. The column is named `<field id><suffix>`.
+pub struct Column {
+    pub suffix: &'static str,
+    pub sql: &'static str,
+}
+
+pub const TEXT_COLUMN: &[Column] = &[Column {
+    suffix: "",
+    sql: "TEXT",
+}];
+pub const INTEGER_COLUMN: &[Column] = &[Column {
+    suffix: "",
+    sql: "INTEGER",
+}];
+
+/// A value that does not fit its field. `code` is stable for API clients.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FieldError {
+    pub code: &'static str,
+    pub message: String,
+}
+
+impl FieldError {
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        FieldError {
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub fn invalid(message: impl Into<String>) -> Self {
+        Self::new("invalid_value", message)
+    }
+}
+
+/// Comparison in a list filter: `?f.day=gte:2026-01-01`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Op {
+    Eq,
+    Ne,
+    Lt,
+    Lte,
+    Gt,
+    Gte,
+    Empty,
+    NotEmpty,
+    Contains,
+}
+
+impl Op {
+    pub const ALL: &'static [Op] = &[
+        Op::Eq,
+        Op::Ne,
+        Op::Lt,
+        Op::Lte,
+        Op::Gt,
+        Op::Gte,
+        Op::Empty,
+        Op::NotEmpty,
+        Op::Contains,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Op::Eq => "eq",
+            Op::Ne => "ne",
+            Op::Lt => "lt",
+            Op::Lte => "lte",
+            Op::Gt => "gt",
+            Op::Gte => "gte",
+            Op::Empty => "empty",
+            Op::NotEmpty => "notempty",
+            Op::Contains => "contains",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Op> {
+        Op::ALL.iter().copied().find(|op| op.name() == s)
+    }
+
+    /// `empty` and `notempty` take no value.
+    pub fn takes_value(self) -> bool {
+        !matches!(self, Op::Empty | Op::NotEmpty)
+    }
+}
+
+/// Values with an order: numbers, dates, text.
+pub const ORDERED_OPS: &[Op] = &[
+    Op::Eq,
+    Op::Ne,
+    Op::Lt,
+    Op::Lte,
+    Op::Gt,
+    Op::Gte,
+    Op::Empty,
+    Op::NotEmpty,
+];
+/// Values without an order: choices, references, yes/no.
+pub const EQUALITY_OPS: &[Op] = &[Op::Eq, Op::Ne, Op::Empty, Op::NotEmpty];
+
+pub trait FieldType: Send + Sync {
+    /// Columns in storage order; the first one is compared and sorted on.
+    fn columns(&self) -> &'static [Column];
+    /// A real (non-empty) value into column values, one per column.
+    fn write(&self, value: &Json) -> Result<Vec<Sql>, FieldError>;
+    /// Column values (the first one is not NULL) back into the API value.
+    fn read(&self, columns: &[Sql]) -> Json;
+    /// JSON Schema of the API value, with an `example`.
+    fn schema(&self) -> Json;
+    fn ops(&self) -> &'static [Op];
+    /// A filter value from the query string into the first column's value.
+    fn filter(&self, raw: &str) -> Result<Sql, FieldError>;
+    /// For references: the schema or interface ID the value points to.
+    fn target(&self) -> Option<&str> {
+        None
+    }
+}
+
+type Build = fn(&Options) -> Result<Box<dyn FieldType>, String>;
+
+/// Every field type the server knows, by ID. Packages with code add theirs here.
+pub const TYPES: &[(&str, Build)] = &[
+    ("core.text", text::text),
+    ("core.long_text", text::long_text),
+    ("core.integer", number::integer),
+    ("core.decimal", number::decimal),
+    ("core.money", money::money),
+    ("core.bool", boolean::boolean),
+    ("core.date", time::date),
+    ("core.datetime", time::datetime),
+    ("core.duration", number::duration),
+    ("core.choice", choice::choice),
+    ("core.ref", reference::reference),
+];
+
+pub fn build(type_id: &str, options: &Options) -> Result<Box<dyn FieldType>, String> {
+    let (_, build) = TYPES
+        .iter()
+        .find(|(id, _)| *id == type_id)
+        .ok_or_else(|| format!("unknown field type `{type_id}`"))?;
+    build(options)
+}
+
+/// "No value": JSON `null` or an empty string.
+pub fn is_empty(value: &Json) -> bool {
+    match value {
+        Json::Null => true,
+        Json::String(s) => s.is_empty(),
+        _ => false,
+    }
+}
+
+/// A field ready for use: its definition and its built type.
+pub struct Field {
+    pub def: FieldDef,
+    pub ty: Box<dyn FieldType>,
+}
+
+impl Field {
+    pub fn new(def: FieldDef) -> Result<Self, String> {
+        let ty = build(&def.type_id, &def.options)?;
+        Ok(Field { def, ty })
+    }
+
+    pub fn id(&self) -> &str {
+        &self.def.id
+    }
+
+    /// Column names of this field in a schema table.
+    pub fn column_names(&self) -> Vec<String> {
+        self.ty
+            .columns()
+            .iter()
+            .map(|c| format!("{}{}", self.def.id, c.suffix))
+            .collect()
+    }
+
+    /// The API value into column values: `None` for "no value".
+    pub fn to_columns(&self, value: &Json) -> Result<Option<Vec<Sql>>, FieldError> {
+        if is_empty(value) {
+            return Ok(None);
+        }
+        self.ty.write(value).map(Some)
+    }
+
+    /// Column values into the API value; NULL in the first column is `null`.
+    pub fn value_of(&self, columns: &[Sql]) -> Json {
+        match columns.first() {
+            None | Some(Sql::Null) => Json::Null,
+            Some(_) => self.ty.read(columns),
+        }
+    }
+
+    /// The value as the server stores and returns it, for values kept in JSON (`extra`).
+    pub fn canonical(&self, value: &Json) -> Result<Json, FieldError> {
+        Ok(match self.to_columns(value)? {
+            None => Json::Null,
+            Some(cols) => self.ty.read(&cols),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

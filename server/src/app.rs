@@ -19,25 +19,40 @@ use tower_http::{
 
 use crate::config::Config;
 use crate::db::Db;
+use crate::events::Bus;
+use crate::packages::Registry;
+use crate::ratelimit::Limiter;
 use crate::routes;
 
 #[derive(Clone)]
 pub struct AppState {
     pub config: Arc<Config>,
     pub db: Arc<Db>,
+    /// Packages and their details, loaded at start.
+    pub registry: Arc<Registry>,
+    /// The catalog as JSON text: it never changes while the server runs.
+    pub catalog: Arc<String>,
+    pub events: Arc<Bus>,
+    pub limiter: Arc<Limiter>,
     /// HTTP client for calls to the account service.
     pub http: reqwest::Client,
 }
 
 impl AppState {
-    pub fn new(config: Config, db: Arc<Db>) -> anyhow::Result<Self> {
+    pub fn new(config: Config, db: Arc<Db>, registry: Arc<Registry>) -> anyhow::Result<Self> {
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .user_agent(concat!("crm/", env!("CARGO_PKG_VERSION")))
             .build()?;
+        let catalog = Arc::new(crate::catalog::build(&registry).to_string());
+        let limiter = Arc::new(Limiter::new(config.rate_limit_per_minute));
         Ok(AppState {
             config: Arc::new(config),
             db,
+            registry,
+            catalog,
+            events: Arc::new(Bus::new()),
+            limiter,
             http,
         })
     }
@@ -63,12 +78,11 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/logout", post(routes::auth::logout))
         .route("/auth/signed-out", get(routes::auth::signed_out))
         .route("/lang/{code}", get(routes::pages::switch_lang))
+        .route("/api/docs", get(routes::pages::api_docs))
         .fallback(routes::pages::not_found)
         .layer(header(header::CACHE_CONTROL, "private, no-cache"));
 
-    let api = Router::new()
-        .route("/me", get(routes::api::me))
-        .layer(header(header::CACHE_CONTROL, "no-store"));
+    let api = routes::api::router().layer(header(header::CACHE_CONTROL, "no-store"));
 
     let static_files = ServiceBuilder::new()
         // Asset URLs carry the build version (`?v=`), so a long cache is safe.

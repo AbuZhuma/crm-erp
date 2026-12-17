@@ -5,12 +5,22 @@
 //! [`Db::write`], which run it on a blocking thread, so slow disks never stall the async
 //! runtime. Every write runs in one `IMMEDIATE` transaction: all of it or nothing.
 
+pub mod changes;
+pub mod collections;
+pub mod commands;
+pub mod members;
 mod migrations;
+pub mod record_list;
+pub mod records;
+pub mod schema_sync;
+pub mod sections;
 pub mod sessions;
+pub mod tokens;
 pub mod users;
+pub mod workspaces;
 
 use anyhow::{Context, Result};
-use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
+use rusqlite::{functions::FunctionFlags, Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -25,12 +35,29 @@ struct Readers {
     returned: Condvar,
 }
 
+/// Prepared statements kept per connection; record queries are built per schema and
+/// filter set, so the default (16) would thrash.
+const STATEMENT_CACHE: usize = 256;
+
 fn configure(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "PRAGMA journal_mode = WAL;
          PRAGMA synchronous = NORMAL;
          PRAGMA foreign_keys = ON;
          PRAGMA busy_timeout = 5000;",
+    )?;
+    conn.set_prepared_statement_cache_capacity(STATEMENT_CACHE);
+    // `crm_contains(text, needle)`: case-insensitive for every script (SQLite's own
+    // LIKE folds ASCII only, so "Отчёт" would not match "отчёт").
+    conn.create_scalar_function(
+        "crm_contains",
+        2,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            let hay: Option<String> = ctx.get(0)?;
+            let needle: String = ctx.get(1)?;
+            Ok(hay.is_some_and(|h| h.to_lowercase().contains(&needle.to_lowercase())))
+        },
     )
 }
 
@@ -119,6 +146,31 @@ impl Db {
 /// Current time as stored in the database: milliseconds since the Unix epoch, UTC.
 pub fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
+}
+
+/// A new ID for any entity: UUIDv7, ordered by creation time.
+pub fn new_id() -> String {
+    uuid::Uuid::now_v7().to_string()
+}
+
+/// Timestamps leave the API as RFC 3339 UTC with milliseconds.
+pub mod ts {
+    use serde::Serializer;
+
+    pub fn format(ms: i64) -> String {
+        crate::fields::format_datetime(ms)
+    }
+
+    pub fn serialize<S: Serializer>(ms: &i64, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&format(*ms))
+    }
+
+    pub fn option<S: Serializer>(ms: &Option<i64>, s: S) -> Result<S::Ok, S::Error> {
+        match ms {
+            Some(ms) => s.serialize_str(&format(*ms)),
+            None => s.serialize_none(),
+        }
+    }
 }
 
 #[cfg(test)]

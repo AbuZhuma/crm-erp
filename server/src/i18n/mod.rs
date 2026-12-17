@@ -72,6 +72,20 @@ strings! {
     not_found_title,
     not_found_text,
     back_home,
+    nav_api,
+    api_title,
+    api_intro,
+    api_loading,
+    api_load_error,
+    api_platform,
+    api_pick,
+    api_parameters,
+    api_request,
+    api_responses,
+    api_example,
+    api_download,
+    api_no_collections,
+    api_required,
 }
 
 impl Strings {

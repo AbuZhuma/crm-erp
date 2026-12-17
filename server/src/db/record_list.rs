@@ -1,0 +1,122 @@
+//! Record lists: filters, sorting and keyset cursors over one schema table (docs/007).
+
+use anyhow::Result;
+use rusqlite::types::Value as Sql;
+use rusqlite::{params_from_iter, Connection};
+
+use super::records::{from_row, select, Record};
+use crate::fields::Op;
+use crate::packages::Schema;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Deleted {
+    Exclude,
+    Include,
+    Only,
+}
+
+pub struct Filter {
+    pub column: String,
+    pub op: Op,
+    pub value: Option<Sql>,
+}
+
+pub struct ListQuery {
+    pub collection_id: String,
+    pub filters: Vec<Filter>,
+    /// Column to sort on; `None`: by ID (creation order). Ties are broken by ID.
+    pub sort: Option<String>,
+    pub desc: bool,
+    /// Keyset cursor: the sort value and ID of the last record of the previous page.
+    pub after: Option<(Sql, String)>,
+    pub limit: usize,
+    pub deleted: Deleted,
+}
+
+fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
+    let mut sql = String::from(" WHERE collection_id = ?1");
+    let mut values = vec![Sql::Text(q.collection_id.clone())];
+    let push = |values: &mut Vec<Sql>, v: Sql| {
+        values.push(v);
+        format!("?{}", values.len())
+    };
+    match q.deleted {
+        Deleted::Exclude => sql += " AND deleted_at IS NULL",
+        Deleted::Only => sql += " AND deleted_at IS NOT NULL",
+        Deleted::Include => {}
+    }
+    for f in &q.filters {
+        let c = format!("\"{}\"", f.column);
+        let v = f
+            .value
+            .clone()
+            .map(|v| push(&mut values, v))
+            .unwrap_or_default();
+        sql += &match f.op {
+            Op::Eq => format!(" AND {c} = {v}"),
+            Op::Ne => format!(" AND ({c} IS NULL OR {c} <> {v})"),
+            Op::Lt => format!(" AND {c} < {v}"),
+            Op::Lte => format!(" AND {c} <= {v}"),
+            Op::Gt => format!(" AND {c} > {v}"),
+            Op::Gte => format!(" AND {c} >= {v}"),
+            Op::Empty => format!(" AND {c} IS NULL"),
+            Op::NotEmpty => format!(" AND {c} IS NOT NULL"),
+            Op::Contains => format!(" AND crm_contains({c}, {v})"),
+        };
+    }
+    if let (true, Some((value, id))) = (with_cursor, &q.after) {
+        let id = push(&mut values, Sql::Text(id.clone()));
+        let gt = if q.desc { "<" } else { ">" };
+        sql += &match (&q.sort, value) {
+            (None, _) => format!(" AND id {gt} {id}"),
+            // SQLite sorts NULL first ascending, last descending.
+            (Some(c), Sql::Null) if !q.desc => {
+                format!(" AND ((\"{c}\" IS NULL AND id > {id}) OR \"{c}\" IS NOT NULL)")
+            }
+            (Some(c), Sql::Null) => format!(" AND \"{c}\" IS NULL AND id < {id}"),
+            (Some(c), v) => {
+                let v = push(&mut values, v.clone());
+                let nulls = if q.desc {
+                    format!(" OR \"{c}\" IS NULL")
+                } else {
+                    String::new()
+                };
+                format!(" AND (\"{c}\" {gt} {v} OR (\"{c}\" = {v} AND id {gt} {id}){nulls})")
+            }
+        };
+    }
+    (sql, values)
+}
+
+/// One page; `limit + 1` rows are read so the caller knows whether more follow.
+pub fn list(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<Vec<Record>> {
+    let (cond, mut values) = conditions(q, true);
+    let dir = if q.desc { "DESC" } else { "ASC" };
+    let order = match &q.sort {
+        Some(c) => format!(" ORDER BY \"{c}\" {dir}, id {dir}"),
+        None => format!(" ORDER BY id {dir}"),
+    };
+    values.push(Sql::Integer(q.limit as i64 + 1));
+    let sql = format!("{}{cond}{order} LIMIT ?{}", select(schema), values.len());
+    let mut stmt = conn.prepare_cached(&sql)?;
+    let rows = stmt.query_map(params_from_iter(values), |r| from_row(schema, r))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn count(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<i64> {
+    let (cond, values) = conditions(q, false);
+    let sql = format!("SELECT COUNT(*) FROM \"{}\"{cond}", schema.table);
+    Ok(conn
+        .prepare_cached(&sql)?
+        .query_row(params_from_iter(values), |r| r.get(0))?)
+}
+
+/// The value of `column` in a record, for building a cursor.
+pub fn column_value(conn: &Connection, schema: &Schema, id: &str, column: &str) -> Result<Sql> {
+    Ok(conn
+        .prepare_cached(&format!(
+            "SELECT \"{column}\" FROM \"{}\" WHERE id = ?1",
+            schema.table
+        ))?
+        .query_row([id], |r| r.get(0))?)
+}

@@ -13,8 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 COPY --from=build /app/target/release/server /usr/local/bin/server
 COPY web ./web
+COPY packages ./packages
 ENV BIND=0.0.0.0:8080 \
     STATIC_DIR=/app/web \
+    PACKAGES_DIR=/app/packages \
     DATABASE_PATH=/app/data/crm.db
 VOLUME /app/data
 EXPOSE 8080

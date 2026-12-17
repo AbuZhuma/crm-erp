@@ -1,0 +1,41 @@
+//! Packages: details (interfaces, schemas, datasets, ...) written by the owner in
+//! `packages/<id>/` as TOML, with wiki texts. See docs/004.
+//!
+//! Loading is strict: any problem in any file stops the server with the full list of
+//! problems. The same check runs in `cargo test` on the real `packages/` folder.
+
+mod loader;
+mod manifest;
+pub mod registry;
+mod validate;
+mod wiki;
+
+pub use registry::{Registry, Schema};
+
+use std::path::Path;
+
+pub struct LoadError(pub Vec<String>);
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        writeln!(f, "packages have {} problem(s):", self.0.len())?;
+        for e in &self.0 {
+            writeln!(f, "  - {e}")?;
+        }
+        Ok(())
+    }
+}
+
+pub fn load(dir: &Path) -> Result<Registry, LoadError> {
+    let mut loader = loader::Loader::new();
+    loader.load_dir(dir);
+    loader.validate();
+    if loader.errors.is_empty() {
+        Ok(loader.reg)
+    } else {
+        Err(LoadError(loader.errors))
+    }
+}
+
+#[cfg(test)]
+mod tests;

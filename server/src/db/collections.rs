@@ -1,0 +1,153 @@
+//! Collections: a schema placed in a section. Also keeps the collection's user fields.
+
+use anyhow::{Context, Result};
+use rusqlite::{params, Connection, OptionalExtension, Row};
+use serde::Serialize;
+use serde_json::Value as Json;
+
+use crate::fields::FieldDef;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Collection {
+    pub id: String,
+    #[serde(skip)]
+    pub workspace_id: String,
+    pub section_id: String,
+    #[serde(rename = "schema")]
+    pub schema_id: String,
+    pub name: String,
+    pub position: i64,
+    /// User fields; their values are in each record's `extra`.
+    pub fields: Vec<FieldDef>,
+    pub revision: i64,
+    #[serde(serialize_with = "super::ts::serialize")]
+    pub created_at: i64,
+    #[serde(serialize_with = "super::ts::option")]
+    pub archived_at: Option<i64>,
+}
+
+const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at";
+
+/// User fields are stored as the JSON the API shows; read back with the same strict parser.
+pub fn parse_fields(json: &str) -> Result<Vec<FieldDef>> {
+    let list: Vec<Json> = serde_json::from_str(json)?;
+    list.into_iter()
+        .map(|v| match v {
+            Json::Object(map) => FieldDef::from_json(map, false).map_err(anyhow::Error::msg),
+            _ => anyhow::bail!("user field is not an object"),
+        })
+        .collect()
+}
+
+fn from_row(r: &Row) -> rusqlite::Result<(Collection, String)> {
+    Ok((
+        Collection {
+            id: r.get(0)?,
+            workspace_id: r.get(1)?,
+            section_id: r.get(2)?,
+            schema_id: r.get(3)?,
+            name: r.get(4)?,
+            position: r.get(5)?,
+            fields: Vec::new(),
+            revision: r.get(7)?,
+            created_at: r.get(8)?,
+            archived_at: r.get(9)?,
+        },
+        r.get(6)?,
+    ))
+}
+
+fn finish((mut c, fields): (Collection, String)) -> Result<Collection> {
+    c.fields =
+        parse_fields(&fields).with_context(|| format!("user fields of collection {}", c.id))?;
+    Ok(c)
+}
+
+pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
+    conn.execute(
+        &format!(
+            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
+        ),
+        params![
+            c.id,
+            c.workspace_id,
+            c.section_id,
+            c.schema_id,
+            c.name,
+            c.position,
+            serde_json::to_string(&c.fields)?,
+            c.revision,
+            c.created_at,
+            c.archived_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn get(conn: &Connection, workspace_id: &str, id: &str) -> Result<Option<Collection>> {
+    conn.prepare_cached(&format!(
+        "SELECT {COLS} FROM collections WHERE id = ?1 AND workspace_id = ?2"
+    ))?
+    .query_row(params![id, workspace_id], from_row)
+    .optional()?
+    .map(finish)
+    .transpose()
+}
+
+pub fn list(conn: &Connection, workspace_id: &str) -> Result<Vec<Collection>> {
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT {COLS} FROM collections WHERE workspace_id = ?1 ORDER BY section_id, position, id"
+    ))?;
+    let rows = stmt
+        .query_map([workspace_id], from_row)?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter().map(finish).collect()
+}
+
+pub fn count(conn: &Connection, workspace_id: &str) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM collections WHERE workspace_id = ?1",
+        [workspace_id],
+        |r| r.get(0),
+    )?)
+}
+
+pub fn ids_in_section(conn: &Connection, section_id: &str) -> Result<Vec<String>> {
+    let mut stmt = conn
+        .prepare_cached("SELECT id FROM collections WHERE section_id = ?1 ORDER BY position, id")?;
+    let rows = stmt.query_map([section_id], |r| r.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn set_positions(conn: &Connection, ids: &[String]) -> Result<()> {
+    let mut stmt = conn
+        .prepare_cached("UPDATE collections SET position = ?2 WHERE id = ?1 AND position != ?2")?;
+    for (i, id) in ids.iter().enumerate() {
+        stmt.execute(params![id, i as i64])?;
+    }
+    Ok(())
+}
+
+pub fn update(conn: &Connection, id: &str, name: &str, section_id: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE collections SET name = ?2, section_id = ?3, revision = revision + 1 WHERE id = ?1",
+        params![id, name, section_id],
+    )?;
+    Ok(())
+}
+
+pub fn set_fields(conn: &Connection, id: &str, fields: &[FieldDef]) -> Result<()> {
+    conn.execute(
+        "UPDATE collections SET fields = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, serde_json::to_string(fields)?],
+    )?;
+    Ok(())
+}
+
+pub fn set_archived(conn: &Connection, id: &str, at: Option<i64>) -> Result<()> {
+    conn.execute(
+        "UPDATE collections SET archived_at = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, at],
+    )?;
+    Ok(())
+}

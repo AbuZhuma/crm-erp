@@ -1,0 +1,5 @@
+id = "notes"
+version = "1.0.0"
+title = { ru = "Заметки", en = "Notes" }
+description = { ru = "Простые заметки: заголовок, текст, день, статус.", en = "Simple notes: title, text, day, status." }
+depends = ["core"]

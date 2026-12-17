@@ -3,10 +3,13 @@
 //!
 //! Handlers declare what they need by extractor:
 //! - [`PageUser`]: a page for signed-in people; others are sent to sign in and come back;
-//! - [`ApiUser`]: an API call; others get `401` JSON.
+//! - [`ApiCaller`]: an API call, by session or API token; others get `401` JSON.
 
 pub mod accounts;
+pub mod caller;
 pub mod session;
+
+pub use caller::ApiCaller;
 
 use axum::{
     extract::{FromRequestParts, OriginalUri},
@@ -15,7 +18,6 @@ use axum::{
 };
 
 use crate::db::{sessions, users::User};
-use crate::error::api_error;
 use crate::AppState;
 
 async fn session_user(parts: &Parts, state: &AppState) -> Result<Option<User>, Response> {
@@ -63,23 +65,6 @@ impl FromRequestParts<AppState> for PageUser {
             .unwrap_or_else(|| "/".to_string());
         let login = format!("/auth/login?next={}", encode_next(&here));
         Err(Redirect::to(&login).into_response())
-    }
-}
-
-pub struct ApiUser(pub User);
-
-impl FromRequestParts<AppState> for ApiUser {
-    type Rejection = Response;
-
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Response> {
-        match session_user(parts, state).await? {
-            Some(user) => Ok(ApiUser(user)),
-            None => Err(api_error(
-                StatusCode::UNAUTHORIZED,
-                "unauthorized",
-                "Sign in first.",
-            )),
-        }
     }
 }
 

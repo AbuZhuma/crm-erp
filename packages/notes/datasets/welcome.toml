@@ -1,0 +1,9 @@
+id = "notes.welcome"
+title = { ru = "Первая заметка", en = "First note" }
+schema = "notes.note"
+
+[[records]]
+title = "Добро пожаловать"
+body = "Это пример заметки. Её можно изменить или удалить."
+status = "open"
+pinned = true

@@ -1,12 +1,23 @@
 //! crm.abuzhuma.com: a CRM/ERP builder. See `docs/` for the design.
 
+#[cfg(test)]
+mod api_tests;
 mod app;
 mod auth;
+mod catalog;
+mod commands;
 mod config;
 mod db;
+mod discovery;
 mod error;
+mod events;
+mod fields;
 mod i18n;
+mod packages;
+mod ratelimit;
 mod routes;
+#[cfg(test)]
+mod testkit;
 
 pub use app::AppState;
 
@@ -25,10 +36,21 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
+    let started = std::time::Instant::now();
     let config = config::Config::from_env()?;
+    let registry = packages::load(&config.packages_dir).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let registry = std::sync::Arc::new(registry);
     let db = db::Db::open(&config.database_path)?;
+    let reg = registry.clone();
+    db.write(move |tx| db::schema_sync::sync(tx, &reg)).await?;
+    tracing::info!(
+        "{} packages, {} schemas ready in {} ms",
+        registry.packages.len(),
+        registry.schemas.len(),
+        started.elapsed().as_millis()
+    );
     let bind = config.bind.clone();
-    let state = AppState::new(config, db)?;
+    let state = AppState::new(config, db, registry)?;
     let app = app::router(state);
 
     let listener = tokio::net::TcpListener::bind(&bind).await?;
