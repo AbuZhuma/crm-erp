@@ -1,0 +1,11 @@
+[Unit]
+Description=Re-install crm.abuzhuma.com vhost when NEO replaces /app/edge
+
+[Path]
+# PathChanged only. PathExists would re-trigger the oneshot service in a loop
+# as long as the directory exists.
+PathChanged=/app/edge/conf.d
+Unit=crm-edge.service
+
+[Install]
+WantedBy=multi-user.target

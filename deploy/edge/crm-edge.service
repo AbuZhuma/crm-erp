@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep crm.abuzhuma.com vhost in neo-edge
+After=docker.service
+# A NEO deploy touches conf.d several times in a row; allow a burst of runs.
+StartLimitIntervalSec=60
+StartLimitBurst=20
+
+[Service]
+Type=oneshot
+ExecStart=/app/crm/edge-restore.sh

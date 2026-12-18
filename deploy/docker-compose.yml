@@ -1,8 +1,9 @@
 # Lives on the server as /app/crm/docker-compose.yml (uploaded by CI).
-# Layout of the host: abuzhuma repo, infra/README.md.
+# For now on the shared host neo, beside abuzhuma, kept apart from the other projects there
+# (docs/016):
 # - own network `crm`: cannot reach, and is not reachable from, other containers;
-# - the only way in is 127.0.0.1:18081, proxied by the shared edge nginx
-#   (deploy/edge/crm.abuzhuma.com.conf); the port is listed in abuzhuma infra/ports.md;
+# - the only way in is 172.17.0.1:18081 (docker0, not reachable from the internet), which
+#   the shared neo-edge nginx proxies to (deploy/edge/crm.abuzhuma.com.conf);
 # - everything it owns lives under /app/crm, data included;
 # - memory, CPU and process limits, so it cannot starve the neighbours.
 name: crm
@@ -16,9 +17,9 @@ services:
     environment:
       RUST_LOG: ${RUST_LOG:-info}
     ports:
-      - "127.0.0.1:18081:8080"
+      - "172.17.0.1:18081:8080"   # keep in step with the upstream in deploy/edge/crm.abuzhuma.com.conf
     volumes:
-      - ./data:/app/data      # SQLite db (+ files later); backed up by infra/scripts/backup.sh
+      - ./data:/app/data      # SQLite db (+ files later); back this directory up
     mem_limit: 1g
     cpus: 2.0
     pids_limit: 512

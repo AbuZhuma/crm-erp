@@ -61,7 +61,7 @@ jobs:
 
   deploy:
     needs: build
-    # Off until the server exists: set the repository variable DEPLOY=on.
+    # Runs when the repository variable DEPLOY=on (docs/016).
     if: vars.DEPLOY == 'on'
     runs-on: ubuntu-latest
     permissions:
@@ -96,7 +96,6 @@ jobs:
             set -euo pipefail
             cd /app/crm
             [ -f .env ] || { echo "missing /app/crm/.env (see deploy/env.example)"; exit 1; }
-            [ -x /app/infra/scripts/install-site.sh ] || { echo "infra is not installed (abuzhuma repo, infra/README.md)"; exit 1; }
             mkdir -p data
             cp deploy/docker-compose.yml docker-compose.yml
             if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$TAG/" .env; else echo "IMAGE_TAG=$TAG" >> .env; fi
@@ -117,7 +116,8 @@ jobs:
             [ "$status" = healthy ] || { echo "container not healthy: $status"; docker logs --tail 50 crm; exit 1; }
             mkdir -p .deployed && echo "$TAG $(date -u +%FT%TZ)" > .deployed/web
 
-            /app/infra/scripts/install-site.sh "$DOMAIN" /app/crm/deploy/edge/$DOMAIN.conf
+            # vhost keeper (idempotent): installs/updates units, puts the vhost into neo-edge
+            bash deploy/install-edge.sh
 
             code=000
             for i in $(seq 1 10); do
@@ -128,6 +128,7 @@ jobs:
             echo "https://$DOMAIN/healthz via local edge -> $code"
             [ "$code" = 200 ] || { echo "edge does not serve the site"; exit 1; }
 
+            # shared host: remove only this service's old images, never other projects' ones
             docker images ghcr.io/abuzhuma/crm --format '{{.Repository}}:{{.Tag}}' \
               | grep -vxE "ghcr.io/abuzhuma/crm:($TAG|latest)" \
               | xargs -r docker rmi >/dev/null 2>&1 || true

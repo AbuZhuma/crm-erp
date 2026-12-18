@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic check of crm.abuzhuma.com vhost and certificate
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+Unit=crm-edge.service
+
+[Install]
+WantedBy=timers.target
