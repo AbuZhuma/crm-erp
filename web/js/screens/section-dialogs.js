@@ -2,13 +2,15 @@
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t, title } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
 import { confirmDialog, openDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import { nameDialog } from "./workspace-dialogs.js";
 import { createCollection } from "./collection-dialogs.js";
+
+const label = (text, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control);
 
 /** Read the sections again: a move renumbers the siblings. */
 async function reload(app) {
@@ -18,13 +20,43 @@ async function reload(app) {
   store.emit("sections");
 }
 
-export async function createSection(app, parentId) {
+/**
+ * A new section: empty, or made from a template of the packages (its collections and
+ * pages in one command). `template`: chosen beforehand (the builder's catalog).
+ */
+export async function createSection(app, parentId, { template = null } = {}) {
   const { store } = app;
-  await nameDialog(parentId ? t("section_new_sub") : t("section_new"), "", async (name) => {
-    const s = await api.post(store.path("/sections"), { name, parent_id: parentId });
-    store.putSection(s);
-    await store.refreshRights();
-    app.router.go(`/w/${store.ws.id}/s/${s.id}`);
+  const templates = [...store.templates.values()].map((x) => ({ id: x.id, label: title(x.title), hint: x.id }));
+  const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name") });
+  const error = el("div", { class: "field-error", role: "alert" });
+  const hint = (id) => (name.placeholder = id ? templates.find((x) => x.id === id)?.label ?? "" : "");
+  const pick = new Select({ options: templates, value: template, label: t("template"), empty: t("template_none"), onChange: hint });
+  hint(template);
+  const make = async () => {
+    const typed = name.value.trim();
+    if (!pick.value && !typed) return (error.textContent = t("v_required")), name.focus(), false;
+    try {
+      let s;
+      if (pick.value) {
+        const made = await api.post(store.path("/sections/from-template"), { template: pick.value, parent_id: parentId, ...(typed ? { name: typed } : {}) });
+        s = made.section;
+        made.collections.forEach((c) => store.collections.set(c.id, c));
+        made.pages.forEach((p) => store.pages.set(p.id, p));
+      } else {
+        s = await api.post(store.path("/sections"), { name: typed, parent_id: parentId });
+      }
+      store.putSection(s);
+      await store.refreshRights();
+      app.router.go(`/w/${store.ws.id}/s/${s.id}`);
+    } catch (e) {
+      error.textContent = errorText(e);
+      return false;
+    }
+  };
+  await openDialog({
+    title: parentId ? t("section_new_sub") : t("section_new"),
+    body: el("div", { class: "form" }, label(t("template"), pick.node), label(t("name"), name), error),
+    actions: [{ label: t("cancel") }, { label: t("create"), primary: true, run: make }],
   });
 }
 
@@ -104,6 +136,7 @@ export function sectionMenu(app, id) {
   const { store } = app;
   const s = store.sections.get(id);
   return [
+    { label: t("builder"), run: () => app.router.go(`/w/${store.ws.id}/s/${id}/build`) },
     { label: t("collection_new"), run: () => createCollection(app, id) },
     { label: t("section_new_sub"), run: () => createSection(app, id) },
     "-",

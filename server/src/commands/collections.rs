@@ -14,6 +14,7 @@ use crate::access::Scope;
 use crate::db::collections::{self, Collection};
 use crate::db::{self, new_id, sections};
 use crate::error::ApiError;
+use crate::packages::Registry;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,27 +94,54 @@ pub fn create(
         }
     }
     live_section(conn, &a, &input.section_id)?;
+    let lang = caller.user.lang.as_deref().unwrap_or("ru");
+    let name = clean_name(
+        input.name.as_deref().unwrap_or(schema.title.get(lang)),
+        "name",
+    )?;
+    let new = New {
+        section_id: &input.section_id,
+        schema: &schema.id,
+        name,
+        position: input.position,
+        datasets: &input.datasets,
+    };
+    insert(conn, j, reg, &a, new)
+}
+
+/// A collection to make; schema and datasets are known to exist and fit.
+pub(super) struct New<'a> {
+    pub section_id: &'a str,
+    pub schema: &'a str,
+    pub name: String,
+    pub position: Option<i64>,
+    pub datasets: &'a [String],
+}
+
+/// Make a collection with its first records, without permission checks: the caller
+/// checked. Also used by templates, inside their one transaction.
+pub(super) fn insert(
+    conn: &Connection,
+    j: &mut Journal,
+    reg: &Registry,
+    a: &Access,
+    new: New,
+) -> Result<Collection, ApiError> {
+    let ws_id = a.ws.id.as_str();
     if collections::count(conn, ws_id)? >= MAX_COLLECTIONS {
         return Err(ApiError::conflict(
             "limit_reached",
             format!("At most {MAX_COLLECTIONS} collections in a workspace."),
         ));
     }
-    let lang = caller.user.lang.as_deref().unwrap_or("ru");
-    let default_name = if lang == "en" {
-        &schema.title.en
-    } else {
-        &schema.title.ru
-    };
-    let name = clean_name(input.name.as_deref().unwrap_or(default_name), "name")?;
-    let mut siblings = collections::ids_in_section(conn, &input.section_id)?;
-    let at = place(input.position, siblings.len());
+    let mut siblings = collections::ids_in_section(conn, new.section_id)?;
+    let at = place(new.position, siblings.len());
     let c = Collection {
         id: new_id(),
         workspace_id: ws_id.to_string(),
-        section_id: input.section_id.clone(),
-        schema_id: schema.id.clone(),
-        name,
+        section_id: new.section_id.to_string(),
+        schema_id: new.schema.to_string(),
+        name: new.name,
         position: at as i64,
         fields: Vec::new(),
         revision: 1,
@@ -139,13 +167,13 @@ pub fn create(
         },
     )?;
     let target = values::load(conn, reg, ws_id, &c.id)?;
-    for d in &input.datasets {
+    for d in new.datasets {
         for rec in &reg.datasets[d].records {
             let input = RecordInput {
                 fields: rec.clone(),
                 extra: Map::new(),
             };
-            record_cmds::insert(conn, j, reg, &a, &target, &input)?;
+            record_cmds::insert(conn, j, reg, a, &target, &input)?;
         }
     }
     load(conn, ws_id, &c.id)

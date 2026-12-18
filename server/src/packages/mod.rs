@@ -4,10 +4,12 @@
 //! Loading is strict: any problem in any file stops the server with the full list of
 //! problems. The same check runs in `cargo test` on the real `packages/` folder.
 
+mod display;
 mod loader;
 mod manifest;
 pub mod registry;
 mod roles;
+mod templates;
 mod validate;
 mod wiki;
 
@@ -40,3 +42,5 @@ pub fn load(dir: &Path) -> Result<Registry, LoadError> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_display;

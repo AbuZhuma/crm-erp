@@ -102,6 +102,8 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/signed-out", get(routes::auth::signed_out))
         .route("/lang/{code}", get(routes::pages::switch_lang))
         .route("/api/docs", get(routes::pages::api_docs))
+        .route("/wiki", get(routes::wiki::index))
+        .route("/wiki/{id}", get(routes::wiki::page))
         .fallback(routes::pages::not_found)
         .layer(header(header::CACHE_CONTROL, "private, no-cache"));
 

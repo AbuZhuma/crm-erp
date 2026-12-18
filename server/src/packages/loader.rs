@@ -13,16 +13,7 @@ use super::registry::{table_name, Dataset, Interface, Package, Registry, Schema}
 use crate::fields::{name_ok, Field, FieldDef, I18n};
 
 /// Kinds of details planned in docs/004 that later stages will load.
-const LATER_KINDS: &[&str] = &[
-    "forms",
-    "views",
-    "actions",
-    "processes",
-    "rules",
-    "metrics",
-    "widgets",
-    "templates",
-];
+const LATER_KINDS: &[&str] = &["actions", "processes", "rules", "metrics", "widgets"];
 const MAX_FIELDS: usize = 200;
 const PACKAGE_ID_MAX: usize = 20;
 
@@ -153,7 +144,10 @@ impl Loader {
             match kind.as_str() {
                 "package.toml" => {}
                 "src" if path.is_dir() => {}
-                "interfaces" | "schemas" | "datasets" | "roles" if path.is_dir() => {
+                "interfaces" | "schemas" | "datasets" | "roles" | "views" | "forms"
+                | "templates"
+                    if path.is_dir() =>
+                {
                     self.load_kind(&name, &kind, &path)
                 }
                 "wiki" if path.is_dir() => self.load_wiki(&name, &path),
@@ -201,6 +195,9 @@ impl Loader {
                 "interfaces" => self.load_interface(package, &id, &path),
                 "schemas" => self.load_schema(package, &id, &path),
                 "roles" => self.load_role(package, &id, &path),
+                "views" => self.load_view(package, &id, &path),
+                "forms" => self.load_form(package, &id, &path),
+                "templates" => self.load_template(package, &id, &path),
                 _ => self.load_dataset(package, &id, &path),
             };
             if let Err(e) = result {

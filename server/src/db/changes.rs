@@ -29,6 +29,8 @@ fn intern(s: String) -> &'static str {
         "section",
         "collection",
         "record",
+        "page",
+        "form",
         "create",
         "update",
         "delete",

@@ -2,6 +2,7 @@
 //! the workspace application, and what its scripts load once per version.
 
 pub mod assets;
+mod boot;
 pub mod home;
 pub mod workspace;
 

@@ -5,7 +5,9 @@ use axum::{
     Router,
 };
 
-use super::{access, catalog, discovery, me, members, org, records, structure, workspaces};
+use super::{
+    access, builder, catalog, discovery, me, members, org, records, structure, workspaces,
+};
 use crate::error::ApiError;
 use crate::AppState;
 
@@ -109,6 +111,46 @@ pub fn router() -> Router<AppState> {
         .route(
             &format!("{ws}/sections/{{id}}/restore"),
             post(structure::restore_section),
+        )
+        .route(
+            &format!("{ws}/sections/from-template"),
+            post(builder::from_template),
+        )
+        .route(
+            &format!("{ws}/sections/{{id}}/compatible"),
+            get(builder::compatible),
+        )
+        .route(
+            &format!("{ws}/sections/{{id}}/pages"),
+            get(builder::pages).post(builder::create_page),
+        )
+        .route(
+            &format!("{ws}/pages/{{id}}"),
+            get(builder::page).patch(builder::update_page),
+        )
+        .route(
+            &format!("{ws}/pages/{{id}}/archive"),
+            post(builder::archive_page),
+        )
+        .route(
+            &format!("{ws}/pages/{{id}}/restore"),
+            post(builder::restore_page),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/forms"),
+            get(builder::forms).post(builder::create_form),
+        )
+        .route(
+            &format!("{ws}/forms/{{id}}"),
+            get(builder::form).patch(builder::update_form),
+        )
+        .route(
+            &format!("{ws}/forms/{{id}}/archive"),
+            post(builder::archive_form),
+        )
+        .route(
+            &format!("{ws}/forms/{{id}}/restore"),
+            post(builder::restore_form),
         )
         .route(
             &format!("{ws}/collections"),

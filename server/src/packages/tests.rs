@@ -14,18 +14,21 @@ fn real_packages_load() {
 
 /// A minimal valid set of packages in a temp folder: `core` (wiki for every type) and
 /// `a` with one schema. Tests change one file each and expect one problem.
-struct Fixture {
+pub(super) struct Fixture {
     dir: PathBuf,
 }
 
 impl Fixture {
-    fn new(name: &str) -> Self {
+    pub(super) fn new(name: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("crm-pkg-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let f = Fixture { dir };
         f.write("core/package.toml", PKG_CORE);
         f.wiki("core", "index");
         for (id, _) in crate::fields::TYPES {
+            f.wiki("core", id.trim_start_matches("core."));
+        }
+        for id in crate::views::VIEW_KINDS {
             f.wiki("core", id.trim_start_matches("core."));
         }
         f.write("a/package.toml", &pkg("a", &["core"]));
@@ -35,18 +38,22 @@ impl Fixture {
         f
     }
 
-    fn write(&self, path: &str, text: &str) {
+    pub(super) fn write(&self, path: &str, text: &str) {
         let p = self.dir.join(path);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(p, text).unwrap();
     }
 
-    fn wiki(&self, package: &str, name: &str) {
+    pub(super) fn wiki(&self, package: &str, name: &str) {
         self.write(&format!("{package}/wiki/ru/{name}.md"), "Текст");
         self.write(&format!("{package}/wiki/en/{name}.md"), "Text");
     }
 
-    fn errors(&self) -> Vec<String> {
+    pub(super) fn path(&self, path: &str) -> PathBuf {
+        self.dir.join(path)
+    }
+
+    pub(super) fn errors(&self) -> Vec<String> {
         match load(&self.dir) {
             Ok(_) => Vec::new(),
             Err(e) => e.0,
@@ -54,7 +61,7 @@ impl Fixture {
     }
 
     /// Exactly one problem, containing `needle`.
-    fn expect(&self, needle: &str) {
+    pub(super) fn expect(&self, needle: &str) {
         let errors = self.errors();
         assert!(
             errors.len() == 1 && errors[0].contains(needle),
@@ -83,7 +90,7 @@ fn pkg(id: &str, depends: &[&str]) -> String {
     )
 }
 
-const SCHEMA_ITEM: &str = r#"id = "a.item"
+pub(super) const SCHEMA_ITEM: &str = r#"id = "a.item"
 title = { ru = "Предмет", en = "Item" }
 
 [[fields]]
@@ -93,7 +100,7 @@ title = { ru = "Имя", en = "Name" }
 required = true
 "#;
 
-fn schema_with(field: &str) -> String {
+pub(super) fn schema_with(field: &str) -> String {
     format!("{SCHEMA_ITEM}\n[[fields]]\n{field}\n")
 }
 
@@ -224,7 +231,7 @@ fn wiki_is_complete_and_has_no_orphans() {
 #[test]
 fn later_kinds_and_strays() {
     let f = Fixture::new("later");
-    f.write("a/views/list.toml", "id = \"a.list\"");
+    f.write("a/processes/flow.toml", "id = \"a.flow\"");
     f.expect("not supported yet");
     let g = Fixture::new("stray");
     g.write("a/notes.txt", "x");

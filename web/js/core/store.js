@@ -16,13 +16,18 @@ export class Store {
     this.catalog = catalog;
     this.sections = new Map(boot.sections.map((s) => [s.id, s]));
     this.collections = new Map(boot.collections.map((c) => [c.id, c]));
+    this.pages = new Map(boot.pages.map((p) => [p.id, p]));
+    this.forms = new Map(boot.forms.map((f) => [f.id, f]));
     this.members = new Map(boot.members.map((m) => [m.id, m]));
     this.schemas = new Map(catalog.schemas.map((s) => [s.id, s]));
     this.types = new Map(catalog.field_types.map((t) => [t.id, t]));
+    this.views = new Map(catalog.views.map((v) => [v.id, v]));
+    this.packageForms = new Map(catalog.forms.map((f) => [f.id, f]));
+    this.templates = new Map(catalog.templates.map((t) => [t.id, t]));
     this.listeners = new Map();
   }
 
-  /* Events: "sections", "collections", "mine", "workspace" ---------------- */
+  /* Events: "sections", "collections", "pages", "forms", "mine" ------------ */
 
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
@@ -126,6 +131,50 @@ export class Store {
       const s = this.schemas.get(c.schema);
       return s && (s.id === target || s.implements.includes(target));
     });
+  }
+
+  /** Does a collection of schema `schemaId` satisfy `target` (a schema or interface)? */
+  fits(schemaId, target) {
+    const s = this.schemas.get(schemaId);
+    return Boolean(s) && (s.id === target || s.implements.includes(target));
+  }
+
+  /* Pages and forms -------------------------------------------------------------- */
+
+  pagesIn(sectionId) {
+    return [...this.pages.values()]
+      .filter((p) => p.section_id === sectionId)
+      .sort((a, b) => a.position - b.position);
+  }
+
+  putPage(p) {
+    if (p.archived_at) this.pages.delete(p.id);
+    else this.pages.set(p.id, p);
+    this.emit("pages", p);
+  }
+
+  /** Pages of a section again: a move renumbers the others. */
+  async reloadPages(sectionId) {
+    const all = await api.get(this.path(`/sections/${sectionId}/pages`));
+    for (const p of [...this.pages.values()]) if (p.section_id === sectionId) this.pages.delete(p.id);
+    for (const p of all) if (!p.archived_at) this.pages.set(p.id, p);
+    this.emit("pages");
+  }
+
+  /** Own forms of a collection. */
+  formsOf(collectionId) {
+    return [...this.forms.values()].filter((f) => f.collection_id === collectionId);
+  }
+
+  putForm(f) {
+    if (f.archived_at) this.forms.delete(f.id);
+    else this.forms.set(f.id, f);
+    this.emit("forms", f);
+  }
+
+  /** Groups of a form, a package one or an own one; null for "every field in order". */
+  formGroups(formId) {
+    return (this.packageForms.get(formId) ?? this.forms.get(formId))?.groups ?? null;
   }
 
   /* People --------------------------------------------------------------------- */

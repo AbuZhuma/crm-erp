@@ -1,0 +1,6 @@
+id = "notes.table"
+title = { ru = "Таблица заметок", en = "Notes table" }
+kind = "core.table"
+requires = ["notes.note"]
+columns = ["title", "day", "status", "pinned", "@updated_at"]
+sort = { field = "day", dir = "desc" }

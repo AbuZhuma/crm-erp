@@ -166,10 +166,9 @@ pub fn build(type_id: &str, options: &Options) -> Result<Box<dyn FieldType>, Str
     build(options)
 }
 
-/// Filter operations of a type. They do not depend on the options, so the type is built
-/// with the least options it needs.
-pub fn type_ops(type_id: &str) -> Vec<&'static str> {
-    let options = match type_id {
+/// The least options a type needs to be built: for fields known by ID and type only.
+fn least_options(type_id: &str) -> Options {
+    match type_id {
         "core.choice" => Options {
             options: Some(vec![Choice {
                 id: "a".into(),
@@ -182,10 +181,28 @@ pub fn type_ops(type_id: &str) -> Vec<&'static str> {
             ..Options::default()
         },
         _ => Options::default(),
-    };
-    build(type_id, &options)
+    }
+}
+
+/// Filter operations of a type. They do not depend on the options, so the type is built
+/// with the least options it needs.
+pub fn type_ops(type_id: &str) -> Vec<&'static str> {
+    build(type_id, &least_options(type_id))
         .map(|ty| ty.ops().iter().map(|o| o.name()).collect())
         .unwrap_or_default()
+}
+
+/// A field known by ID and type only, as an interface declares it. Its operations are
+/// right; its filter values cannot be checked (no choice options, no reference target).
+pub fn loose(id: &str, type_id: &str) -> Result<Field, String> {
+    Field::new(FieldDef {
+        id: id.to_string(),
+        type_id: type_id.to_string(),
+        title: Title::Plain(id.to_string()),
+        required: false,
+        index: false,
+        options: least_options(type_id),
+    })
 }
 
 /// "No value": JSON `null` or an empty string.

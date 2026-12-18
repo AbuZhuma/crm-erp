@@ -1,0 +1,25 @@
+id = "notes.notes"
+title = { ru = "Заметки", en = "Notes" }
+
+[[collections]]
+key = "notes"
+schema = "notes.note"
+name = { ru = "Заметки", en = "Notes" }
+datasets = ["notes.welcome"]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "notes.table"
+collection = "notes"
+form = "notes.note_form"
+
+[[pages]]
+name = { ru = "Закреплённые", en = "Pinned" }
+
+[[pages.blocks]]
+view = "notes.cards"
+collection = "notes"
+form = "notes.note_form"
+filters = [{ field = "pinned", op = "eq", value = "true" }]

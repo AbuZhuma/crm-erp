@@ -8,6 +8,7 @@ use std::path::Path;
 use super::loader::{sorted_entries, Loader};
 use super::registry::package_of;
 use crate::fields::{I18n, TYPES};
+use crate::views::VIEW_KINDS;
 
 impl Loader {
     /// `wiki/ru/<name>.md` and `wiki/en/<name>.md`; `index.md` describes the package.
@@ -70,13 +71,20 @@ impl Loader {
         needed.extend(self.reg.schemas.keys().cloned());
         needed.extend(self.reg.datasets.keys().cloned());
         needed.extend(self.reg.roles.keys().cloned());
-        for (id, _) in TYPES {
+        needed.extend(self.reg.views.keys().cloned());
+        needed.extend(self.reg.forms.keys().cloned());
+        needed.extend(self.reg.templates.keys().cloned());
+        let code_kinds = TYPES
+            .iter()
+            .map(|(id, _)| *id)
+            .chain(VIEW_KINDS.iter().copied());
+        for id in code_kinds {
             if self.reg.packages.contains_key(package_of(id)) {
                 needed.push(id.to_string());
             } else {
                 problems.push((
                     id.to_string(),
-                    format!("field type needs the package `{}`", package_of(id)),
+                    format!("needs the package `{}`", package_of(id)),
                 ));
             }
         }

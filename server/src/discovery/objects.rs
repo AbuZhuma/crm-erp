@@ -75,7 +75,7 @@ pub fn components() -> Json {
             "Workspace": object(json!({ "id": s(), "name": s(), "owner": s(), "revision": int(), "last_seq": int(), "created_at": time(), "archived_at": time_null() }), &["id", "name", "revision"]),
             "WorkspaceInput": object(json!({ "name": s() }), &["name"]),
             "WorkspaceUpdate": object(json!({ "revision": int(), "name": s() }), &["revision", "name"]),
-            "Section": object(json!({ "id": s(), "parent_id": s_null(), "name": s(), "position": int(), "revision": int(), "created_at": time(), "archived_at": time_null() }), &["id", "name", "revision"]),
+            "Section": object(json!({ "id": s(), "parent_id": s_null(), "name": s(), "position": int(), "revision": int(), "created_at": time(), "archived_at": time_null(), "template_id": s_null() }), &["id", "name", "revision"]),
             "SectionInput": object(json!({ "name": s(), "parent_id": s_null(), "position": int() }), &["name"]),
             "SectionUpdate": object(json!({ "revision": int(), "name": s(), "parent_id": s_null(), "position": int() }), &["revision"]),
             "FieldDef": object(json!({ "id": s(), "type": s(), "title": title, "required": { "type": "boolean" }, "index": { "type": "boolean" } }), &["id", "type", "title"]),

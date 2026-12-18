@@ -11,19 +11,24 @@
 //! from it rolls everything back. Reads do not pass here (see `read.rs`).
 
 pub mod access;
+mod blocks;
 pub mod collections;
+pub mod compatible;
+pub mod forms;
 pub mod grants;
 mod journal;
 mod leaving;
 pub mod list;
 pub mod members;
 pub mod mine;
+pub mod pages;
 pub mod positions;
 pub mod read;
 mod record_state;
 pub mod records;
 pub mod roles;
 pub mod sections;
+pub mod templates;
 pub mod user_fields;
 mod values;
 pub mod workspaces;

@@ -24,6 +24,8 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 toml = "1"
 uuid = { version = "1", features = ["v7"] }
 regex = "1"
+# Wiki texts: Markdown into HTML on the server, raw HTML refused (docs/015).
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

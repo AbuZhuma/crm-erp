@@ -1,0 +1,61 @@
+// The middle column of the builder: the section's collections, each with its own forms,
+// and its pages, each with its blocks. A click chooses an item; its settings open on the
+// right.
+
+import { el } from "../../core/dom.js";
+import { t, title } from "../../core/i18n.js";
+import { createCollection } from "../collection-dialogs.js";
+import { nameDialog } from "../workspace-dialogs.js";
+import { createForm } from "./ops.js";
+
+function same(a, b) {
+  return Boolean(a && b) && a.kind === b.kind && a.id === b.id && (a.n ?? null) === (b.n ?? null);
+}
+
+/** One row of the tree: a button that chooses `sel`. */
+function row(b, sel, label, hint, level = 0) {
+  const chosen = same(b.sel, sel);
+  return el(
+    "li",
+    { class: `bs-row bs-level-${level}` },
+    el("button", { type: "button", class: `bs-item${chosen ? " is-selected" : ""}`, "aria-current": chosen ? "true" : null, onclick: () => b.select(sel) }, el("span", { class: "bs-label" }, label), hint ? el("span", { class: "bs-hint text-muted" }, hint) : null),
+  );
+}
+
+function group(heading, add, rows, empty) {
+  return el(
+    "section",
+    { class: "bs-group" },
+    el("div", { class: "bs-head" }, el("h3", { class: "bs-title" }, heading), add),
+    rows.length ? el("ul", { class: "bs-list" }, rows) : el("p", { class: "text-muted bs-empty" }, empty),
+  );
+}
+
+const addButton = (label, run) => el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: run }, `+ ${label}`);
+
+export function drawStructure(b) {
+  const { app, store } = b;
+  const collections = store.collectionsIn(b.id);
+  const collRows = collections.flatMap((c) => [
+    row(b, { kind: "collection", id: c.id }, c.name, title(store.schemaOf(c)?.title)),
+    ...store.formsOf(c.id).map((f) => row(b, { kind: "form", id: f.id }, f.name, t("kind_form"), 1)),
+  ]);
+  const pages = store.pagesIn(b.id);
+  const pageRows = pages.flatMap((p) => [
+    row(b, { kind: "page", id: p.id }, p.name, t("blocks_n", { n: p.blocks.length })),
+    ...p.blocks.map((blk, n) => row(b, { kind: "block", id: p.id, n }, store.collections.get(blk.collection)?.name ?? blk.collection, title(store.views.get(blk.view)?.title), 1)),
+  ]);
+  return [
+    el("h2", { class: "builder-head" }, t("structure")),
+    group(t("collections"), addButton(t("collection"), () => createCollection(app, b.id, { onMade: (c) => b.select({ kind: "collection", id: c.id }) })), collRows, t("section_empty")),
+    group(t("pages"), addButton(t("page"), () => b.addPage()), pageRows, t("pages_none")),
+  ];
+}
+
+/** A new own form of a collection, chosen right away. */
+export function newForm(b, collId) {
+  return nameDialog(t("form_new"), "", async (name) => {
+    const f = await createForm(b.store, collId, name);
+    if (f) b.select({ kind: "form", id: f.id });
+  });
+}

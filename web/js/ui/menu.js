@@ -48,8 +48,8 @@ export function openMenu(anchor, items) {
   return pop;
 }
 
-/** A small "⋯" button that opens a menu built when clicked. */
-export function menuButton(label, items, className = "btn btn-ghost btn-icon") {
+/** A small "⋯" button (or one showing `text`) that opens a menu built when clicked. */
+export function menuButton(label, items, className = "btn btn-ghost btn-icon", text = "⋯") {
   const b = el("button", {
     type: "button",
     class: className,
@@ -61,6 +61,6 @@ export function menuButton(label, items, className = "btn btn-ghost btn-icon") {
       e.stopPropagation();
       openMenu(b, items());
     },
-  }, "⋯");
+  }, text);
   return b;
 }

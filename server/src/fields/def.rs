@@ -20,6 +20,17 @@ pub struct I18n {
     pub en: String,
 }
 
+impl I18n {
+    /// The text in `lang`; Russian unless English is asked for.
+    pub fn get(&self, lang: &str) -> &str {
+        if lang == "en" {
+            &self.en
+        } else {
+            &self.ru
+        }
+    }
+}
+
 impl Title {
     pub fn get(&self, lang: &str) -> &str {
         match self {

@@ -78,32 +78,60 @@ pub fn create(
 ) -> Result<Section, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let name = clean_name(&input.name, "name")?;
+    let place = Place {
+        parent_id: input.parent_id,
+        position: input.position,
+    };
+    insert(conn, j, &a, name, place, None)
+}
+
+/// Where a new section goes.
+pub struct Place {
+    pub parent_id: Option<String>,
+    pub position: Option<i64>,
+}
+
+/// A new section with the checks of its place: the limit, a live parent and the right to
+/// configure there. Also used by templates, inside their one transaction.
+pub(super) fn insert(
+    conn: &Connection,
+    j: &mut Journal,
+    a: &Access,
+    name: String,
+    place: Place,
+    template_id: Option<String>,
+) -> Result<Section, ApiError> {
+    let ws_id = a.ws.id.as_str();
     if sections::count(conn, ws_id)? >= MAX_SECTIONS {
         return Err(ApiError::conflict(
             "limit_reached",
             format!("At most {MAX_SECTIONS} sections in a workspace."),
         ));
     }
-    let parent = input.parent_id.as_deref();
-    live_parent(conn, &a, parent)?;
-    may_place(&a, parent)?;
+    let parent = place.parent_id.as_deref();
+    live_parent(conn, a, parent)?;
+    may_place(a, parent)?;
     let mut siblings = sections::sibling_ids(conn, ws_id, parent)?;
-    let at = place(input.position, siblings.len());
+    let at = super::place(place.position, siblings.len());
     let s = Section {
         id: new_id(),
         workspace_id: ws_id.to_string(),
-        parent_id: input.parent_id.clone(),
+        parent_id: place.parent_id.clone(),
         name,
         position: at as i64,
         revision: 1,
         created_at: j.now,
         archived_at: None,
+        template_id,
     };
     sections::insert(conn, &s)?;
     siblings.insert(at, s.id.clone());
     sections::set_positions(conn, &siblings)?;
     db::access::bump(conn, ws_id)?;
-    let after = json!({ "name": s.name, "parent_id": s.parent_id, "position": at });
+    let mut after = json!({ "name": s.name, "parent_id": s.parent_id, "position": at });
+    if let Some(t) = &s.template_id {
+        after["template_id"] = json!(t);
+    }
     j.record(
         conn,
         ws_id,

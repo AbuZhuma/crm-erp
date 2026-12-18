@@ -1,0 +1,50 @@
+/* What a section page shows: blocks one under another, cards as the second view kind,
+   and the groups of a form in the record panel. */
+
+/* Page blocks -------------------------------------------------------------------------- */
+
+.page-blocks { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+.page-block { display: flex; flex-direction: column; flex: 1 0 420px; min-height: 0; }
+.page-block + .page-block { border-top: 4px solid var(--c-page); }
+.page-blocks.is-single { overflow: hidden; }
+.page-blocks.is-single > .page-block { flex: 1; }
+.page-blocks.is-single .page-block-head { display: none; }
+.page-block-head { display: flex; align-items: baseline; gap: var(--s2); padding: var(--s2) var(--s5) 0; background: var(--c-panel); }
+.page-block-title { font-size: var(--fs-md); }
+.empty-actions { display: flex; justify-content: center; gap: var(--s2); margin-top: var(--s4); }
+
+/* Cards --------------------------------------------------------------------------------- */
+
+.cards { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4) var(--s5); }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); }
+.cards-more { height: 1px; }
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-panel);
+  cursor: pointer;
+}
+.card:hover { border-color: var(--c-border-strong); }
+.card:focus-visible { outline: none; box-shadow: var(--focus); }
+.card.is-open { border-color: var(--c-accent); background: var(--c-selected); }
+.card-head { display: flex; align-items: flex-start; gap: var(--s2); }
+.card-title { flex: 1; min-width: 0; font-size: var(--fs); font-weight: 600; overflow-wrap: anywhere; }
+.card-badge:empty { display: none; }
+.card-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--s3); margin: 0; font-size: var(--fs-sm); }
+.card-fields dt { color: var(--c-text-muted); }
+.card-fields dd { margin: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+/* Form groups ----------------------------------------------------------------------------- */
+
+.form-group { display: flex; flex-direction: column; gap: var(--s3); }
+.form-group + .form-group { padding-top: var(--s4); border-top: 1px solid var(--c-border); }
+.form-group-title { font-size: var(--fs); font-weight: 600; color: var(--c-text-muted); }
+.form-grid { display: grid; gap: var(--s3) var(--s4); }
+.form-cols-1 { grid-template-columns: minmax(0, 1fr); }
+.form-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-grid .field-wide { grid-column: 1 / -1; }

@@ -1,0 +1,84 @@
+/* The section builder: catalog, structure and properties side by side, each scrolling on
+   its own, over the whole height of the work area. */
+
+.builder {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.2fr) minmax(320px, 1.3fr);
+  flex: 1;
+  min-height: 0;
+  background: var(--c-page);
+  gap: 1px;
+}
+.builder-col { min-height: 0; overflow-y: auto; padding: var(--s3) var(--s4); background: var(--c-panel); }
+.builder-head { margin-bottom: var(--s3); font-size: var(--fs-md); }
+
+/* Catalog -------------------------------------------------------------------------------- */
+
+.cat-tools { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.cat-tools .input { max-width: none; width: 100%; }
+.cat-group + .cat-group { margin-top: var(--s4); }
+.cat-group-title { margin-bottom: var(--s1); color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; }
+.cat-items { list-style: none; margin: 0; padding: 0; }
+.cat-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s2); align-items: center; padding: var(--s2) 0; border-bottom: 1px solid var(--c-border); }
+.cat-main { display: flex; flex-direction: column; min-width: 0; }
+.cat-title { font-weight: 600; }
+.cat-id { font-family: var(--font-mono); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; }
+.cat-actions { display: flex; gap: var(--s1); }
+.cat-item.is-off .cat-title { color: var(--c-text-muted); }
+.cat-missing { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; color: var(--c-warning); font-size: var(--fs-sm); }
+
+/* Structure ------------------------------------------------------------------------------ */
+
+.bs-group + .bs-group { margin-top: var(--s5); }
+.bs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s1); }
+.bs-title { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; }
+.bs-list { list-style: none; margin: 0; padding: 0; }
+.bs-empty { font-size: var(--fs-sm); }
+.bs-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  width: 100%;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bs-item:hover { background: var(--c-hover); }
+.bs-item:focus-visible { outline: none; box-shadow: var(--focus); }
+.bs-item.is-selected { background: var(--c-selected); font-weight: 600; }
+.bs-level-1 .bs-item { padding-left: var(--s5); }
+.bs-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-hint { margin-left: auto; font-size: var(--fs-sm); font-weight: 400; white-space: nowrap; }
+
+/* Properties -------------------------------------------------------------------------------- */
+
+.props { display: flex; flex-direction: column; gap: var(--s3); }
+.props-title { font-size: var(--fs-md); }
+.props-sub { margin-top: var(--s2); color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; }
+.props-row { display: flex; gap: var(--s2); }
+.props-label { min-width: 110px; color: var(--c-text-muted); }
+.props-value { min-width: 0; overflow-wrap: anywhere; }
+.props-note { font-size: var(--fs-sm); }
+.props-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.props-actions { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--c-border); }
+.props-links { list-style: none; margin: 0; padding: 0; }
+.props .select { min-width: 200px; }
+.props .btn-link, .props > .btn { align-self: flex-start; }
+
+/* Own form editor ----------------------------------------------------------------------------- */
+
+.fe-group { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border: 1px solid var(--c-border); border-radius: var(--radius); }
+.fe-group-head { display: flex; align-items: center; gap: var(--s1); }
+.fe-group-head > .input { flex: 1; min-width: 0; }
+.fe-cols { display: flex; align-items: center; gap: var(--s1); font-size: var(--fs-sm); }
+.fe-cols .select { min-width: 56px; width: 56px; }
+.fe-fields { margin: 0; padding: 0 0 0 var(--s5); }
+.fe-field { display: flex; align-items: center; gap: var(--s1); }
+.fe-field-name { flex: 1; min-width: 0; }
+.fe-field .btn-icon, .fe-group-head .btn-icon { width: 26px; height: 26px; font-size: var(--fs); }
+.fe-save { padding-top: var(--s2); }

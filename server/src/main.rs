@@ -19,6 +19,8 @@ mod ratelimit;
 mod routes;
 #[cfg(test)]
 mod testkit;
+mod views;
+mod wiki;
 
 pub use app::AppState;
 

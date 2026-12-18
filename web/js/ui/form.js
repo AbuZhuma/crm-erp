@@ -1,5 +1,7 @@
 // A record form: one row per field (label, editor, error), checked as you go. Values are
 // split the way the API wants them: schema fields in `fields`, user fields in `extra`.
+// With a layout (a form of the section), fields go into titled groups of 1–3 columns;
+// fields the layout leaves out come last, so none is ever out of reach.
 
 import { el, uid } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
@@ -10,20 +12,37 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export class RecordForm {
   /**
    * `fields`: from `store.fieldsOf()`; `record`: `{ fields, extra }` or null for a new one;
-   * `ctx`: `{ store, lang, tz }`; `onChange` runs on every edit (to enable "Save").
+   * `ctx`: `{ store, lang, tz }`; `onChange` runs on every edit (to enable "Save");
+   * `groups`: `[{ title, columns, fields: [ids] }]` or null for every field in order.
    */
-  constructor(fields, record, ctx, { onChange } = {}) {
+  constructor(fields, record, ctx, { onChange, groups = null } = {}) {
     this.rows = [];
     this.record = record;
     this.node = el("div", { class: "form record-form" });
-    for (const field of fields) this.addRow(field, ctx, onChange);
+    if (!groups) {
+      for (const field of fields) this.addRow(field, ctx, onChange, this.node);
+      return;
+    }
+    const placed = new Set();
+    const group = (heading, columns, list) => {
+      if (!list.length) return;
+      const box = el("div", { class: `form-grid form-cols-${columns}` });
+      this.node.append(el("section", { class: "form-group" }, el("h3", { class: "form-group-title" }, heading), box));
+      for (const field of list) this.addRow(field, ctx, onChange, box);
+    };
+    for (const g of groups) {
+      const list = g.fields.map((id) => fields.find((f) => f.id === id)).filter(Boolean);
+      list.forEach((f) => placed.add(f.id));
+      group(title(g.title), g.columns ?? 1, list);
+    }
+    group(t("form_other"), 1, fields.filter((f) => !placed.has(f.id)));
   }
 
   initial(field) {
     return this.record?.[field.source]?.[field.id] ?? null;
   }
 
-  addRow(field, ctx, onChange) {
+  addRow(field, ctx, onChange, parent) {
     const id = uid("f");
     const label = title(field.title);
     const error = el("div", { class: "field-error", id: `${id}-err`, role: "alert" });
@@ -65,7 +84,7 @@ export class RecordForm {
       input.setAttribute("aria-describedby", `${id}-err`);
       head.htmlFor = id;
     }
-    this.node.append(el("div", { class: `field${ed?.multiline ? " field-wide" : ""}`, dataset: { field: `${field.source}.${field.id}` } }, head, control, error));
+    parent.append(el("div", { class: `field${ed?.multiline ? " field-wide" : ""}`, dataset: { field: `${field.source}.${field.id}` } }, head, control, error));
   }
 
   clear(row) {

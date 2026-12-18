@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::loader::Loader;
 use super::registry::package_of;
 use crate::fields::TYPES;
+use crate::views::VIEW_KINDS;
 
 impl Loader {
     pub fn validate(&mut self) {
@@ -14,6 +15,9 @@ impl Loader {
         self.check_interfaces();
         self.check_schemas();
         self.check_datasets();
+        self.check_views();
+        self.check_forms();
+        self.check_templates();
         self.check_wiki();
     }
 
@@ -23,7 +27,7 @@ impl Loader {
 
     /// May a detail of package `from` use `id`? Only from its own package or one it
     /// declares in `depends`.
-    fn visible(&self, from: &str, id: &str) -> bool {
+    pub(super) fn visible(&self, from: &str, id: &str) -> bool {
         let pkg = package_of(id);
         pkg == from
             || self
@@ -96,6 +100,13 @@ impl Loader {
             ("schema", self.reg.schemas.keys().cloned().collect()),
             ("dataset", self.reg.datasets.keys().cloned().collect()),
             ("role", self.reg.roles.keys().cloned().collect()),
+            ("view", self.reg.views.keys().cloned().collect()),
+            ("form", self.reg.forms.keys().cloned().collect()),
+            ("template", self.reg.templates.keys().cloned().collect()),
+            (
+                "view kind",
+                VIEW_KINDS.iter().map(|id| id.to_string()).collect(),
+            ),
             (
                 "field type",
                 TYPES.iter().map(|(id, _)| id.to_string()).collect(),

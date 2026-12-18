@@ -10,6 +10,7 @@ import { Shell } from "./screens/shell.js";
 import { RecordPanel } from "./screens/record-panel.js";
 import { overviewScreen } from "./screens/overview.js";
 import { SectionScreen } from "./screens/section.js";
+import { BuilderScreen } from "./screens/builder/builder.js";
 import { trashScreen } from "./screens/trash.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
@@ -56,6 +57,7 @@ app.router = new Router(
   [
     ["/w/:ws", (p, q) => show(overviewScreen, p, q)],
     ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
+    ["/w/:ws/s/:section/build", (p, q) => show(BuilderScreen, p, q)],
     ["/w/:ws/trash", (p, q) => show(trashScreen, p, q)],
   ],
   ws,

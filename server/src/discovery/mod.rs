@@ -5,6 +5,7 @@
 //!   fields of its schema and user fields — the "sub-APIs", grouped workspace → section
 //!   → collection. The tree is also given as `x-crm-tree` for `/api/docs`.
 
+mod builder;
 mod objects;
 mod people;
 mod platform;
@@ -251,12 +252,14 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     ];
     let mut tree = Vec::new();
     platform::add(&mut doc);
+    builder::add(&mut doc);
     people::add(&mut doc);
-    if let (Some(all), Json::Object(more)) = (
-        doc["components"]["schemas"].as_object_mut(),
-        people::schemas(),
-    ) {
-        all.extend(more);
+    for more in [people::schemas(), builder::schemas()] {
+        if let (Some(all), Json::Object(more)) =
+            (doc["components"]["schemas"].as_object_mut(), more)
+        {
+            all.extend(more);
+        }
     }
     for (ws, sections, collections) in &scope.workspaces {
         let mut ws_sections = Vec::new();

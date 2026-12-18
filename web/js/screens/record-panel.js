@@ -24,6 +24,8 @@ export class RecordPanel {
     this.dirty = false;
     /** Set by the screen: runs after the panel closed itself. */
     this.onClose = null;
+    /** Set by the screen: `formFor(collId)` → the form its place shows records with. */
+    this.formFor = null;
     node.addEventListener("keydown", (e) => this.key(e));
     app.store.on("record", (r) => this.changed(r));
     app.store.on("record-gone", (r) => r.id === this.record?.id && this.close());
@@ -136,6 +138,8 @@ export class RecordPanel {
     const save = el("button", { type: "submit", class: "btn btn-primary", disabled: Boolean(r) }, r ? t("save") : t("create"));
     const error = el("div", { class: "field-error", role: "alert" });
     const form = new RecordForm(fields, r, this.app.ctx, {
+      // The place's form (package or own); without one every field in order.
+      groups: store.formGroups(this.formFor?.(this.collId)),
       onChange: () => {
         this.dirty = true;
         save.disabled = false;

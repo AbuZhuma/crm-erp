@@ -1,6 +1,7 @@
-// One collection as a table: search, filters, columns, sort, pages loaded while
-// scrolling, selection actions, editing in cells. What a person set up is remembered per
-// collection (table-state.js).
+// One collection as a table or as cards: search, filters, columns, sort, pages loaded
+// while scrolling, selection actions, editing in cells. On a page the block gives the
+// view's starting columns and sort and its fixed filters; what a person set up on top
+// is remembered per place (table-state.js).
 
 import * as api from "../core/api.js";
 import { el, fill, debounce } from "../core/dom.js";
@@ -9,9 +10,11 @@ import { errorText } from "../core/errors.js";
 import { formatDateTime, formatInteger } from "../core/format.js";
 import { formatValue, typeOf } from "../fields/index.js";
 import { DataTable } from "../ui/table/table.js";
+import { CardGrid } from "../ui/cards.js";
+import { menuButton } from "../ui/menu.js";
 import { toast } from "../ui/toast.js";
-import { META, isDefault, loadState, nextSort, saveState } from "./table-state.js";
-import { askFilter, filterChips, listParams } from "./filters.js";
+import { META, isDefault, loadState, nextSort, resetState, saveState } from "./table-state.js";
+import { askFilter, filterChips, fixedChips, listParams } from "./filters.js";
 import { openColumns } from "./columns.js";
 import { editCell } from "./cell-edit.js";
 import { deleteRecords, reassignRecords } from "./record-actions.js";
@@ -19,23 +22,36 @@ import { deleteRecords, reassignRecords } from "./record-actions.js";
 const PAGE = 100;
 
 export class CollectionView {
-  /** `onOpen(record)`: a row was opened; `onNew()`: "+ record" was pressed. */
-  constructor(app, collId, { onOpen, onNew }) {
+  /**
+   * `onOpen(record)`: a row was opened; `onNew()`: "+ record" was pressed. A block of a
+   * page also gives `key` (where the setup is kept), `kind` ("core.table" or
+   * "core.cards"), `base` (`{ columns, sort }` to start from), `fixed` filters, `badge`
+   * and `first` (`<page>:<n>`, to use the records the server put into the page).
+   */
+  constructor(app, collId, { onOpen, onNew, key = `table:${collId}`, kind = "core.table", base = {}, fixed = [], badge = null, first = null }) {
     this.app = app;
     this.id = collId;
     this.onNew = onNew;
+    this.key = key;
+    this.kind = kind;
+    this.base = base;
+    this.fixed = fixed;
+    this.badge = badge;
+    this.firstKey = first;
     this.seq = 0;
     this.cursor = null;
-    this.table = new DataTable({
-      label: app.store.collections.get(collId)?.name,
-      onOpen: (row) => onOpen(row),
-      onEdit: (row, col, slot, done) => editCell(app, row, col.field, slot, done),
-      onSort: (id) => this.sortBy(id),
-      onResize: (id, width) => this.resize(id, width),
-      onSelect: (ids) => this.drawSelection(ids),
-      loadMore: () => this.loadMore(),
-      rowClass: (row) => (row.id === this.openId ? "is-open" : ""),
-    });
+    const label = app.store.collections.get(collId)?.name;
+    const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => (row.id === this.openId ? "is-open" : "") };
+    this.table =
+      kind === "core.cards"
+        ? new CardGrid(shared)
+        : new DataTable({
+            ...shared,
+            onEdit: (row, col, slot, done) => editCell(app, row, col.field, slot, done),
+            onSort: (id) => this.sortBy(id),
+            onResize: (id, width) => this.resize(id, width),
+            onSelect: (ids) => this.drawSelection(ids),
+          });
     this.search = el("input", { class: "input cv-search", type: "search", placeholder: t("search"), "aria-label": t("search"), oninput: debounce(() => this.setState({ q: this.search.value }), 300) });
     this.chips = el("div", { class: "cv-chips" });
     this.count = el("span", { class: "cv-count text-muted", "aria-live": "polite" });
@@ -64,7 +80,7 @@ export class CollectionView {
   /** Fields, state and columns again: after own fields or rights changed. */
   rebuild() {
     this.fields = this.store.fieldsOf(this.id);
-    this.state = loadState(this.id, this.fields);
+    this.state = loadState(this.key, this.fields, this.base);
     this.search.value = this.state.q;
     this.drawColumns();
     this.drawChips();
@@ -93,6 +109,7 @@ export class CollectionView {
       cols.push({
         id: field.id,
         field,
+        badge: field.id === this.badge,
         label: title(field.title),
         width: c.width,
         align: type.align,
@@ -102,6 +119,9 @@ export class CollectionView {
         render: (row, cell) => this.renderValue(field, type, row, cell),
       });
     }
+    // A card's badge shows even when its column is hidden.
+    const badge = this.fields.find((f) => f.id === this.badge);
+    if (badge && !cols.some((c) => c.badge)) cols.push({ id: badge.id, badge: true, label: title(badge.title), render: (row, cell) => this.renderValue(badge, typeOf(badge.type), row, cell) });
     this.table.setColumns(cols);
   }
 
@@ -122,15 +142,33 @@ export class CollectionView {
   }
 
   drawChips() {
-    fill(this.chips, filterChips(this.state.filters, this.fields, this.app.ctx, (filters) => this.setState({ filters })));
+    const { ctx } = this.app;
+    fill(this.chips, fixedChips(this.fixed, this.fields, ctx), filterChips(this.state.filters, this.fields, ctx, (filters) => this.setState({ filters })));
   }
 
   drawTools() {
+    const cards = this.kind === "core.cards";
     fill(
       this.right,
-      el("button", { type: "button", class: "btn", "aria-haspopup": "dialog", onclick: (e) => openColumns(e.currentTarget, this.state.columns, (id) => this.labelOf(id), (columns) => this.setState({ columns }, false)) }, t("columns")),
+      el("button", { type: "button", class: "btn", "aria-haspopup": "dialog", onclick: (e) => openColumns(e.currentTarget, this.state.columns, (id) => this.labelOf(id), (columns) => this.setState({ columns }, false)) }, cards ? t("card_fields") : t("columns")),
+      cards ? menuButton(t("sort_by"), () => this.sortMenu(), "btn cv-sort", `${t("sort_by")} ▾`) : null,
+      menuButton(t("view_more"), () => [{ label: t("view_reset"), run: () => this.reset() }]),
       this.can("records.create") ? el("button", { type: "button", class: "btn btn-primary", title: `${t("record_new")} (N)`, onclick: () => this.onNew() }, `+ ${t("record")}`) : null,
     );
+  }
+
+  /** Cards have no header to click: sort is chosen from a menu. */
+  sortMenu() {
+    const options = [...this.fields.filter((f) => f.ops.length).map((f) => ({ key: f.id, label: title(f.title) })), ...META.filter((m) => m.sort).map((m) => ({ key: m.sort, label: t(m.label) }))];
+    const mark = (key) => (this.state.sort === key ? " ↑" : this.state.sort === `-${key}` ? " ↓" : "");
+    return options.map((o) => ({ label: `${o.label}${mark(o.key)}`, run: () => this.setState({ sort: nextSort(this.state.sort, o.key) }) }));
+  }
+
+  /** Back to the place's own setup: the view's columns and sort, no own filters. */
+  reset() {
+    resetState(this.key);
+    this.rebuild();
+    this.load();
   }
 
   drawSelection(ids) {
@@ -149,7 +187,7 @@ export class CollectionView {
   /** Change the state; `reload` is false for changes that do not touch the rows. */
   setState(patch, reload = true) {
     this.state = { ...this.state, ...patch };
-    saveState(this.id, this.state);
+    saveState(this.key, this.state);
     this.drawColumns();
     this.drawChips();
     if (reload) this.load();
@@ -171,7 +209,7 @@ export class CollectionView {
   }
 
   params() {
-    return listParams(this.state, this.store.titleField(this.id));
+    return listParams(this.state, this.store.titleField(this.id), this.fixed);
   }
 
   /** The first page; the page the server put into the HTML is used once if it fits. */
@@ -179,7 +217,7 @@ export class CollectionView {
     const seq = ++this.seq;
     const first = this.store.first;
     let page;
-    if (first?.collection === this.id && isDefault(this.state)) {
+    if (first?.collection === this.id && (first.block ?? null) === this.firstKey && isDefault(this.state, this.base)) {
       this.store.first = null;
       page = first.page;
     } else {
@@ -193,7 +231,7 @@ export class CollectionView {
     }
     if (seq !== this.seq) return;
     this.cursor = page.next_cursor;
-    const filtered = this.state.filters.length || this.state.q.trim();
+    const filtered = this.state.filters.length || this.state.q.trim() || this.fixed.length;
     this.table.setRows(page.items, Boolean(page.next_cursor), filtered ? t("nothing_found") : t("records_none"));
     this.countRows(seq, page);
   }
@@ -238,10 +276,12 @@ export class CollectionView {
   }
 
   focus() {
-    this.table.node.focus();
+    if (this.table.focus) this.table.focus();
+    else this.table.node.focus();
   }
 
   destroy() {
     this.off.forEach((f) => f());
+    this.table.destroy?.();
   }
 }

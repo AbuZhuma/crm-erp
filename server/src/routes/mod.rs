@@ -6,6 +6,7 @@ pub mod invitations;
 pub mod pages;
 pub mod profile;
 pub mod ui;
+pub mod wiki;
 
 use askama::Template;
 use axum::{

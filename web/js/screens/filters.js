@@ -18,10 +18,14 @@ export function filterRaw(value) {
   return String(value);
 }
 
-/** Query parameters for a table state. Search is "contains" on the title field. */
-export function listParams(state, titleField) {
+/**
+ * Query parameters for a table state. Search is "contains" on the title field. `fixed`:
+ * filters of the view or block, as files write them (`{ field, op, value: "raw" }`).
+ */
+export function listParams(state, titleField, fixed = []) {
   const params = [];
   if (state.sort) params.push(["sort", state.sort]);
+  for (const f of fixed) params.push([`f.${f.field}`, f.value === undefined || f.value === null ? f.op : `${f.op}:${f.value}`]);
   for (const f of state.filters) params.push([`f.${f.field}`, NO_VALUE.has(f.op) ? f.op : `${f.op}:${filterRaw(f.value)}`]);
   const q = state.q.trim();
   if (q && titleField?.ops.includes("contains")) params.push([`f.${titleField.id}`, `contains:${q}`]);
@@ -31,12 +35,29 @@ export function listParams(state, titleField) {
 function chip(f, field, ctx, onRemove) {
   const shown = NO_VALUE.has(f.op) ? "" : ` ${formatValue(field, f.value, ctx)}`;
   const text = `${title(field.title)} ${opLabel(f.op)}${shown}`;
+  if (!onRemove) return el("span", { class: "chip chip-fixed", title: t("filter_fixed") }, el("span", { class: "chip-text" }, text));
   return el(
     "span",
     { class: "chip" },
     el("span", { class: "chip-text" }, text),
     el("button", { type: "button", class: "chip-remove", "aria-label": t("filter_remove", { name: text }), title: t("filter_remove", { name: text }), onclick: onRemove }, "×"),
   );
+}
+
+/** A value as a file writes it in a filter, back into what the field's display takes. */
+function fromRaw(field, raw) {
+  if (field.type === "core.bool") return raw === "true";
+  if (field.type === "core.integer" || field.type === "core.duration") return Number(raw);
+  if (field.type === "core.money") return { amount: raw, currency: "" };
+  return raw;
+}
+
+/** Chips of the view's or block's own filters: shown, not removable here. */
+export function fixedChips(fixed, fields, ctx) {
+  return fixed.map((f) => {
+    const field = fields.find((x) => x.id === f.field);
+    return field ? chip({ ...f, value: fromRaw(field, f.value) }, field, ctx, null) : null;
+  });
 }
 
 /** The chips of the current filters; `onChange(filters)` gets the new list. */
@@ -92,4 +113,17 @@ export async function askFilter(fields, ctx) {
       },
     ],
   }).then((r) => (r && typeof r === "object" ? r : null));
+}
+
+/** A filter from `askFilter` as files and blocks write it: the value a raw string. */
+export function rawFilter(f) {
+  return NO_VALUE.has(f.op) ? { field: f.field, op: f.op } : { field: f.field, op: f.op, value: filterRaw(f.value) };
+}
+
+/** Chips of filters written as files write them, each with "×" (the builder). */
+export function rawChips(filters, fields, ctx, onChange) {
+  return filters.map((f, i) => {
+    const field = fields.find((x) => x.id === f.field);
+    return field ? chip({ ...f, value: fromRaw(field, f.value) }, field, ctx, () => onChange(filters.filter((_, j) => j !== i))) : null;
+  });
 }

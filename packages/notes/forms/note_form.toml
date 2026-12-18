@@ -1,0 +1,12 @@
+id = "notes.note_form"
+title = { ru = "Заметка", en = "Note" }
+requires = ["notes.note"]
+
+[[groups]]
+title = { ru = "Главное", en = "Main" }
+columns = 2
+fields = ["title", "status", "day", "pinned"]
+
+[[groups]]
+title = { ru = "Текст", en = "Text" }
+fields = ["body"]

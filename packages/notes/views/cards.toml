@@ -1,0 +1,7 @@
+id = "notes.cards"
+title = { ru = "Карточки заметок", en = "Note cards" }
+kind = "core.cards"
+requires = ["notes.note"]
+columns = ["title", "day", "body"]
+badge = "status"
+sort = { field = "updated_at", dir = "desc" }

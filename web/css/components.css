@@ -82,3 +82,22 @@
 
 .panel-title { font-size: var(--fs-md); margin: 0 0 var(--s3); }
 .panel .form-actions { margin-top: var(--s4); }
+
+/* Badge: a short status or kind ------------------------------------------------------- */
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--s2);
+  border-radius: var(--radius);
+  background: var(--c-hover);
+  font-size: var(--fs-sm);
+  line-height: 20px;
+}
+
+/* Plain table: short lists in dialogs, the trash and the wiki --------------------------------------------- */
+
+.table { width: 100%; border-collapse: collapse; background: var(--c-panel); }
+.table th, .table td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: middle; }
+.table th { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
+.table-actions { text-align: right; white-space: nowrap; }
+.table-actions .btn + .btn { margin-left: var(--s1); }

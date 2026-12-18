@@ -189,3 +189,34 @@ async fn my_rights_follow_roles_and_grants() {
     let viewer = b.get(&mine).await.ok();
     assert!(viewer["sections"].get(id(&hidden)).is_none());
 }
+
+#[tokio::test]
+async fn wiki_pages() {
+    let app = TestApp::new("ui-wiki").await;
+    let a = app.user("AZ-00000001").await;
+    let index = a.page(Method::GET, "/wiki").await;
+    assert_eq!(index.status, 200);
+    assert!(html(&index).contains("href=\"/wiki/notes.notes\""));
+    let page = a.page(Method::GET, "/wiki/notes.note").await;
+    assert_eq!(page.status, 200);
+    let text = html(&page);
+    assert!(text.contains("Заголовок") && text.contains("href=\"/wiki/notes.table\""));
+    // The text's own heading is left out; the page shows the title once.
+    assert_eq!(text.matches("<h1").count(), 1);
+    for id in [
+        "core.cards",
+        "notes.notes",
+        "notes.note_form",
+        "core.editor",
+        "core",
+    ] {
+        assert_eq!(
+            a.page(Method::GET, &format!("/wiki/{id}")).await.status,
+            200,
+            "{id}"
+        );
+    }
+    assert_eq!(a.page(Method::GET, "/wiki/nope.x").await.status, 404);
+    let anon = app.client(crate::testkit::Auth::None);
+    assert_eq!(anon.page(Method::GET, "/wiki").await.status, 303);
+}

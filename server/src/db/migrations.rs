@@ -192,6 +192,34 @@ const MIGRATIONS: &[&str] = &[
          created_at INTEGER NOT NULL,
          UNIQUE (workspace_id, subject, target)
      ) STRICT;",
+    // 4: section pages with view blocks, own forms of collections, the template a section
+    // was made from (docs/015).
+    "CREATE TABLE pages (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         section_id TEXT NOT NULL REFERENCES sections(id),
+         name TEXT NOT NULL,
+         position INTEGER NOT NULL,
+         blocks TEXT NOT NULL,                 -- JSON list of blocks, checked by the server
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX pages_section ON pages(section_id, position);
+     CREATE INDEX pages_workspace ON pages(workspace_id);
+     CREATE TABLE forms (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         collection_id TEXT NOT NULL REFERENCES collections(id),
+         name TEXT NOT NULL,
+         layout TEXT NOT NULL,                 -- JSON list of field groups
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX forms_collection ON forms(collection_id);
+     CREATE INDEX forms_workspace ON forms(workspace_id);
+     ALTER TABLE sections ADD COLUMN template_id TEXT;",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

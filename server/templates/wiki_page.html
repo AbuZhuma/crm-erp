@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · {{ t.wiki_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/wiki.css">{% endblock %}
+{% block heading %}{{ page.title }}{% endblock %}
+{% block content %}
+<nav class="wiki-crumbs" aria-label="{{ t.wiki_title }}">
+  <a href="/wiki">{{ t.wiki_all }}</a>
+{%- if let Some(pkg) = page.package %} / <a href="{{ pkg.href }}">{{ pkg.text }}</a>{% endif %}
+</nav>
+<div class="wiki-page">
+  <article class="panel wiki-main">
+    <p class="wiki-kind"><span class="badge">{{ page.kind }}</span> <code>{{ page.id }}</code></p>
+{%- if !page.facts.is_empty() %}
+    <dl class="facts wiki-facts">
+{%- for (label, item) in page.facts %}
+      <dt>{{ label }}</dt>
+      <dd>{% if item.href.is_empty() %}{{ item.text }}{% else %}<a href="{{ item.href }}">{{ item.text }}</a>{% endif %}{% if !item.note.is_empty() %} <span class="wiki-note">{{ item.note }}</span>{% endif %}</dd>
+{%- endfor %}
+    </dl>
+{%- endif %}
+    <div class="wiki-text">{{ page.body|safe }}</div>
+{%- if !page.fields.is_empty() %}
+    <h2 class="wiki-list-title">{{ t.wiki_fields }}</h2>
+    <table class="table">
+      <thead><tr><th>{{ t.wiki_field_id }}</th><th>{{ t.wiki_field_title }}</th><th>{{ t.wiki_field_type }}</th><th></th></tr></thead>
+      <tbody>
+{%- for f in page.fields %}
+        <tr><td><code>{{ f.id }}</code></td><td>{{ f.title }}</td><td><a href="{{ f.ty.href }}">{{ f.ty.text }}</a></td><td class="wiki-note">{{ f.marks }}</td></tr>
+{%- endfor %}
+      </tbody>
+    </table>
+{%- endif %}
+  </article>
+{%- if !page.lists.is_empty() %}
+  <aside class="wiki-side">
+{%- for list in page.lists %}
+    <section class="panel">
+      <h2 class="wiki-list-title">{{ list.heading }}</h2>
+      <ul class="wiki-list">
+{%- for item in list.items %}
+        <li>{% if item.href.is_empty() %}{{ item.text }}{% else %}<a href="{{ item.href }}">{{ item.text }}</a>{% endif %}{% if !item.note.is_empty() %} <span class="wiki-note">{{ item.note }}</span>{% endif %}</li>
+{%- endfor %}
+      </ul>
+    </section>
+{%- endfor %}
+  </aside>
+{%- endif %}
+</div>
+{% endblock %}

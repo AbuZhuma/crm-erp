@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t.wiki_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/wiki.css">{% endblock %}
+{% block heading %}{{ t.wiki_title }}{% endblock %}
+{% block content %}
+<p class="text-muted wiki-intro">{{ t.wiki_intro }}</p>
+<div class="wiki-packages">
+{%- for p in packages %}
+  <section class="panel wiki-package">
+    <h2 class="panel-title"><a href="{{ p.link.href }}">{{ p.link.text }}</a> <span class="wiki-note">{{ p.link.note }}</span></h2>
+    <p>{{ p.description }}</p>
+{%- for list in p.lists %}
+    <h3 class="wiki-list-title">{{ list.heading }}</h3>
+    <ul class="wiki-list">
+{%- for item in list.items %}
+      <li><a href="{{ item.href }}">{{ item.text }}</a> <span class="wiki-note">{{ item.note }}</span></li>
+{%- endfor %}
+    </ul>
+{%- endfor %}
+  </section>
+{%- endfor %}
+</div>
+{% endblock %}

@@ -28,15 +28,18 @@ function datasetBoxes(store, schemaId) {
   return { node, picked: () => boxes.filter((b) => b.box.checked).map((b) => b.id) };
 }
 
-export async function createCollection(app, sectionId) {
+/** `schema`: chosen beforehand (the builder's catalog); `onMade(c)`: instead of opening it. */
+export async function createCollection(app, sectionId, { schema: preset = null, onMade = null } = {}) {
   const { store } = app;
   const schemas = store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id }));
   const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name"), placeholder: t("collection_name_hint") });
   const error = el("div", { class: "field-error", role: "alert" });
   const sets = el("div", {});
-  let datasets = datasetBoxes(store, null);
+  let datasets = datasetBoxes(store, preset);
+  if (preset) name.placeholder = schemas.find((s) => s.id === preset)?.label ?? "";
   const schema = new Select({
     options: schemas,
+    value: preset,
     label: t("schema"),
     allowClear: false,
     onChange: (id) => {
@@ -66,7 +69,8 @@ export async function createCollection(app, sectionId) {
             const c = await api.post(store.path("/collections"), body);
             store.putCollection(c);
             await store.refreshRights();
-            app.router.go(`/w/${store.ws.id}/s/${sectionId}?c=${c.id}`);
+            if (onMade) onMade(c);
+            else app.router.go(`/w/${store.ws.id}/s/${sectionId}?c=${c.id}`);
           } catch (e) {
             error.textContent = errorText(e);
             return false;

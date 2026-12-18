@@ -5,8 +5,9 @@ use serde_json::{Map, Value as Json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use super::manifest::InterfaceField;
-use crate::fields::{Field, I18n};
+use super::manifest::{InterfaceField, TemplateCollection, TemplatePage};
+use crate::fields::{loose, Field, I18n};
+use crate::views::{Fields, Filter, Group, Sort};
 
 #[derive(Default)]
 pub struct Registry {
@@ -15,6 +16,9 @@ pub struct Registry {
     pub schemas: BTreeMap<String, Arc<Schema>>,
     pub datasets: BTreeMap<String, Dataset>,
     pub roles: BTreeMap<String, Role>,
+    pub views: BTreeMap<String, View>,
+    pub forms: BTreeMap<String, Form>,
+    pub templates: BTreeMap<String, Template>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -58,6 +62,41 @@ pub struct Role {
     pub package: String,
     pub title: I18n,
     pub permissions: Vec<String>,
+}
+
+/// How to show records of one schema or interface (`requires`).
+#[derive(serde::Serialize)]
+pub struct View {
+    pub id: String,
+    pub package: String,
+    pub title: I18n,
+    /// The view kind, `core.table` or `core.cards`.
+    pub view_kind: String,
+    pub requires: String,
+    pub columns: Vec<String>,
+    pub sort: Option<Sort>,
+    pub filters: Vec<Filter>,
+    pub badge: Option<String>,
+}
+
+/// A layout of the fields of one schema or interface.
+#[derive(serde::Serialize)]
+pub struct Form {
+    pub id: String,
+    pub package: String,
+    pub title: I18n,
+    pub requires: String,
+    pub groups: Vec<Group>,
+}
+
+/// A ready section; applying it makes an ordinary section (docs/015).
+#[derive(serde::Serialize)]
+pub struct Template {
+    pub id: String,
+    pub package: String,
+    pub title: I18n,
+    pub collections: Vec<TemplateCollection>,
+    pub pages: Vec<TemplatePage>,
 }
 
 /// `notes.note` → `d_notes__note`. Names never contain `__`, so the mapping is one to one.
@@ -117,7 +156,59 @@ impl Registry {
         if let Some(r) = self.roles.get(detail_id) {
             return Some(&r.title);
         }
+        if let Some(v) = self.views.get(detail_id) {
+            return Some(&v.title);
+        }
+        if let Some(f) = self.forms.get(detail_id) {
+            return Some(&f.title);
+        }
+        if let Some(t) = self.templates.get(detail_id) {
+            return Some(&t.title);
+        }
         self.datasets.get(detail_id).map(|d| &d.title)
+    }
+
+    /// Does a collection of `schema` satisfy `target` (a schema or an interface)?
+    pub fn fits(&self, schema: &str, target: &str) -> bool {
+        self.schemas.get(schema).is_some_and(|s| s.fits(target))
+    }
+
+    /// Fields that views and forms requiring `target` may name: a schema's own fields, or
+    /// an interface's fields known by type only.
+    pub fn fields_of(&self, target: &str) -> Option<Fields> {
+        if let Some(s) = self.schemas.get(target) {
+            let list = s
+                .fields
+                .iter()
+                .filter_map(|f| Field::new(f.def.clone()).ok())
+                .collect();
+            return Some(Fields { list, exact: true });
+        }
+        let i = self.interfaces.get(target)?;
+        let list = i
+            .fields
+            .iter()
+            .filter_map(|f| loose(&f.id, &f.type_id).ok())
+            .collect();
+        Some(Fields { list, exact: false })
+    }
+
+    /// What a template needs from the workspace: reference targets of its schemas that
+    /// its own schemas do not give.
+    pub fn template_requires(&self, t: &Template) -> Vec<String> {
+        let own: Vec<&Arc<Schema>> = t
+            .collections
+            .iter()
+            .filter_map(|c| self.schemas.get(&c.schema))
+            .collect();
+        let mut out: Vec<String> = own
+            .iter()
+            .flat_map(|s| self.requires(s))
+            .filter(|target| !own.iter().any(|s| s.fits(target)))
+            .collect();
+        out.sort();
+        out.dedup();
+        out
     }
 
     /// Roles of the packages → their permissions, for the access rules.

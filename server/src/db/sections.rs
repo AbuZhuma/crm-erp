@@ -17,9 +17,12 @@ pub struct Section {
     pub created_at: i64,
     #[serde(serialize_with = "super::ts::option")]
     pub archived_at: Option<i64>,
+    /// The template the section was made from, if any.
+    pub template_id: Option<String>,
 }
 
-const COLS: &str = "id, workspace_id, parent_id, name, position, revision, created_at, archived_at";
+const COLS: &str =
+    "id, workspace_id, parent_id, name, position, revision, created_at, archived_at, template_id";
 
 fn from_row(r: &Row) -> rusqlite::Result<Section> {
     Ok(Section {
@@ -31,12 +34,13 @@ fn from_row(r: &Row) -> rusqlite::Result<Section> {
         revision: r.get(5)?,
         created_at: r.get(6)?,
         archived_at: r.get(7)?,
+        template_id: r.get(8)?,
     })
 }
 
 pub fn insert(conn: &Connection, s: &Section) -> Result<()> {
     conn.execute(
-        &format!("INSERT INTO sections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"),
+        &format!("INSERT INTO sections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
         params![
             s.id,
             s.workspace_id,
@@ -45,7 +49,8 @@ pub fn insert(conn: &Connection, s: &Section) -> Result<()> {
             s.position,
             s.revision,
             s.created_at,
-            s.archived_at
+            s.archived_at,
+            s.template_id
         ],
     )?;
     Ok(())

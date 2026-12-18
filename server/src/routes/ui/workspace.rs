@@ -4,72 +4,21 @@
 //! on a section, the first page of records. The scripts then draw the work area at once,
 //! without a request of their own, and move between pages without reloading.
 
+use super::boot::{boot, At};
+use super::home::caller;
+use super::script_json;
+use crate::auth::PageUser;
+use crate::db::sections::Section;
+use crate::db::workspaces::Workspace;
+use crate::error::AppResult;
+use crate::i18n::Locale;
+use crate::routes::{pages, render, Shell};
+use crate::AppState;
 use askama::Template;
 use axum::{
     extract::{OriginalUri, Path, State},
     http::StatusCode,
 };
-use serde::Serialize;
-
-use super::home::caller;
-use super::script_json;
-use crate::auth::PageUser;
-use crate::commands::{list, mine, read, Caller, Env};
-use crate::db::collections::Collection;
-use crate::db::sections::Section;
-use crate::db::workspaces::Workspace;
-use crate::error::{ApiError, AppResult};
-use crate::i18n::Locale;
-use crate::routes::{pages, render, Shell};
-use crate::AppState;
-
-/// Records drawn with the page; the table asks for more as it scrolls.
-const FIRST_PAGE: &str = "100";
-
-#[derive(Serialize)]
-struct BootUser {
-    public_id: String,
-    username: String,
-    timezone: String,
-}
-
-#[derive(Serialize)]
-struct BootWorkspace {
-    id: String,
-    name: String,
-    archived: bool,
-}
-
-#[derive(Serialize)]
-struct BootMember {
-    id: String,
-    public_id: String,
-    username: String,
-    owner: bool,
-}
-
-#[derive(Serialize)]
-struct FirstRecords {
-    collection: String,
-    page: list::RecordPage,
-}
-
-#[derive(Serialize)]
-struct Boot {
-    version: &'static str,
-    lang: &'static str,
-    user: BootUser,
-    workspace: Workspace,
-    /// Every workspace of the user, for the switcher.
-    workspaces: Vec<BootWorkspace>,
-    mine: mine::Mine,
-    sections: Vec<Section>,
-    collections: Vec<Collection>,
-    members: Vec<BootMember>,
-    /// The section in the address, if the caller sees it.
-    section: Option<String>,
-    first: Option<FirstRecords>,
-}
 
 /// A section in the server-drawn side panel; the scripts redraw it as a tree.
 pub struct TreeRow {
@@ -125,11 +74,19 @@ async fn show(
     let section = rest
         .strip_prefix("s/")
         .map(|s| s.split('/').next().unwrap_or_default().to_string());
-    let collection = uri.query().and_then(query_collection);
+    let collection = uri.query().and_then(|q| query_value(q, "c"));
+    let page = uri.query().and_then(|q| query_value(q, "page"));
     let lang = t.lang;
     let built = state
         .db
-        .read(move |conn| Ok(boot(conn, &env, &c, &ws, section, collection, lang.code())))
+        .read(move |conn| {
+            let at = At {
+                section,
+                collection,
+                page,
+            };
+            Ok(boot(conn, &env, &c, &ws, at, lang.code()))
+        })
         .await?;
     let boot = match built {
         Ok(b) => b,
@@ -153,96 +110,12 @@ async fn show(
     render(StatusCode::OK, page)
 }
 
-/// `?c=<collection>` from the query string.
-fn query_collection(query: &str) -> Option<String> {
+/// `?<key>=<value>` from the query string; IDs need no decoding.
+fn query_value(query: &str, key: &str) -> Option<String> {
     query
         .split('&')
-        .find_map(|p| p.strip_prefix("c="))
+        .find_map(|p| p.strip_prefix(key)?.strip_prefix('='))
         .map(str::to_string)
-}
-
-fn boot(
-    conn: &rusqlite::Connection,
-    env: &Env,
-    c: &Caller,
-    ws: &str,
-    section: Option<String>,
-    collection: Option<String>,
-    lang: &'static str,
-) -> Result<Boot, ApiError> {
-    let workspace = read::workspace(conn, env, c, ws)?;
-    let mine = mine::mine(conn, env, c, ws)?;
-    let sections: Vec<Section> = read::sections(conn, env, c, ws)?
-        .into_iter()
-        .filter(|s| s.archived_at.is_none())
-        .collect();
-    let collections: Vec<Collection> = read::collections(conn, env, c, ws)?
-        .into_iter()
-        .filter(|x| x.archived_at.is_none())
-        .collect();
-    let members = read::members(conn, env, c, ws)?
-        .into_iter()
-        .filter(|m| m.status == "active")
-        .map(|m| BootMember {
-            id: m.id,
-            public_id: m.user.public_id,
-            username: m.user.username,
-            owner: m.owner,
-        })
-        .collect();
-    let workspaces = read::workspaces(conn, c)?
-        .into_iter()
-        .map(|w| BootWorkspace {
-            archived: w.archived_at.is_some(),
-            id: w.id,
-            name: w.name,
-        })
-        .collect();
-    let section = section.filter(|id| sections.iter().any(|s| &s.id == id));
-    // The collection the section opens on: the one asked for, or its first readable.
-    let first_coll = section.clone().and_then(|sec| {
-        let readable = |x: &&Collection| {
-            x.section_id == sec
-                && mine
-                    .collections
-                    .get(&x.id)
-                    .is_some_and(|r| r.can.contains(&"records.read"))
-        };
-        let mut own = collections.iter().filter(readable);
-        match &collection {
-            Some(id) => own.find(|x| &x.id == id),
-            None => own.min_by_key(|x| x.position),
-        }
-        .map(|x| x.id.clone())
-    });
-    let first = match first_coll {
-        Some(coll) => {
-            let params = [("limit".to_string(), FIRST_PAGE.to_string())];
-            let page = list::records(conn, env, c, ws, &coll, &params)?;
-            Some(FirstRecords {
-                collection: coll,
-                page,
-            })
-        }
-        None => None,
-    };
-    Ok(Boot {
-        version: crate::ASSET_VERSION,
-        lang,
-        user: BootUser {
-            public_id: c.user.public_id.clone(),
-            username: c.user.username.clone(),
-            timezone: c.user.timezone.clone(),
-        },
-        workspace,
-        workspaces,
-        mine,
-        sections,
-        collections,
-        members,
-        section,
-        first,
-    })
 }
 
 /// Sections in tree order (parents before children, siblings by position) with depth.

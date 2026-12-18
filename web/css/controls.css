@@ -1,5 +1,5 @@
 /* Controls the scripts build: buttons by kind, inputs, select, date picker, menus,
-   popovers, dialogs, notices, tabs, chips, badges and the plain table. */
+   popovers, dialogs, notices, tabs and chips. */
 
 /* Buttons ------------------------------------------------------------------------ */
 
@@ -174,7 +174,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .tab.is-active { color: var(--c-accent); border-bottom-color: var(--c-accent); }
 .tab-add { padding: 0 var(--s3); font-size: var(--fs-md); }
 
-/* Chips and badges ------------------------------------------------------------------------------ */
+/* Chips ------------------------------------------------------------------------------ */
 
 .chip {
   display: inline-flex;
@@ -190,19 +190,12 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 }
 .chip-remove { border: 0; background: none; color: var(--c-text-muted); cursor: pointer; font-size: var(--fs-md); line-height: 1; }
 .chip-remove:hover { color: var(--c-error); }
-.badge {
-  display: inline-block;
-  padding: 0 var(--s2);
-  border-radius: var(--radius);
-  background: var(--c-hover);
-  font-size: var(--fs-sm);
-  line-height: 20px;
-}
 
-/* Plain table: short lists in dialogs and the trash --------------------------------------------- */
+/* Small and link-like buttons ------------------------------------------------------- */
 
-.table { width: 100%; border-collapse: collapse; background: var(--c-panel); }
-.table th, .table td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--c-border); text-align: left; vertical-align: middle; }
-.table th { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
-.table-actions { text-align: right; white-space: nowrap; }
-.table-actions .btn + .btn { margin-left: var(--s1); }
+.btn-small { height: 26px; padding: 0 var(--s2); font-size: var(--fs-sm); }
+.btn-link { height: auto; padding: 0; border: 0; background: none; color: var(--c-accent); }
+.btn-link:hover { background: none; text-decoration: underline; }
+
+/* A filter of the view or block: shown, not removable here. */
+.chip-fixed { padding-right: var(--s2); border-style: dashed; background: var(--c-page); }

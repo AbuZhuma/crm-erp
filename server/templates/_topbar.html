@@ -7,6 +7,7 @@
     <nav class="topbar-links">
       <a href="/invitations"{% if shell.active == "invitations" %} class="is-active"{% endif %}>{{ t.nav_invitations }}</a>
       <a href="/api/docs"{% if shell.active == "api" %} class="is-active"{% endif %}>{{ t.nav_api }}</a>
+      <a href="/wiki"{% if shell.active == "wiki" %} class="is-active"{% endif %}>{{ t.nav_wiki }}</a>
     </nav>
     <nav class="lang-switch" aria-label="{{ t.profile_language }}">
       <a href="/lang/ru?next={{ shell.here }}"{% if t.code == "ru" %} class="is-active" aria-current="true"{% endif %}>RU</a>
