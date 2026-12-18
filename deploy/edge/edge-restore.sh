@@ -89,6 +89,30 @@ dns_points_here() {
   [ -n "$got" ] && [ "$got" = "$(my_ip)" ]
 }
 
+rate_limited() {
+  # at most one certbot attempt per hour
+  if [ -f "$STAMP" ] && [ "$(( $(date +%s) - $(stat -c %Y "$STAMP") ))" -lt 3600 ]; then return 0; fi
+  touch "$STAMP"
+  return 1
+}
+
+# The service has one name, no www.
+try_issue() {
+  # DNS first: the check is local and cheap, and the hourly limit is for certbot only,
+  # so the certificate follows within minutes of the A record being changed.
+  dns_points_here "$DOMAIN" || { log "DNS for $DOMAIN does not point here yet; keeping placeholder"; return 1; }
+  rate_limited && return 1
+  rm -rf "$LE/live/$DOMAIN"
+  if certbot certonly --webroot -w "$WEBROOT" -d "$DOMAIN" \
+       --non-interactive --agree-tos -m "$ACME_EMAIL" --key-type ecdsa --quiet; then
+    log "issued Let's Encrypt certificate for $DOMAIN"
+    return 0
+  fi
+  log "certbot failed; back to placeholder"
+  make_placeholder
+  return 1
+}
+
 changed=0
 mkdir -p "$WEBROOT"
 
