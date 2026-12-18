@@ -1,0 +1,20 @@
+  <header class="topbar">
+    <a class="topbar-brand" href="/">{{ t.app_name }}</a>
+{%- if let Some((ws_id, ws_name)) = shell.workspace %}
+    <button type="button" class="topbar-switch" id="ws-switch" aria-haspopup="menu" data-ws="{{ ws_id }}"><span class="topbar-switch-label">{{ t.nav_workspaces }}</span><span class="topbar-switch-name">{{ ws_name }}</span></button>
+{%- endif %}
+    <div class="topbar-fill"></div>
+    <nav class="topbar-links">
+      <a href="/invitations"{% if shell.active == "invitations" %} class="is-active"{% endif %}>{{ t.nav_invitations }}</a>
+      <a href="/api/docs"{% if shell.active == "api" %} class="is-active"{% endif %}>{{ t.nav_api }}</a>
+    </nav>
+    <nav class="lang-switch" aria-label="{{ t.profile_language }}">
+      <a href="/lang/ru?next={{ shell.here }}"{% if t.code == "ru" %} class="is-active" aria-current="true"{% endif %}>RU</a>
+      <a href="/lang/en?next={{ shell.here }}"{% if t.code == "en" %} class="is-active" aria-current="true"{% endif %}>EN</a>
+    </nav>
+    <a class="topbar-user" href="/profile">
+      <span class="topbar-user-name">{{ shell.user.username }}</span>
+      <span class="topbar-user-id">{{ shell.user.public_id }}</span>
+    </a>
+    <form method="post" action="/auth/logout"><button type="submit" class="btn btn-ghost btn-on-dark">{{ t.sign_out }}</button></form>
+  </header>

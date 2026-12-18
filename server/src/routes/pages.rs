@@ -1,4 +1,4 @@
-//! Home page, language switch, 404 and the health check.
+//! API reference page, language switch, 404 and the health check.
 
 use askama::Template;
 use axum::{
@@ -15,23 +15,6 @@ use crate::db::users;
 use crate::error::AppResult;
 use crate::i18n::{self, Lang, Locale};
 use crate::AppState;
-
-#[derive(Template)]
-#[template(path = "home.html")]
-struct HomeTpl {
-    t: Locale,
-    shell: Shell,
-}
-
-pub async fn home(t: Locale, PageUser(user): PageUser, OriginalUri(uri): OriginalUri) -> AppResult {
-    render(
-        StatusCode::OK,
-        HomeTpl {
-            t,
-            shell: Shell::new(user, "home", uri.path()),
-        },
-    )
-}
 
 #[derive(Template)]
 #[template(path = "api_docs.html")]

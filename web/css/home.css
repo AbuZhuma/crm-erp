@@ -1,0 +1,33 @@
+/* The home page: making a workspace and the list of workspaces. */
+
+.home { display: flex; flex-direction: column; gap: var(--s4); max-width: 1080px; }
+.home-new-form { display: flex; align-items: flex-end; gap: var(--s3); flex-wrap: wrap; }
+.home-new-form .input { width: 320px; }
+.home-limit { margin: var(--s2) 0 0; font-size: var(--fs-sm); }
+.home-subtitle { font-size: var(--fs-md); margin-top: var(--s2); }
+
+.ws-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s3);
+}
+.ws-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  height: 100%;
+  padding: var(--s3) var(--s4);
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-left: 4px solid var(--c-accent);
+  border-radius: var(--radius);
+  color: var(--c-text);
+}
+a.ws-card:hover { border-color: var(--c-border-strong); border-left-color: var(--c-accent-hover); background: var(--c-hover); color: var(--c-text); text-decoration: none; }
+.ws-card-name { font-weight: 600; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.ws-card-meta { color: var(--c-text-muted); font-size: var(--fs-sm); }
+.ws-card-archived { border-left-color: var(--c-border-strong); }
+.ws-card-archived form { margin-top: var(--s2); }

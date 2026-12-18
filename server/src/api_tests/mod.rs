@@ -10,3 +10,4 @@ mod pipeline;
 mod records;
 mod rights;
 mod structure;
+mod ui;

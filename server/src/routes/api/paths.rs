@@ -74,6 +74,7 @@ pub fn router() -> Router<AppState> {
         )
         .route(&format!("{ws}/access"), get(access::all))
         .route(&format!("{ws}/access/explain"), get(access::explain))
+        .route(&format!("{ws}/access/mine"), get(access::mine))
         .route(
             &format!("{ws}/assignments"),
             get(access::assignments).post(access::assign),

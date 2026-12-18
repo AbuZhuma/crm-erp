@@ -1,0 +1,71 @@
+// The workspace application. The server drew the shell and put the starting data into
+// the page; here the strings and the catalog are loaded (cached for good per version),
+// then the screen for the address is drawn, and later ones without reloading.
+
+import * as i18n from "./core/i18n.js";
+import { Store } from "./core/store.js";
+import { Router } from "./core/router.js";
+import { el, fill } from "./core/dom.js";
+import { Shell } from "./screens/shell.js";
+import { RecordPanel } from "./screens/record-panel.js";
+import { overviewScreen } from "./screens/overview.js";
+import { SectionScreen } from "./screens/section.js";
+import { trashScreen } from "./screens/trash.js";
+
+const boot = JSON.parse(document.getElementById("boot").textContent);
+
+async function catalog() {
+  const resp = await fetch(`/ui/${boot.version}/catalog`, { credentials: "same-origin" });
+  return resp.json();
+}
+
+const [, cat] = await Promise.all([i18n.load(boot.version, boot.lang), catalog()]);
+const store = new Store(boot, cat);
+
+const app = {
+  store,
+  ctx: { store, lang: boot.lang, tz: boot.user.timezone },
+  title: document.getElementById("page-title"),
+  actions: document.getElementById("page-actions"),
+  body: document.getElementById("page-body"),
+  screen: null,
+  setTitle(text) {
+    this.title.textContent = text;
+    document.title = `${text} · ${document.title.split(" · ").at(-1)}`;
+  },
+};
+
+app.panel = new RecordPanel(app, document.getElementById("detail"));
+app.shell = new Shell(app);
+
+/** Each route draws a screen; a screen is reused when only the query changed. */
+function show(Kind, params, query) {
+  if (app.screen?.kind === Kind && app.screen.same?.(params)) app.screen.update(query);
+  else {
+    app.screen?.destroy?.();
+    fill(app.actions);
+    fill(app.body);
+    app.screen = new Kind(app, params, query);
+    app.screen.kind = Kind;
+  }
+  app.shell.render();
+}
+
+const ws = `/w/${store.ws.id}`;
+app.router = new Router(
+  [
+    ["/w/:ws", (p, q) => show(overviewScreen, p, q)],
+    ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
+    ["/w/:ws/trash", (p, q) => show(trashScreen, p, q)],
+  ],
+  ws,
+  () => {
+    app.screen?.destroy?.();
+    app.screen = null;
+    fill(app.actions);
+    app.setTitle(i18n.t("not_found"));
+    fill(app.body, el("p", { class: "message message-warning" }, i18n.t("not_found_text")));
+  },
+);
+
+app.router.run();

@@ -1,0 +1,211 @@
+// The record panel on the right: the record's form (Data) and its history, or the form
+// of a new record. The table stays visible beside it, so going through rows is quick.
+// Ctrl+S or Ctrl+Enter saves, Esc closes.
+
+import * as api from "../core/api.js";
+import { append, el, fill } from "../core/dom.js";
+import { t } from "../core/i18n.js";
+import { errorText } from "../core/errors.js";
+import { formatDateTime } from "../core/format.js";
+import { RecordForm } from "../ui/form.js";
+import { confirmDialog } from "../ui/dialog.js";
+import { menuButton } from "../ui/menu.js";
+import { tabs } from "../ui/tabs.js";
+import { createRecord, deleteRecords, reassignRecords, restoreRecords, saveRecord } from "./record-actions.js";
+import { showHistory } from "./history.js";
+
+export class RecordPanel {
+  constructor(app, node) {
+    this.app = app;
+    this.node = node;
+    this.record = null;
+    this.collId = null;
+    this.tab = "data";
+    this.dirty = false;
+    /** Set by the screen: runs after the panel closed itself. */
+    this.onClose = null;
+    node.addEventListener("keydown", (e) => this.key(e));
+    app.store.on("record", (r) => this.changed(r));
+    app.store.on("record-gone", (r) => r.id === this.record?.id && this.close());
+  }
+
+  get isOpen() {
+    return !this.node.hidden;
+  }
+
+  show() {
+    this.node.hidden = false;
+    document.getElementById("shell").classList.add("has-detail");
+  }
+
+  /** Close; with unsaved changes ask first. Resolves to false if the person stayed. */
+  async close({ ask = true } = {}) {
+    if (!this.isOpen) return true;
+    if (ask && this.dirty && !(await confirmDialog(t("unsaved_title"), t("unsaved_text"), { confirm: t("discard"), danger: true }))) return false;
+    this.node.hidden = true;
+    fill(this.node);
+    document.getElementById("shell").classList.remove("has-detail");
+    this.record = null;
+    this.dirty = false;
+    this.onClose?.();
+    return true;
+  }
+
+  async open(collId, id) {
+    if (this.record?.id === id && this.isOpen) return;
+    if (this.dirty && !(await this.close())) return;
+    this.collId = collId;
+    this.tab = "data";
+    this.show();
+    fill(this.node, el("p", { class: "detail-loading text-muted" }, t("loading")));
+    try {
+      this.record = await api.get(this.app.store.path(`/records/${id}`));
+      this.collId = this.record.collection_id;
+      this.draw();
+    } catch (e) {
+      this.record = null;
+      fill(this.node, this.head(t("record")), el("p", { class: "message message-error detail-body" }, errorText(e)));
+    }
+  }
+
+  async openNew(collId) {
+    if (this.dirty && !(await this.close())) return;
+    this.collId = collId;
+    this.record = null;
+    this.tab = "data";
+    this.show();
+    this.draw();
+  }
+
+  /** A record changed elsewhere (the table): show it unless this form has edits. */
+  changed(r) {
+    if (r.id !== this.record?.id) return;
+    this.record = r;
+    if (!this.dirty) this.draw();
+  }
+
+  recordTitle() {
+    const tf = this.app.store.titleField(this.collId);
+    const r = this.record;
+    if (!r) return t("record_new");
+    return (tf && r[tf.source]?.[tf.id]) || r.id.slice(0, 8);
+  }
+
+  head(text, menu = null) {
+    return el(
+      "header",
+      { class: "detail-head" },
+      el("h2", { class: "detail-title", id: "detail-title" }, text),
+      menu,
+      el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("close"), title: `${t("close")} (Esc)`, onclick: () => this.close() }, "×"),
+    );
+  }
+
+  can(atom) {
+    const { store } = this.app;
+    return store.canCollection(atom, this.collId) && !store.archived;
+  }
+
+  menu() {
+    const r = this.record;
+    if (!r) return null;
+    const items = [];
+    if (r.deleted_at && this.can("records.restore")) items.push({ label: t("restore"), run: () => restoreRecords(this.app, [r]) });
+    if (!r.deleted_at && this.can("records.reassign")) items.push({ label: t("reassign"), run: () => reassignRecords(this.app, [r]) });
+    if (!r.deleted_at && this.can("records.delete")) items.push({ label: t("delete"), danger: true, run: () => deleteRecords(this.app, [r]) });
+    return items.length ? menuButton(t("actions"), () => items) : null;
+  }
+
+  draw() {
+    const { store } = this.app;
+    const r = this.record;
+    this.dirty = false;
+    const body = el("div", { class: "detail-body" });
+    const parts = [this.head(this.recordTitle(), this.menu())];
+    if (r) {
+      parts.push(tabs([{ id: "data", label: t("tab_data") }, { id: "history", label: t("tab_history") }], this.tab, { label: t("record"), onPick: (id) => ((this.tab = id), this.draw()) }));
+    }
+    parts.push(body);
+    if (this.tab === "history" && r) {
+      showHistory(this.app, r, body);
+      fill(this.node, ...parts, this.meta());
+      return;
+    }
+    const writable = r ? this.can("records.update") && !r.deleted_at : this.can("records.create");
+    const fields = store.fieldsOf(this.collId).map((f) => (writable ? f : { ...f, write: false }));
+    const save = el("button", { type: "submit", class: "btn btn-primary", disabled: Boolean(r) }, r ? t("save") : t("create"));
+    const error = el("div", { class: "field-error", role: "alert" });
+    const form = new RecordForm(fields, r, this.app.ctx, {
+      onChange: () => {
+        this.dirty = true;
+        save.disabled = false;
+        error.textContent = "";
+      },
+    });
+    this.form = form;
+    append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, form.node]);
+    const foot = writable
+      ? el("form", { class: "detail-foot", onsubmit: (e) => (e.preventDefault(), this.submit(save, error)) }, save, el("button", { type: "button", class: "btn", onclick: () => (r ? this.revert() : this.close()) }, t("cancel")), error)
+      : null;
+    fill(this.node, ...parts, foot, this.meta());
+    if (!r) form.focus();
+  }
+
+  /** Who owns the record, who made and changed it, when. */
+  meta() {
+    const r = this.record;
+    if (!r) return null;
+    const { store, ctx } = this.app;
+    const at = (iso) => formatDateTime(iso, ctx.lang, ctx.tz);
+    return el(
+      "dl",
+      { class: "detail-meta" },
+      el("dt", {}, t("owner")),
+      el("dd", {}, store.memberName(r.owner)),
+      el("dt", {}, t("col_created")),
+      el("dd", {}, `${at(r.created_at)} · ${store.memberName(r.created_by)}`),
+      el("dt", {}, t("col_updated")),
+      el("dd", {}, `${at(r.updated_at)} · ${store.memberName(r.updated_by)}`),
+    );
+  }
+
+  revert() {
+    this.dirty = false;
+    this.draw();
+  }
+
+  async submit(button, error) {
+    const values = this.form.collect();
+    if (!values) return;
+    const r = this.record;
+    if (r && !Object.keys(values.fields).length && !Object.keys(values.extra).length) return this.revert();
+    button.disabled = true;
+    try {
+      if (r) {
+        this.dirty = false;
+        this.record = await saveRecord(this.app, r, values);
+        this.draw();
+      } else {
+        const created = await createRecord(this.app, this.collId, values);
+        this.dirty = false;
+        this.record = created;
+        this.draw();
+        this.app.router.setQuery({ record: created.id });
+      }
+    } catch (e) {
+      this.dirty = true;
+      button.disabled = false;
+      if (!this.form.showServerError(e)) error.textContent = errorText(e);
+    }
+  }
+
+  key(e) {
+    if (e.key === "Escape" && !e.defaultPrevented) {
+      e.preventDefault();
+      this.close();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "Enter")) {
+      e.preventDefault();
+      this.node.querySelector(".detail-foot button[type=submit]:not(:disabled)")?.click();
+    }
+  }
+}

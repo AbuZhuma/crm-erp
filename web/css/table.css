@@ -1,0 +1,101 @@
+/* The data table: one CSS grid of columns (--dt-cols, set by the script) shared by the
+   header and every row; rows of a fixed height (--row-h) so only the visible ones are
+   drawn. The header sticks to the top, the box column to the left. */
+
+.dt {
+  --row-h: 32px;
+  --dt-check-w: 36px; /* CHECK_WIDTH in table.js */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  background: var(--c-panel);
+  font-variant-numeric: tabular-nums;
+}
+.dt:focus-visible { box-shadow: inset var(--focus); border-radius: 0; }
+.dt-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; }
+
+.dt-row {
+  display: grid;
+  grid-template-columns: var(--dt-cols);
+  width: max-content;
+  min-width: 100%;
+  height: var(--row-h);
+}
+.dt-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--s2);
+  border-right: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-border);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dt-cell.is-end { justify-content: flex-end; }
+.dt-cell.dt-fill { border-right: 0; }
+.dt-check { justify-content: center; padding: 0; position: sticky; left: 0; z-index: 1; background: inherit; }
+/* The first column (what a record is called) stays in view when scrolling sideways. */
+.dt-row > .dt-cell:nth-child(2) { position: sticky; left: var(--dt-check-w); z-index: 1; background: inherit; box-shadow: 1px 0 0 var(--c-border-strong); }
+
+/* Header */
+.dt-head-wrap { position: sticky; top: 0; z-index: 3; }
+.dt-head { background: var(--c-page); }
+.dt-head .dt-check, .dt-head > .dt-cell:nth-child(2) { z-index: 4; }
+.dt-head-cell { position: relative; padding: 0; font-weight: 600; color: var(--c-text-muted); font-size: var(--fs-sm); }
+.dt-head-button {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--s2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+}
+button.dt-head-button { cursor: pointer; }
+button.dt-head-button:hover { color: var(--c-text); }
+.dt-head-cell.is-end .dt-head-button { justify-content: flex-end; }
+.dt-head-label { overflow: hidden; text-overflow: ellipsis; }
+.dt-sort { font-size: 10px; color: var(--c-accent); }
+.dt-resize { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 1; }
+.dt-resize:hover { background: var(--c-accent); }
+
+/* Body */
+.dt-body { position: relative; }
+.dt-rows { position: absolute; top: 0; left: 0; min-width: 100%; }
+.dt-rows .dt-row { background: var(--c-panel); cursor: default; }
+.dt-rows .dt-row:hover { background: var(--c-hover); }
+.dt-rows .dt-row.is-selected { background: var(--c-selected); }
+.dt-rows .dt-row.is-open { background: var(--c-selected); box-shadow: inset 3px 0 0 var(--c-accent); }
+.dt-cell.is-active { box-shadow: inset 0 0 0 2px var(--c-accent); }
+.dt:not(:focus-within) .dt-cell.is-active { box-shadow: none; }
+.dt-loading { color: var(--c-text-muted); }
+.dt-empty { padding: var(--s6) var(--s5); text-align: center; color: var(--c-text-muted); }
+
+/* Editing in a cell: the editor floats over the cell */
+.dt-editor {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: 2px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-accent);
+  box-shadow: 0 2px 8px rgba(29, 45, 62, 0.16);
+}
+.dt-editor .input { max-width: none; }
+.dt-editor .textarea { width: 360px; }
+.dt-editor-error { padding: 0 var(--s1); }
+
+/* Large monitors: a little taller rows */
+@media (min-width: 1920px) {
+  .dt { --row-h: 34px; }
+}

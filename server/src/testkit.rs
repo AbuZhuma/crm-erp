@@ -204,6 +204,7 @@ impl Client<'_> {
         body: Option<Json>,
         key: Option<&str>,
     ) -> Resp {
+        let body = body.map(|b| ("application/json", b.to_string()));
         self.send_to(method, &format!("/api/v1{path}"), body, key)
             .await
     }
@@ -213,11 +214,17 @@ impl Client<'_> {
         self.send_to(method, path, None, None).await
     }
 
+    /// A form of the interface sent as a browser sends it; `form` is already encoded.
+    pub async fn form(&self, path: &str, form: &str) -> Resp {
+        let body = Some(("application/x-www-form-urlencoded", form.to_string()));
+        self.send_to(Method::POST, path, body, None).await
+    }
+
     async fn send_to(
         &self,
         method: Method,
         uri: &str,
-        body: Option<Json>,
+        body: Option<(&str, String)>,
         key: Option<&str>,
     ) -> Resp {
         let mut req = Request::builder().method(method).uri(uri);
@@ -230,9 +237,9 @@ impl Client<'_> {
             req = req.header("idempotency-key", k);
         }
         let body = match body {
-            Some(b) => {
-                req = req.header(header::CONTENT_TYPE, "application/json");
-                Body::from(b.to_string())
+            Some((kind, b)) => {
+                req = req.header(header::CONTENT_TYPE, kind);
+                Body::from(b)
             }
             None => Body::empty(),
         };

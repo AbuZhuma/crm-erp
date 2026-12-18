@@ -18,6 +18,11 @@ MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR 
 SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS \
 UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG";
 
+/// Every currency code a money field accepts, for pickers.
+pub fn currencies() -> Vec<&'static str> {
+    ISO_4217.split(' ').collect()
+}
+
 pub fn currency_ok(code: &str) -> bool {
     code.len() == 3 && ISO_4217.split(' ').any(|c| c == code)
 }

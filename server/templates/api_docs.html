@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t.api_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/api-docs.css?v={{ crate::ASSET_VERSION }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/api-docs.css">{% endblock %}
 {% block heading %}{{ t.api_title }}{% endblock %}
 {% block content %}
 <div class="api-docs" id="api-docs"
@@ -22,5 +22,5 @@
   </nav>
   <section class="panel api-detail" aria-live="polite"><p class="text-muted">{{ t.api_pick }}</p></section>
 </div>
-<script type="module" src="/static/js/api-docs.js?v={{ crate::ASSET_VERSION }}"></script>
+<script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/api-docs.js"></script>
 {% endblock %}

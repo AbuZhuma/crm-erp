@@ -15,8 +15,30 @@ pub enum Deleted {
     Only,
 }
 
+/// What a filter or the sort compares: a column of the schema table, or a user field
+/// read from `extra` (see [`super::extra`]).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Target {
+    Column(String),
+    /// The user field's definition as JSON.
+    Extra(String),
+}
+
+impl Target {
+    /// The SQL expression; a user field's definition becomes a bound parameter.
+    fn sql(&self, values: &mut Vec<Sql>) -> String {
+        match self {
+            Target::Column(c) => format!("\"{c}\""),
+            Target::Extra(def) => {
+                values.push(Sql::Text(def.clone()));
+                format!("crm_extra(extra, ?{})", values.len())
+            }
+        }
+    }
+}
+
 pub struct Filter {
-    pub column: String,
+    pub target: Target,
     pub op: Op,
     pub value: Option<Sql>,
 }
@@ -24,8 +46,8 @@ pub struct Filter {
 pub struct ListQuery {
     pub collection_id: String,
     pub filters: Vec<Filter>,
-    /// Column to sort on; `None`: by ID (creation order). Ties are broken by ID.
-    pub sort: Option<String>,
+    /// What to sort on; `None`: by ID (creation order). Ties are broken by ID.
+    pub sort: Option<Target>,
     pub desc: bool,
     /// Keyset cursor: the sort value and ID of the last record of the previous page.
     pub after: Option<(Sql, String)>,
@@ -67,7 +89,7 @@ fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
         sql += &format!(" AND owner_member_id IN (SELECT value FROM json_each({v}))");
     }
     for f in &q.filters {
-        let c = format!("\"{}\"", f.column);
+        let c = f.target.sql(&mut values);
         let v = f
             .value
             .clone()
@@ -88,21 +110,22 @@ fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
     if let (true, Some((value, id))) = (with_cursor, &q.after) {
         let id = push(&mut values, Sql::Text(id.clone()));
         let gt = if q.desc { "<" } else { ">" };
-        sql += &match (&q.sort, value) {
+        let sort = q.sort.as_ref().map(|t| t.sql(&mut values));
+        sql += &match (sort, value) {
             (None, _) => format!(" AND id {gt} {id}"),
             // SQLite sorts NULL first ascending, last descending.
             (Some(c), Sql::Null) if !q.desc => {
-                format!(" AND ((\"{c}\" IS NULL AND id > {id}) OR \"{c}\" IS NOT NULL)")
+                format!(" AND (({c} IS NULL AND id > {id}) OR {c} IS NOT NULL)")
             }
-            (Some(c), Sql::Null) => format!(" AND \"{c}\" IS NULL AND id < {id}"),
+            (Some(c), Sql::Null) => format!(" AND {c} IS NULL AND id < {id}"),
             (Some(c), v) => {
                 let v = push(&mut values, v.clone());
                 let nulls = if q.desc {
-                    format!(" OR \"{c}\" IS NULL")
+                    format!(" OR {c} IS NULL")
                 } else {
                     String::new()
                 };
-                format!(" AND (\"{c}\" {gt} {v} OR (\"{c}\" = {v} AND id {gt} {id}){nulls})")
+                format!(" AND ({c} {gt} {v} OR ({c} = {v} AND id {gt} {id}){nulls})")
             }
         };
     }
@@ -114,7 +137,7 @@ pub fn list(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<Vec<Rec
     let (cond, mut values) = conditions(q, true);
     let dir = if q.desc { "DESC" } else { "ASC" };
     let order = match &q.sort {
-        Some(c) => format!(" ORDER BY \"{c}\" {dir}, id {dir}"),
+        Some(t) => format!(" ORDER BY {} {dir}, id {dir}", t.sql(&mut values)),
         None => format!(" ORDER BY id {dir}"),
     };
     values.push(Sql::Integer(q.limit as i64 + 1));
@@ -141,12 +164,14 @@ pub fn count(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<i64> {
         .query_row(params_from_iter(values), |r| r.get(0))?)
 }
 
-/// The value of `column` in a record, for building a cursor.
-pub fn column_value(conn: &Connection, schema: &Schema, id: &str, column: &str) -> Result<Sql> {
+/// The sorted value of a record, for building a cursor.
+pub fn sort_value(conn: &Connection, schema: &Schema, id: &str, target: &Target) -> Result<Sql> {
+    let mut values = vec![Sql::Text(id.to_string())];
+    let expr = target.sql(&mut values);
     Ok(conn
         .prepare_cached(&format!(
-            "SELECT \"{column}\" FROM \"{}\" WHERE id = ?1",
+            "SELECT {expr} FROM \"{}\" WHERE id = ?1",
             schema.table
         ))?
-        .query_row([id], |r| r.get(0))?)
+        .query_row(params_from_iter(values), |r| r.get(0))?)
 }

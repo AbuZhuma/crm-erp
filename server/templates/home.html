@@ -1,9 +1,51 @@
 {% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/home.css">{% endblock %}
 {% block title %}{{ t.home_title }}{% endblock %}
 {% block heading %}{{ t.home_title }}{% endblock %}
 {% block content %}
-<section class="panel empty-state">
-  <h2 class="empty-state-title">{{ t.home_empty_title }}</h2>
-  <p class="text-muted">{{ t.home_empty_text }}</p>
-</section>
+<div class="home">
+  <section class="panel home-new">
+    <h2 class="panel-title">{{ t.home_new }}</h2>
+    {%- if let Some(e) = error %}
+    <p class="message message-error" role="alert">{{ e }}</p>
+    {%- endif %}
+    <form class="home-new-form" method="post" action="/workspaces/new">
+      <label class="field">
+        <span class="field-label">{{ t.home_new_name }}</span>
+        <input class="input" name="name" value="{{ name }}" maxlength="100" required autocomplete="off">
+      </label>
+      <button type="submit" class="btn btn-primary">{{ t.home_create }}</button>
+    </form>
+    <p class="text-muted home-limit">{{ limit_text }}</p>
+  </section>
+  {%- if active.is_empty() && archived.is_empty() %}
+  <section class="panel empty-state">
+    <h2 class="empty-state-title">{{ t.home_empty_title }}</h2>
+    <p class="text-muted">{{ t.home_empty_text }}</p>
+  </section>
+  {%- else %}
+  <ul class="ws-list">
+    {%- for w in active %}
+    <li><a class="ws-card" href="/w/{{ w.id }}">
+      <span class="ws-card-name">{{ w.name }}</span>
+      <span class="ws-card-meta">{% if w.mine %}{{ t.home_mine }}{% else %}{{ t.home_member }}{% endif %} · {{ t.home_created }} {{ w.created_at }}</span>
+    </a></li>
+    {%- endfor %}
+  </ul>
+  {%- if !archived.is_empty() %}
+  <h2 class="home-subtitle">{{ t.home_archived }}</h2>
+  <ul class="ws-list">
+    {%- for w in archived %}
+    <li class="ws-card ws-card-archived">
+      <span class="ws-card-name">{{ w.name }}</span>
+      <span class="ws-card-meta">{% if w.mine %}{{ t.home_mine }}{% else %}{{ t.home_member }}{% endif %} · {{ t.home_created }} {{ w.created_at }}</span>
+      {%- if w.mine %}
+      <form method="post" action="/w/{{ w.id }}/restore"><button type="submit" class="btn">{{ t.home_restore }}</button></form>
+      {%- endif %}
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+  {%- endif %}
+</div>
 {% endblock %}

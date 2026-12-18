@@ -40,6 +40,28 @@
 .topbar-user-name { font-weight: 600; }
 .topbar-user-id { font-family: var(--font-mono); font-size: 11px; color: var(--c-shell-muted); }
 
+/* Workspace switcher in the top bar ------------------------------------------------------ */
+
+.topbar-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 280px;
+  padding: 2px var(--s3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--c-shell-text);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.topbar-switch:hover { background: rgba(255, 255, 255, 0.12); }
+.topbar-switch-label { font-size: 11px; color: var(--c-shell-muted); }
+.topbar-switch-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.topbar-links { display: flex; gap: var(--s4); }
+.topbar-links a { color: var(--c-shell-muted); }
+.topbar-links a:hover, .topbar-links a.is-active { color: var(--c-shell-text); text-decoration: none; }
+
 /* Side panel --------------------------------------------------------------- */
 
 .sidebar {

@@ -94,6 +94,7 @@ pub fn add(doc: &mut Json) {
         query_param("scope", "workspace, section:<id>, collection:<id> or field:<collection>:<field>.", s()),
         query_param("record", "Record ID: ask about its visibility instead.", s()),
     ], None, vec![ok("200", "The answer", reference("Explained"))]) });
+    paths["/workspaces/{ws}/access/mine"] = json!({ "get": op("access.mine", TAG, "Your own rights here: workspace atoms, per section, per collection and per field", vec![ws()], None, vec![ok("200", "Your rights", reference("MyAccess"))]) });
     for (plural, one, input, name) in [
         ("assignments", "Assignment", "AssignmentInput", "unassign"),
         ("grants", "Grant", "GrantInput", "ungrant"),
@@ -154,6 +155,16 @@ pub fn schemas() -> Json {
         "GrantInput": object(json!({ "subject": s(), "permission": s(), "scope": s(), "effect": effect() }), &["subject", "permission", "scope", "effect"]),
         "VisibilityRule": object(json!({ "id": s(), "subject": s(), "target": s(), "effect": effect(), "created_at": time() }), &["id", "subject", "target", "effect"]),
         "VisibilityRuleInput": object(json!({ "subject": s(), "target": { "type": "string", "description": "member:<id>, position:<id> or subtree:<position>" }, "effect": effect() }), &["subject", "target", "effect"]),
+        "MyAccess": object(json!({
+            "member_id": s(),
+            "owner": { "type": "boolean" },
+            "workspace": { "type": "array", "items": s() },
+            "sections": { "type": "object", "additionalProperties": { "type": "array", "items": s() } },
+            "collections": { "type": "object", "additionalProperties": object(json!({
+                "can": { "type": "array", "items": s() },
+                "fields": { "type": "object", "additionalProperties": { "enum": ["read", "write"] } },
+            }), &["can", "fields"]) },
+        }), &["member_id", "owner", "workspace", "sections", "collections"]),
         "AccessAll": object(json!({ "assignments": arr("Assignment"), "grants": arr("Grant"), "visibility": arr("VisibilityRule") }), &["assignments", "grants", "visibility"]),
         "OwnerInput": object(json!({ "revision": int(), "owner": s() }), &["owner"]),
         "Explained": { "anyOf": [permission.clone(), object(json!({ "record": s(), "owner": s(), "collection": permission, "owner_visible": seen, "visible": { "type": "boolean" } }), &["record", "owner", "visible"])] },

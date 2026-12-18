@@ -4,7 +4,7 @@
 use serde_json::{json, Value as Json};
 
 use crate::access::atoms::ATOMS;
-use crate::fields::{Field, TYPES};
+use crate::fields::{currencies, type_ops, Field, TYPES};
 use crate::packages::registry::package_of;
 use crate::packages::registry::Role;
 use crate::packages::{Registry, Schema};
@@ -49,7 +49,7 @@ pub fn build(reg: &Registry) -> Json {
         .values()
         .map(|p| json!({ "id": p.id, "version": p.version, "title": p.title, "description": p.description, "depends": p.depends }))
         .collect();
-    let field_types: Vec<Json> = TYPES.iter().map(|(id, _)| json!({ "id": id, "kind": "field_type", "package": package_of(id), "title": reg.wiki.get(*id).map(first_line) })).collect();
+    let field_types: Vec<Json> = TYPES.iter().map(|(id, _)| json!({ "id": id, "kind": "field_type", "package": package_of(id), "title": reg.wiki.get(*id).map(first_line), "ops": type_ops(id) })).collect();
     let interfaces: Vec<Json> = reg
         .interfaces
         .values()
@@ -65,7 +65,7 @@ pub fn build(reg: &Registry) -> Json {
         .map(|d| json!({ "id": d.id, "kind": "dataset", "package": d.package, "title": d.title, "schema": d.schema, "records": d.records.len() }))
         .collect();
     let roles: Vec<Json> = reg.roles.values().map(role_json).collect();
-    json!({ "packages": packages, "field_types": field_types, "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles, "permissions": atoms_json() })
+    json!({ "packages": packages, "field_types": field_types, "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles, "permissions": atoms_json(), "currencies": currencies() })
 }
 
 /// The heading of a wiki text in both languages, without `#`.

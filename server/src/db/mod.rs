@@ -9,6 +9,7 @@ pub mod access;
 pub mod changes;
 pub mod collections;
 pub mod commands;
+pub mod extra;
 pub mod grants;
 pub mod members;
 mod migrations;
@@ -62,7 +63,8 @@ fn configure(conn: &Connection) -> rusqlite::Result<()> {
             let needle: String = ctx.get(1)?;
             Ok(hay.is_some_and(|h| h.to_lowercase().contains(&needle.to_lowercase())))
         },
-    )
+    )?;
+    extra::register(conn)
 }
 
 fn reader_count() -> usize {

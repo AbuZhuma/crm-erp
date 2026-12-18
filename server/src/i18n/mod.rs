@@ -11,6 +11,8 @@
 
 mod en;
 mod ru;
+mod ui_en;
+mod ui_ru;
 
 use axum::{
     extract::FromRequestParts,
@@ -98,6 +100,22 @@ strings! {
     inv_accepted,
     inv_declined,
     inv_failed,
+    home_new,
+    home_new_name,
+    home_create,
+    home_limit,
+    home_mine,
+    home_member,
+    home_created,
+    home_archived,
+    home_restore,
+    home_err_limit,
+    home_err_name,
+    home_err_other,
+    nav_workspaces,
+    ws_sections,
+    ws_loading,
+    ws_noscript,
 }
 
 impl Strings {
@@ -136,6 +154,14 @@ impl Lang {
 
     pub fn code(self) -> &'static str {
         self.strings().code
+    }
+
+    /// Strings of the interface scripts (`web/js`), `{name}` marks where a value goes.
+    pub fn ui(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Lang::Ru => ui_ru::UI,
+            Lang::En => ui_en::UI,
+        }
     }
 
     /// "ru", "ru-RU", "EN_us" → a language; anything else → `None`.
@@ -228,51 +254,4 @@ pub fn safe_next(next: Option<&str>) -> &str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_language_is_complete_and_consistent() {
-        let reference = Lang::En.strings().entries();
-        for lang in Lang::ALL {
-            let s = lang.strings();
-            assert_eq!(Lang::from_tag(s.code), Some(lang));
-            for ((key, value), (_, ref_value)) in s.entries().iter().zip(&reference) {
-                assert!(!value.trim().is_empty(), "{lang:?}.{key} is empty");
-                assert_eq!(
-                    value.matches("{}").count(),
-                    ref_value.matches("{}").count(),
-                    "{lang:?}.{key}: placeholders differ from English"
-                );
-            }
-            assert!(s.months.iter().all(|m| !m.is_empty()));
-        }
-    }
-
-    #[test]
-    fn negotiation() {
-        assert_eq!(Lang::negotiate("en-US,en;q=0.9,ru;q=0.8"), Some(Lang::En));
-        assert_eq!(Lang::negotiate("de;q=1,ru;q=0.5"), Some(Lang::Ru));
-        assert_eq!(Lang::negotiate("de"), None);
-    }
-
-    #[test]
-    fn dates() {
-        assert_eq!(
-            Lang::Ru.strings().date("2026-12-17T06:00:00Z"),
-            "17 декабря 2026"
-        );
-        assert_eq!(
-            Lang::En.strings().date("2026-12-17T06:00:00Z"),
-            "December 17, 2026"
-        );
-    }
-
-    #[test]
-    fn next_is_local_only() {
-        assert_eq!(safe_next(Some("/profile")), "/profile");
-        assert_eq!(safe_next(Some("//evil.com")), "/");
-        assert_eq!(safe_next(Some("https://evil.com")), "/");
-        assert_eq!(safe_next(None), "/");
-    }
-}
+mod tests;

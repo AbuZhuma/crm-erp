@@ -82,7 +82,11 @@ pub fn router(state: AppState) -> Router {
     };
 
     let pages = Router::new()
-        .route("/", get(routes::pages::home))
+        .route("/", get(routes::ui::home::show))
+        .route("/workspaces/new", post(routes::ui::home::create))
+        .route("/w/{ws}", get(routes::ui::workspace::root))
+        .route("/w/{ws}/restore", post(routes::ui::home::restore))
+        .route("/w/{ws}/{*rest}", get(routes::ui::workspace::nested))
         .route(
             "/profile",
             get(routes::profile::show).post(routes::profile::save),
@@ -101,10 +105,16 @@ pub fn router(state: AppState) -> Router {
         .fallback(routes::pages::not_found)
         .layer(header(header::CACHE_CONTROL, "private, no-cache"));
 
+    // Scripts' strings and the catalog: fixed per version, cached for good.
+    let ui_assets = Router::new()
+        .route("/strings/{lang}", get(routes::ui::assets::strings))
+        .route("/catalog", get(routes::ui::assets::catalog));
+
     let api = routes::api::router().layer(header(header::CACHE_CONTROL, "no-store"));
 
     let static_files = ServiceBuilder::new()
-        // Asset URLs carry the build version (`?v=`), so a long cache is safe.
+        // Asset URLs carry the build version in the path, so a long cache is safe, and
+        // relative `import`s inside JS modules get the version too.
         .layer(header(
             header::CACHE_CONTROL,
             "public, max-age=31536000, immutable",
@@ -114,8 +124,9 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .merge(pages)
         .nest("/api/v1", api)
+        .nest(&format!("/ui/{}", crate::ASSET_VERSION), ui_assets)
         .route("/healthz", get(routes::pages::health))
-        .nest_service("/static", static_files)
+        .nest_service(&format!("/static/{}", crate::ASSET_VERSION), static_files)
         .layer(middleware::from_fn_with_state(
             state.clone(),
             same_origin_writes,

@@ -17,6 +17,7 @@ mod journal;
 mod leaving;
 pub mod list;
 pub mod members;
+pub mod mine;
 pub mod positions;
 pub mod read;
 mod record_state;

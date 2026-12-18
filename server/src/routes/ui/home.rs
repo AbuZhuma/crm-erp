@@ -1,0 +1,164 @@
+//! `/`: the user's workspaces, a form to create one and to restore an archived one.
+//! Plain forms, no script: the same commands as the API.
+
+use askama::Template;
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::{IntoResponse, Redirect},
+    Form,
+};
+use serde::Deserialize;
+
+use super::outcome;
+use crate::auth::PageUser;
+use crate::commands::{self, read, workspaces, Caller, Via};
+use crate::db::{ts, users::User};
+use crate::error::AppResult;
+use crate::i18n::Locale;
+use crate::routes::{render, Shell};
+use crate::AppState;
+
+pub struct Row {
+    pub id: String,
+    pub name: String,
+    pub mine: bool,
+    pub archived: bool,
+    pub created_at: String,
+}
+
+#[derive(Template)]
+#[template(path = "home.html")]
+struct HomeTpl {
+    t: Locale,
+    shell: Shell,
+    active: Vec<Row>,
+    archived: Vec<Row>,
+    limit_text: String,
+    error: Option<String>,
+    name: String,
+}
+
+#[derive(Deserialize)]
+pub struct HomeQuery {
+    error: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct NewWorkspace {
+    name: String,
+}
+
+pub fn caller(user: User) -> Caller {
+    Caller {
+        user,
+        via: Via::Ui,
+        read_only: false,
+        workspaces: None,
+    }
+}
+
+pub async fn show(
+    State(state): State<AppState>,
+    t: Locale,
+    PageUser(user): PageUser,
+    Query(q): Query<HomeQuery>,
+) -> AppResult {
+    let code = q.error.as_deref().map(known_error);
+    page(&state, t, user, code, String::new()).await
+}
+
+/// Error codes come back through the address, so only known ones are shown.
+fn known_error(code: &str) -> &'static str {
+    ["limit_reached", "invalid_name", "not_found"]
+        .into_iter()
+        .find(|c| *c == code)
+        .unwrap_or("internal")
+}
+
+fn error_text(t: &Locale, code: &str, limit: i64) -> String {
+    match code {
+        "limit_reached" => t.home_err_limit.replace("{}", &limit.to_string()),
+        "invalid_name" => t.home_err_name.to_string(),
+        _ => t.home_err_other.to_string(),
+    }
+}
+
+async fn page(
+    state: &AppState,
+    t: Locale,
+    user: User,
+    error: Option<&'static str>,
+    name: String,
+) -> AppResult {
+    let c = caller(user.clone());
+    let list = state
+        .db
+        .read(move |conn| read::workspaces(conn, &c).map_err(anyhow::Error::from))
+        .await?;
+    let (archived, active): (Vec<Row>, Vec<Row>) = list
+        .into_iter()
+        .map(|w| Row {
+            mine: w.owner_user_id == user.public_id,
+            archived: w.archived_at.is_some(),
+            created_at: t.date(&ts::format(w.created_at)),
+            id: w.id,
+            name: w.name,
+        })
+        .partition(|r| r.archived);
+    let limit = state.config.max_own_workspaces;
+    let page = HomeTpl {
+        shell: Shell::new(user, "home", "/"),
+        error: error.map(|code| error_text(&t, code, limit)),
+        limit_text: t.home_limit.replace("{}", &limit.to_string()),
+        active,
+        archived,
+        name,
+        t,
+    };
+    render(StatusCode::OK, page)
+}
+
+/// `POST /workspaces/new`: create, then open it. A refusal (the limit, an empty name)
+/// comes back on the same page with the typed name kept.
+pub async fn create(
+    State(state): State<AppState>,
+    t: Locale,
+    PageUser(user): PageUser,
+    Form(form): Form<NewWorkspace>,
+) -> AppResult {
+    let c = caller(user.clone());
+    let env = state.env();
+    let name = form.name.clone();
+    let resp = commands::run(&state, &c, None, StatusCode::CREATED, move |tx, j, c| {
+        workspaces::create(tx, j, &env, c, workspaces::CreateInput { name })
+    })
+    .await;
+    match outcome(resp).await {
+        Ok(ws) => {
+            let id = ws["id"].as_str().unwrap_or_default();
+            Ok(Redirect::to(&format!("/w/{id}")).into_response())
+        }
+        Err(code) => page(&state, t, user, Some(code), form.name).await,
+    }
+}
+
+/// `POST /w/{ws}/restore`: bring an archived workspace back and open it.
+pub async fn restore(
+    State(state): State<AppState>,
+    PageUser(user): PageUser,
+    Path(ws): Path<String>,
+) -> AppResult {
+    let c = caller(user);
+    let env = state.env();
+    let id = ws.clone();
+    let resp = commands::run(&state, &c, None, StatusCode::OK, move |tx, j, c| {
+        workspaces::set_archived(tx, j, &env, c, &id, false)
+    })
+    .await;
+    let to = match outcome(resp).await {
+        Ok(_) => format!("/w/{ws}"),
+        Err(code) => format!("/?error={code}"),
+    };
+    Ok(Redirect::to(&to).into_response())
+}

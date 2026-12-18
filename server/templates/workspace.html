@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ t.code }}">
+<head>
+{% include "_head.html" %}
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/controls.css">
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/table.css">
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/workspace.css">
+<link rel="modulepreload" href="/static/{{ crate::ASSET_VERSION }}/js/core/api.js">
+<script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/app.js"></script>
+<title>{{ title }} · {{ t.app_name }}</title>
+</head>
+<body>
+<div class="shell shell-app" id="shell">
+{% include "_topbar.html" %}
+  <nav class="sidebar" id="sidebar" aria-label="{{ t.ws_sections }}">
+    <div class="sidebar-head">{{ t.ws_sections }}</div>
+    <ul class="tree" id="sections">
+      {%- for s in tree %}
+      <li class="tree-row" data-depth="{{ s.depth }}"><a class="tree-label{% if current.as_deref() == Some(s.id.as_str()) %} is-active{% endif %}" href="/w/{{ ws_id }}/s/{{ s.id }}">{{ s.name }}</a></li>
+      {%- endfor %}
+    </ul>
+  </nav>
+  <main class="content" id="main">
+    <header class="page-header"><h1 class="page-title" id="page-title">{{ title }}</h1><div class="page-actions" id="page-actions"></div></header>
+    <div class="page-body page-body-flush" id="page-body"><noscript><p class="message message-warning">{{ t.ws_noscript }}</p></noscript><p class="text-muted page-loading">{{ t.ws_loading }}</p></div>
+  </main>
+  <aside class="detail" id="detail" hidden></aside>
+</div>
+<script type="application/json" id="boot">{{ boot|safe }}</script>
+</body>
+</html>

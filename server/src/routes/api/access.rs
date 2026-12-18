@@ -23,6 +23,18 @@ pub async fn all(
     query(&state, move |conn, env| g::list(conn, env, &c, &ws)).await
 }
 
+/// The caller's own rights in the workspace, for the interface.
+pub async fn mine(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        crate::commands::mine::mine(conn, env, &c, &ws)
+    })
+    .await
+}
+
 /// One kind of the three, from the same list.
 async fn one_kind(
     state: AppState,

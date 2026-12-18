@@ -9,7 +9,8 @@ use super::access::{self, Need};
 use super::{values, Caller, Env};
 use crate::access::atoms::RECORDS_READ;
 use crate::access::Scope;
-use crate::db::record_list::{self, Deleted, Filter, ListQuery};
+use crate::db::extra;
+use crate::db::record_list::{self, Deleted, Filter, ListQuery, Target};
 use crate::error::ApiError;
 use crate::fields::{self, Field, FieldDef, Op, Options, Title};
 
@@ -101,12 +102,23 @@ pub fn records(
     let t = values::load(conn, &env.reg, ws, coll_id)?;
     let hidden = a.hidden(coll_id, &t.schema, &t.coll.fields);
     let schema = &t.schema;
+    let common: Vec<Field> = ["created_at", "updated_at"]
+        .into_iter()
+        .filter_map(common_field)
+        .collect();
     // Fields the member may not read do not exist for filters, sorting and `fields`.
     let readable = |id: &str| schema.field(id).filter(|_| !hidden.hides(id));
-    let field_or_common = |id: &str| {
-        readable(id)
-            .map(|f| (f.column_names()[0].clone(), None))
-            .or_else(|| common_field(id).map(|f| (id.to_string(), Some(f))))
+    let target = |id: &str| -> Option<(Target, &Field)> {
+        if let Some(f) = readable(id) {
+            return Some((Target::Column(f.column_names()[0].clone()), f));
+        }
+        if let Some(f) = t.user_fields.iter().find(|f| f.id() == id) {
+            return (!hidden.hides(id)).then(|| (Target::Extra(extra::def_param(&f.def)), f));
+        }
+        common
+            .iter()
+            .find(|f| f.id() == id)
+            .map(|f| (Target::Column(id.to_string()), f))
     };
 
     let mut q = ListQuery {
@@ -123,12 +135,8 @@ pub fn records(
         (String::from("id"), None, None::<Vec<String>>, false);
     for (key, value) in params {
         if let Some(id) = key.strip_prefix("f.") {
-            let (column, common) = field_or_common(id)
+            let (target, field) = target(id)
                 .ok_or_else(|| bad("unknown_field", "no such field to filter on", key))?;
-            let field = common
-                .as_ref()
-                .or_else(|| readable(id))
-                .ok_or_else(|| bad("unknown_field", "no such field", key))?;
             let (op_name, raw) = value
                 .split_once(':')
                 .map_or((value.as_str(), None), |(o, r)| (o, Some(r)));
@@ -158,7 +166,7 @@ pub fn records(
                 }
                 (false, _) => None,
             };
-            q.filters.push(Filter { column, op, value });
+            q.filters.push(Filter { target, op, value });
             continue;
         }
         match key.as_str() {
@@ -169,9 +177,9 @@ pub fn records(
                 q.desc = desc;
                 sort_key = value.clone();
                 if id != "id" {
-                    let (column, _) = field_or_common(id)
+                    let (target, _) = target(id)
                         .ok_or_else(|| bad("unknown_field", "no such field to sort on", "sort"))?;
-                    q.sort = Some(column);
+                    q.sort = Some(target);
                 }
             }
             "limit" => {
@@ -225,7 +233,7 @@ pub fn records(
     let next_cursor = match (more, rows.last()) {
         (true, Some(last)) => {
             let value = match &q.sort {
-                Some(col) => record_list::column_value(conn, schema, &last.id, col)?,
+                Some(target) => record_list::sort_value(conn, schema, &last.id, target)?,
                 None => Sql::Null,
             };
             Some(encode_cursor(&sort_key, &value, &last.id))

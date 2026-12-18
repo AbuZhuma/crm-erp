@@ -5,6 +5,7 @@ pub mod auth;
 pub mod invitations;
 pub mod pages;
 pub mod profile;
+pub mod ui;
 
 use askama::Template;
 use axum::{
@@ -26,6 +27,8 @@ pub struct Shell {
     pub active: &'static str,
     /// This page, for the language switcher to come back to.
     pub here: String,
+    /// On workspace pages: its ID and name, for the switcher in the top bar.
+    pub workspace: Option<(String, String)>,
 }
 
 impl Shell {
@@ -34,6 +37,7 @@ impl Shell {
             user,
             active,
             here: crate::auth::encode_next(here),
+            workspace: None,
         }
     }
 }

@@ -16,6 +16,7 @@ mod text;
 mod time;
 
 pub use def::{name_ok, Choice, FieldDef, I18n, Options, Title};
+pub use money::currencies;
 pub use reference::parse_id;
 pub use time::format_datetime;
 
@@ -163,6 +164,28 @@ pub fn build(type_id: &str, options: &Options) -> Result<Box<dyn FieldType>, Str
         .find(|(id, _)| *id == type_id)
         .ok_or_else(|| format!("unknown field type `{type_id}`"))?;
     build(options)
+}
+
+/// Filter operations of a type. They do not depend on the options, so the type is built
+/// with the least options it needs.
+pub fn type_ops(type_id: &str) -> Vec<&'static str> {
+    let options = match type_id {
+        "core.choice" => Options {
+            options: Some(vec![Choice {
+                id: "a".into(),
+                title: Title::Plain("a".into()),
+            }]),
+            ..Options::default()
+        },
+        "core.ref" => Options {
+            target: Some("x.y".into()),
+            ..Options::default()
+        },
+        _ => Options::default(),
+    };
+    build(type_id, &options)
+        .map(|ty| ty.ops().iter().map(|o| o.name()).collect())
+        .unwrap_or_default()
 }
 
 /// "No value": JSON `null` or an empty string.

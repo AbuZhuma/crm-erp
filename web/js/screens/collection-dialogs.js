@@ -1,0 +1,109 @@
+// Collections of a section: create (from a schema of the catalog, with its starting
+// data), rename, archive, and the "⋯" menu of a collection tab.
+
+import * as api from "../core/api.js";
+import { el } from "../core/dom.js";
+import { t, title } from "../core/i18n.js";
+import { errorText } from "../core/errors.js";
+import { confirmDialog, openDialog } from "../ui/dialog.js";
+import { Select } from "../ui/select.js";
+import { toast } from "../ui/toast.js";
+import { nameDialog } from "./workspace-dialogs.js";
+import { userFieldsDialog } from "./user-fields.js";
+
+const label = (text, control, error) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control, error);
+
+/** Datasets of a schema as checkboxes, all off: starting data is a choice, not a default. */
+function datasetBoxes(store, schemaId) {
+  const sets = store.catalog.datasets.filter((d) => d.schema === schemaId);
+  const boxes = sets.map((d) => ({ id: d.id, box: el("input", { type: "checkbox", class: "checkbox" }) }));
+  const node = sets.length
+    ? el(
+        "fieldset",
+        { class: "field" },
+        el("legend", { class: "field-label" }, t("datasets")),
+        sets.map((d, i) => el("label", { class: "check-row" }, boxes[i].box, el("span", {}, title(d.title)), el("span", { class: "text-muted" }, ` · ${t("records_n", { n: d.records })}`))),
+      )
+    : el("p", { class: "text-muted" }, t("datasets_none"));
+  return { node, picked: () => boxes.filter((b) => b.box.checked).map((b) => b.id) };
+}
+
+export async function createCollection(app, sectionId) {
+  const { store } = app;
+  const schemas = store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id }));
+  const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name"), placeholder: t("collection_name_hint") });
+  const error = el("div", { class: "field-error", role: "alert" });
+  const sets = el("div", {});
+  let datasets = datasetBoxes(store, null);
+  const schema = new Select({
+    options: schemas,
+    label: t("schema"),
+    allowClear: false,
+    onChange: (id) => {
+      datasets = datasetBoxes(store, id);
+      sets.replaceChildren(datasets.node);
+      if (!name.value.trim()) name.placeholder = schemas.find((s) => s.id === id)?.label ?? "";
+    },
+  });
+  sets.replaceChildren(datasets.node);
+  await openDialog({
+    title: t("collection_new"),
+    body: el("div", { class: "form" }, label(t("schema"), schema.node), label(t("name"), name), sets, error),
+    actions: [
+      { label: t("cancel") },
+      {
+        label: t("create"),
+        primary: true,
+        run: async () => {
+          if (!schema.value) {
+            error.textContent = t("v_required");
+            schema.node.focus();
+            return false;
+          }
+          try {
+            const body = { section_id: sectionId, schema: schema.value, datasets: datasets.picked() };
+            if (name.value.trim()) body.name = name.value.trim();
+            const c = await api.post(store.path("/collections"), body);
+            store.putCollection(c);
+            await store.refreshRights();
+            app.router.go(`/w/${store.ws.id}/s/${sectionId}?c=${c.id}`);
+          } catch (e) {
+            error.textContent = errorText(e);
+            return false;
+          }
+        },
+      },
+    ],
+  });
+}
+
+function rename(app, id) {
+  const { store } = app;
+  const c = store.collections.get(id);
+  return nameDialog(t("rename"), c.name, async (name) => {
+    store.putCollection(await api.patch(store.path(`/collections/${id}`), { revision: c.revision, name }));
+  });
+}
+
+async function archive(app, id) {
+  const { store } = app;
+  const c = store.collections.get(id);
+  const ok = await confirmDialog(t("collection_archive"), t("collection_archive_text", { name: c.name }), { confirm: t("collection_archive"), danger: true });
+  if (!ok) return;
+  try {
+    store.putCollection(await api.post(store.path(`/collections/${id}/archive`), {}));
+    toast(t("collection_archived", { name: c.name }));
+  } catch (e) {
+    toast(errorText(e), { kind: "error" });
+  }
+}
+
+/** The "⋯" menu of a collection: only for those who configure it. */
+export function collectionMenu(app, id) {
+  return [
+    { label: t("own_fields"), run: () => userFieldsDialog(app, id) },
+    { label: t("rename"), run: () => rename(app, id) },
+    "-",
+    { label: t("collection_archive"), danger: true, run: () => archive(app, id) },
+  ];
+}

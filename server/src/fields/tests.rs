@@ -207,3 +207,15 @@ fn every_type_describes_itself() {
         );
     }
 }
+
+#[test]
+fn every_type_names_its_filter_operations() {
+    for (id, _) in super::TYPES {
+        assert!(!super::type_ops(id).is_empty(), "{id}");
+    }
+    assert!(super::type_ops("core.text").contains(&"contains"));
+    assert_eq!(
+        super::type_ops("core.choice"),
+        ["eq", "ne", "empty", "notempty"]
+    );
+}
