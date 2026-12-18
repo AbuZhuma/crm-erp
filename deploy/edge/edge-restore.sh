@@ -26,6 +26,11 @@ STAMP=/app/crm/.cert-attempt
 
 log() { echo "crm-edge: $*"; }
 
+# One run at a time: the deploy, the path unit and the timer can start it together, and two
+# runs writing the placeholder at once leave a key and a certificate that do not match.
+exec 9>/app/crm/.edge.lock
+flock 9
+
 edge_running() { docker ps --format '{{.Names}}' | grep -qx neo-edge; }
 edge_image() { docker inspect -f '{{.Config.Image}}' neo-edge 2>/dev/null || echo nginx:stable; }
 
@@ -54,12 +59,25 @@ served_code() {
 }
 has_real_cert() { [ -f "$LE/live/$DOMAIN/fullchain.pem" ] && [ ! -f "$LE/live/$DOMAIN/.placeholder" ]; }
 
+# Made aside and moved in whole, so nginx never sees a key from one pair and a certificate
+# from another.
 make_placeholder() {
-  mkdir -p "$LE/live/$DOMAIN"
+  local tmp
+  tmp=$(mktemp -d "$LE/live/.$DOMAIN.XXXXXX")
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 7 \
-    -subj "/CN=$DOMAIN" -keyout "$LE/live/$DOMAIN/privkey.pem" -out "$LE/live/$DOMAIN/fullchain.pem" 2>/dev/null
-  touch "$LE/live/$DOMAIN/.placeholder"
+    -subj "/CN=$DOMAIN" -keyout "$tmp/privkey.pem" -out "$tmp/fullchain.pem" 2>/dev/null
+  touch "$tmp/.placeholder"
+  chmod 755 "$tmp"
+  rm -rf "$LE/live/$DOMAIN"
+  mv "$tmp" "$LE/live/$DOMAIN"
   log "placeholder certificate for $DOMAIN"
+}
+
+# A placeholder whose key and certificate do not match (left by an older version of this
+# script) is made again.
+placeholder_broken() {
+  [ -f "$LE/live/$DOMAIN/.placeholder" ] || return 1
+  [ "$(openssl pkey -in "$LE/live/$DOMAIN/privkey.pem" -pubout 2>/dev/null)" != "$(openssl x509 -in "$LE/live/$DOMAIN/fullchain.pem" -noout -pubkey 2>/dev/null)" ]
 }
 
 my_ip() { curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}'; }
@@ -76,7 +94,7 @@ mkdir -p "$WEBROOT"
 
 # 1. certificate
 if ! has_real_cert; then
-  [ -f "$LE/live/$DOMAIN/.placeholder" ] || make_placeholder
+  if [ ! -f "$LE/live/$DOMAIN/.placeholder" ] || placeholder_broken; then make_placeholder; fi
   if edge_running && [ -f "$DST" ] && try_issue; then changed=1; fi
 fi
 
