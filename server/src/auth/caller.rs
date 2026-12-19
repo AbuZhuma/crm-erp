@@ -4,7 +4,7 @@
 
 use axum::{
     extract::FromRequestParts,
-    http::{header, request::Parts},
+    http::{header, request::Parts, HeaderMap},
     response::{IntoResponse, Response},
 };
 
@@ -59,28 +59,32 @@ async fn from_token(state: &AppState, value: &str) -> Result<(Caller, String), R
     ))
 }
 
+/// Who sends these headers: an API token, else a browser session; `401` for neither.
+/// Also the `key` their requests are counted under.
+pub async fn identify(state: &AppState, headers: &HeaderMap) -> Result<(Caller, String), Response> {
+    if let Some(v) = headers.get(header::AUTHORIZATION) {
+        return from_token(state, v.to_str().unwrap_or_default()).await;
+    }
+    let user = super::session_user(headers, state)
+        .await?
+        .ok_or_else(|| ApiError::unauthorized().into_response())?;
+    let key = format!("u:{}", user.public_id);
+    Ok((
+        Caller {
+            user,
+            via: Via::Ui,
+            read_only: false,
+            workspaces: None,
+        },
+        key,
+    ))
+}
+
 impl FromRequestParts<AppState> for ApiCaller {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Response> {
-        let (caller, key) = match parts.headers.get(header::AUTHORIZATION) {
-            Some(v) => from_token(state, v.to_str().unwrap_or_default()).await?,
-            None => {
-                let user = super::session_user(parts, state)
-                    .await?
-                    .ok_or_else(|| ApiError::unauthorized().into_response())?;
-                let key = format!("u:{}", user.public_id);
-                (
-                    Caller {
-                        user,
-                        via: Via::Ui,
-                        read_only: false,
-                        workspaces: None,
-                    },
-                    key,
-                )
-            }
-        };
+        let (caller, key) = identify(state, &parts.headers).await?;
         if let Err(retry) = state.limiter.check(&key) {
             let mut resp = ApiError::new(
                 axum::http::StatusCode::TOO_MANY_REQUESTS,

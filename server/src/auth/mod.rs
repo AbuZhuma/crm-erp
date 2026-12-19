@@ -13,15 +13,15 @@ pub use caller::ApiCaller;
 
 use axum::{
     extract::{FromRequestParts, OriginalUri},
-    http::{request::Parts, StatusCode},
+    http::{request::Parts, HeaderMap, StatusCode},
     response::{IntoResponse, Redirect, Response},
 };
 
 use crate::db::{sessions, users::User};
 use crate::AppState;
 
-async fn session_user(parts: &Parts, state: &AppState) -> Result<Option<User>, Response> {
-    let Some(token) = session::session_token(&parts.headers) else {
+async fn session_user(headers: &HeaderMap, state: &AppState) -> Result<Option<User>, Response> {
+    let Some(token) = session::session_token(headers) else {
         return Ok(None);
     };
     let hash = session::token_hash(token);
@@ -55,7 +55,7 @@ impl FromRequestParts<AppState> for PageUser {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Response> {
-        if let Some(user) = session_user(parts, state).await? {
+        if let Some(user) = session_user(&parts.headers, state).await? {
             return Ok(PageUser(user));
         }
         let here = parts
@@ -75,6 +75,6 @@ impl FromRequestParts<AppState> for MaybeUser {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Response> {
-        Ok(MaybeUser(session_user(parts, state).await?))
+        Ok(MaybeUser(session_user(&parts.headers, state).await?))
     }
 }

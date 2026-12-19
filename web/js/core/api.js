@@ -41,9 +41,19 @@ export function get(path, params = []) {
   return send("GET", q ? `${path}?${q}` : path);
 }
 
+/** Keys of this tab's own recent commands: their changes come back in real time too. */
+const own = new Set();
+const OWN_MAX = 500;
+
+export function isOwn(key) {
+  return Boolean(key) && own.has(key);
+}
+
 /** A command: POST, PATCH or DELETE. A network failure is retried once with the same key. */
 export async function command(method, path, body = {}) {
   const key = crypto.randomUUID();
+  own.add(key);
+  if (own.size > OWN_MAX) own.delete(own.values().next().value);
   try {
     return await send(method, path, body, key);
   } catch (e) {

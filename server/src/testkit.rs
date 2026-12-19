@@ -186,6 +186,17 @@ impl TestApp {
         (c, id)
     }
 
+    /// The app on a real port, for tests that need a socket: its `host:port`.
+    pub async fn serve(&self) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let router = self.router.clone();
+        tokio::spawn(async move { axum::serve(listener, router).await });
+        addr.to_string()
+    }
+
     pub fn client(&self, auth: Auth) -> Client<'_> {
         Client { app: self, auth }
     }

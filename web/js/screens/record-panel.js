@@ -27,8 +27,10 @@ export class RecordPanel {
     /** Set by the screen: `formFor(collId)` → the form its place shows records with. */
     this.formFor = null;
     node.addEventListener("keydown", (e) => this.key(e));
-    app.store.on("record", (r) => this.changed(r));
+    app.store.on("record", (r, info) => this.changed(r, info));
     app.store.on("record-gone", (r) => r.id === this.record?.id && this.close());
+    // What the person may see changed: the open record is read again, unless edited.
+    app.store.on("rights", () => this.record && this.isOpen && !this.dirty && this.reload());
   }
 
   get isOpen() {
@@ -70,6 +72,12 @@ export class RecordPanel {
     }
   }
 
+  async reload() {
+    const id = this.record.id;
+    this.record = null;
+    await this.open(this.collId, id);
+  }
+
   async openNew(collId) {
     if (this.dirty && !(await this.close())) return;
     this.collId = collId;
@@ -79,11 +87,25 @@ export class RecordPanel {
     this.draw();
   }
 
-  /** A record changed elsewhere (the table): show it unless this form has edits. */
-  changed(r) {
-    if (r.id !== this.record?.id) return;
+  /**
+   * A record changed elsewhere: the table, or someone else in real time. Shown unless
+   * this form has edits. Edits stay on the revision they started from, so saving them
+   * over someone else's change asks whose version stays.
+   */
+  changed(r, info) {
+    if (r.id !== this.record?.id || r.revision < this.record.revision) return;
+    const other = info?.live && !info.own;
+    const who = other ? this.app.store.memberName(info.actor) : "";
+    if (this.dirty && other) return this.say(t(r.deleted_at ? "record_deleted_by" : "record_changed_meanwhile", { name: who }));
     this.record = r;
-    if (!this.dirty) this.draw();
+    if (this.dirty) return;
+    this.draw();
+    if (other && r.deleted_at) this.say(t("record_deleted_by", { name: who }));
+  }
+
+  /** A notice above the form until it is drawn again. */
+  say(text) {
+    if (this.notice) this.notice.replaceChildren(el("p", { class: "message message-warning" }, text));
   }
 
   recordTitle() {
@@ -128,7 +150,8 @@ export class RecordPanel {
     if (r) {
       parts.push(tabs([{ id: "data", label: t("tab_data") }, { id: "history", label: t("tab_history") }], this.tab, { label: t("record"), onPick: (id) => ((this.tab = id), this.draw()) }));
     }
-    parts.push(body);
+    this.notice = el("div", { class: "detail-notice", role: "status" });
+    parts.push(this.notice, body);
     if (this.tab === "history" && r) {
       showHistory(this.app, r, body);
       fill(this.node, ...parts, this.meta());

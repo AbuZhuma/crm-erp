@@ -21,6 +21,9 @@ export class RolesScreen {
     fill(app.body, el("div", { class: "split" }, this.list, this.detail));
     this.update(query);
     this.load();
+    // Changed by someone else: read again, unless a role is being edited here (saving
+    // reads again anyway, and the revision tells whether it changed meanwhile).
+    this.off = app.store.on("members", () => this.touched || this.load());
   }
 
   same() {
@@ -87,6 +90,7 @@ export class RolesScreen {
   }
 
   drawDetail() {
+    this.touched = false;
     if (!this.org) return fill(this.detail);
     if (this.chosen === NEW && this.can()) return fill(this.detail, this.editor(null));
     const r = this.org.roles.get(this.chosen);
@@ -119,7 +123,7 @@ export class RolesScreen {
     };
     return el(
       "div",
-      { class: "props" },
+      { class: "props", oninput: () => (this.touched = true), onchange: () => (this.touched = true) },
       el("h2", { class: "props-title" }, r ? r.name : t("role_new")),
       el("label", { class: "field" }, el("span", { class: "field-label" }, t("name")), name),
       grid.node,
@@ -129,7 +133,9 @@ export class RolesScreen {
     );
   }
 
-  destroy() {}
+  destroy() {
+    this.off();
+  }
 }
 
 /** Atoms as checkboxes in groups by level; `picked()` gives the ticked ones. */

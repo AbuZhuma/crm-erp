@@ -8,6 +8,7 @@ mod access;
 mod builder;
 mod catalog;
 mod discovery;
+mod live;
 mod me;
 mod members;
 mod org;

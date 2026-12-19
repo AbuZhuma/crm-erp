@@ -36,6 +36,7 @@ pub fn add(doc: &mut Json) {
     ] {
         paths[format!("/workspaces/{{ws}}/{verb}")] = json!({ "post": op(&format!("workspaces.{verb}"), TAG, summary, vec![ws(), key()], None, vec![ok("200", "The workspace", reference("Workspace"))]) });
     }
+    paths["/ws"] = json!({ "get": op("live", TAG, "Real time: a WebSocket. Send `{\"type\":\"subscribe\",\"workspace\",\"since\"}` and `{\"type\":\"ping\"}` every 25 s; receive `subscribed` (with your rights), `changes` (`from`, `to`, `items` as in the journal, `records` as you see them now, `lost`), `rights`, `reset` (reload, then subscribe from its `seq`), `gone`, `pong`, `signed_out`. Close code 4000: subscribe again from your last `seq`.", vec![], None, vec![("101".into(), json!({ "description": "Switching to WebSocket" }))]) });
     paths["/workspaces/{ws}/changes"] = json!({ "get": op("changes.since", TAG, "Journal after `since`", vec![ws(), query_param("since", "Last `seq` you have; 0 for all.", json!({ "type": "integer" })), query_param("limit", "1..1000", json!({ "type": "integer" }))], None, vec![ok("200", "Changes", reference("ChangesPage"))]) });
 
     for (plural, one, input, update) in [

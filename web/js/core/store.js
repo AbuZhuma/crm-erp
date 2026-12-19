@@ -27,7 +27,11 @@ export class Store {
     this.listeners = new Map();
   }
 
-  /* Events: "sections", "collections", "pages", "forms", "mine" ------------ */
+  /*
+   * Events: "sections", "collections", "pages", "forms", "members", "mine", "workspace",
+   * "record" and "record-gone" (with `info` when the change came in real time:
+   * `{ live: true, op, actor }`), "live" (the connection's state).
+   */
 
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
@@ -35,8 +39,8 @@ export class Store {
     return () => this.listeners.get(event).delete(fn);
   }
 
-  emit(event, data) {
-    for (const fn of this.listeners.get(event) ?? []) fn(data);
+  emit(event, data, info) {
+    for (const fn of this.listeners.get(event) ?? []) fn(data, info);
   }
 
   path(rest = "") {
@@ -177,7 +181,47 @@ export class Store {
     return (this.packageForms.get(formId) ?? this.forms.get(formId))?.groups ?? null;
   }
 
+  /** Own forms of a collection again, as the server has them. */
+  async reloadForms(collectionId) {
+    const all = await api.get(this.path(`/collections/${collectionId}/forms`));
+    for (const f of this.formsOf(collectionId)) this.forms.delete(f.id);
+    for (const f of all) if (!f.archived_at) this.forms.set(f.id, f);
+    this.emit("forms");
+  }
+
+  /** Sections and collections again: a move or an archive also touches others. */
+  async reloadSections() {
+    const all = await api.get(this.path("/sections"));
+    this.sections = new Map(all.filter((s) => !s.archived_at).map((s) => [s.id, s]));
+    this.emit("sections");
+  }
+
+  async reloadCollections() {
+    const all = await api.get(this.path("/collections"));
+    this.collections = new Map(all.filter((c) => !c.archived_at).map((c) => [c.id, c]));
+    this.emit("collections");
+  }
+
   /* People --------------------------------------------------------------------- */
+
+  async reloadMembers() {
+    const all = await api.get(this.path("/members"));
+    const active = all.filter((m) => m.status === "active");
+    this.members = new Map(active.map((m) => [m.id, { id: m.id, public_id: m.user.public_id, username: m.user.username, owner: m.owner }]));
+    this.emit("members");
+  }
+
+  async reloadWorkspace() {
+    this.ws = await api.get(this.path(""));
+    this.emit("workspace");
+  }
+
+  /** Rights as the server sent them; screens redraw only if they changed. */
+  setMine(mine) {
+    if (JSON.stringify(mine) === JSON.stringify(this.mine)) return;
+    this.mine = mine;
+    this.emit("mine");
+  }
 
   memberName(id) {
     return this.members.get(id)?.username ?? id?.slice(0, 8) ?? "";

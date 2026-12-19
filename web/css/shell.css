@@ -96,3 +96,11 @@
 body.plain { display: grid; place-items: center; min-height: 100vh; padding: var(--s4); }
 .plain-card { width: min(480px, 100%); }
 .plain-card .page-title { margin-bottom: var(--s3); }
+
+/* The real-time connection mark (live-status.js) */
+.live-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--c-shell-muted); white-space: nowrap; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-shell-muted); }
+.live-online .live-dot { background: var(--c-shell-ok); }
+.live-connecting .live-dot { background: var(--c-shell-wait); }
+.live-offline .live-dot { background: var(--c-shell-off); }
+.live-offline { color: var(--c-shell-text); }

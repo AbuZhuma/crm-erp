@@ -280,3 +280,13 @@ pub fn owners(conn: &Connection, table: &str, ids: &[&str]) -> Result<Vec<(Strin
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
+
+/// Records by ID, deleted ones too, in no particular order; missing IDs are left out.
+pub fn by_ids(conn: &Connection, schema: &Schema, ids: &[&str]) -> Result<Vec<Record>> {
+    let mut stmt = conn.prepare_cached(&format!(
+        "{} WHERE id IN (SELECT value FROM json_each(?1))",
+        select(schema)
+    ))?;
+    let rows = stmt.query_map([serde_json::to_string(ids)?], |r| from_row(schema, r))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}

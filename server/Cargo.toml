@@ -4,10 +4,13 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-axum = { version = "0.8", features = ["form", "json", "query"] }
+axum = { version = "0.8", features = ["form", "json", "query", "ws"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync"] }
 tower-http = { version = "0.6", features = ["fs", "compression-br", "compression-gzip", "set-header", "trace"] }
 tower = "0.5"
+# Splitting a WebSocket into its reading and writing halves (real time, docs/019);
+# already in the build through axum.
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 askama = "0.16"
 rusqlite = { version = "0.40", features = ["bundled", "functions"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
@@ -29,3 +32,6 @@ pulldown-cmark = { version = "0.13", default-features = false, features = ["html
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
+# A real WebSocket client for the one end-to-end test of the live connection; the
+# same version axum already builds.
+tokio-tungstenite = "0.29"

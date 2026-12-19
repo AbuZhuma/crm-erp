@@ -28,6 +28,8 @@ export class AccessScreen {
     fill(app.body, el("div", { class: "people" }, el("div", { class: "people-bar" }, this.tabsNode, this.filters), this.list));
     this.update(query);
     this.load();
+    // People, positions and access changed by someone else: read them again.
+    this.off = app.store.on("members", () => this.load());
   }
 
   same() {
@@ -136,5 +138,7 @@ export class AccessScreen {
     return table([t("rule_who"), t("rule_whom"), t("effect"), t("since"), ""], rows, t("access_none"));
   }
 
-  destroy() {}
+  destroy() {
+    this.off();
+  }
 }

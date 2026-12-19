@@ -18,6 +18,7 @@ import { askFilter, filterChips, fixedChips, listParams } from "./filters.js";
 import { openColumns } from "./columns.js";
 import { editCell } from "./cell-edit.js";
 import { deleteRecords, reassignRecords } from "./record-actions.js";
+import { LiveRows } from "./collection-live.js";
 
 const PAGE = 100;
 
@@ -58,13 +59,14 @@ export class CollectionView {
     this.count = el("span", { class: "cv-count text-muted", "aria-live": "polite" });
     this.selection = el("div", { class: "cv-selection", hidden: true });
     this.right = el("div", { class: "cv-tools" });
-    this.node = el("div", { class: "cv" }, el("div", { class: "cv-bar" }, this.search, el("button", { type: "button", class: "btn", onclick: () => this.addFilter() }, `+ ${t("filter")}`), this.chips, this.selection, el("span", { class: "cv-spacer" }), this.count, this.right), this.table.node);
+    this.live = new LiveRows(this);
+    this.node = el("div", { class: "cv" }, el("div", { class: "cv-bar" }, this.search, el("button", { type: "button", class: "btn", onclick: () => this.addFilter() }, `+ ${t("filter")}`), this.chips, this.selection, el("span", { class: "cv-spacer" }), this.count, this.right), this.live.node, this.table.node);
     const { store } = app;
     this.off = [
-      store.on("record", (r) => this.onRecord(r)),
-      store.on("record-gone", (r) => r.collection_id === this.id && this.table.removeRows([r.id])),
-      store.on("collections", (c) => c?.id === this.id && store.collections.has(this.id) && this.rebuild()),
+      // Without a collection: all were read again (a change that came in real time).
+      store.on("collections", (c) => (!c || c.id === this.id) && store.collections.has(this.id) && this.rebuild()),
       store.on("mine", () => this.rebuild()),
+      store.on("rights", () => this.load()),
     ];
     this.rebuild();
     this.load();
@@ -216,6 +218,7 @@ export class CollectionView {
   /** The first page; the page the server put into the HTML is used once if it fits. */
   async load() {
     const seq = ++this.seq;
+    this.live.reset();
     const first = this.store.first;
     let page;
     if (first?.collection === this.id && (first.block ?? null) === this.firstKey && isDefault(this.state, this.base)) {
@@ -255,19 +258,17 @@ export class CollectionView {
     const { lang } = this.app.ctx;
     if (!page.next_cursor) return (this.count.textContent = t("records_n", { n: formatInteger(page.items.length, lang) }));
     this.count.textContent = "";
+    await this.recount(seq);
+  }
+
+  /** Ask the server how many rows match now: also after rows changed in real time. */
+  async recount(seq = this.seq) {
     try {
       const r = await api.get(this.store.path(`/collections/${this.id}/records`), [...this.params(), ["limit", "1"], ["count", "true"]]);
-      if (seq === this.seq) this.count.textContent = t("records_n", { n: formatInteger(r.count, lang) });
+      if (seq === this.seq) this.count.textContent = t("records_n", { n: formatInteger(r.count, this.app.ctx.lang) });
     } catch {
       // The count is a hint; the table works without it.
     }
-  }
-
-  onRecord(r) {
-    if (r.collection_id !== this.id) return;
-    if (r.deleted_at) return this.table.removeRows([r.id]);
-    if (this.table.rows.some((x) => x.id === r.id)) this.table.updateRow(r);
-    else this.table.prependRow(r);
   }
 
   /** Why the person may or may not change a field here (right click on its header). */
@@ -289,6 +290,7 @@ export class CollectionView {
 
   destroy() {
     this.off.forEach((f) => f());
+    this.live.destroy();
     this.table.destroy?.();
   }
 }

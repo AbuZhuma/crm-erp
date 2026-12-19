@@ -18,6 +18,8 @@ import { RolesScreen } from "./screens/people/roles.js";
 import { AccessScreen } from "./screens/people/access.js";
 import { ExplainScreen } from "./screens/people/explain.js";
 import { JournalScreen } from "./screens/people/journal.js";
+import { Live } from "./core/live.js";
+import { liveHooks, liveStatus } from "./screens/live-status.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
 
@@ -83,3 +85,8 @@ app.router = new Router(
 );
 
 app.router.run();
+
+// Real time starts after the first screen, so it never delays it.
+app.live = new Live(store, liveHooks(app));
+liveStatus(store, app.live);
+app.live.start();

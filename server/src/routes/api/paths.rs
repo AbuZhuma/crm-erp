@@ -6,7 +6,7 @@ use axum::{
 };
 
 use super::{
-    access, builder, catalog, discovery, me, members, org, records, structure, workspaces,
+    access, builder, catalog, discovery, live, me, members, org, records, structure, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -15,6 +15,7 @@ pub fn router() -> Router<AppState> {
     let ws = "/workspaces/{ws}";
     Router::new()
         .route("/me", get(me::me))
+        .route("/ws", get(live::connect))
         .route("/tokens", get(me::tokens).post(me::create_token))
         .route("/tokens/{id}", delete(me::revoke_token))
         .route(

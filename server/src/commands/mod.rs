@@ -1,7 +1,7 @@
 //! The command pipeline (docs/007). Every change, from any source, goes one way:
 //!
 //! ```text
-//! command → who (Caller) → rights (access.rs) → (edit locks: stage 4) → data checks
+//! command → who (Caller) → rights (access.rs) → (edit locks: stage 4.2) → data checks
 //!         → one transaction: the change + its journal entries
 //!         → after commit: events
 //! ```
@@ -14,6 +14,7 @@ pub mod access;
 mod blocks;
 pub mod collections;
 pub mod compatible;
+pub mod feed;
 pub mod forms;
 pub mod grants;
 mod journal;

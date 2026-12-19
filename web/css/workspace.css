@@ -93,6 +93,17 @@
 .cv-selection { display: flex; align-items: center; gap: var(--s2); padding-left: var(--s3); border-left: 1px solid var(--c-border); }
 .cv-selection[hidden] { display: none; }
 .cv-selected { font-weight: 600; }
+/* New records of others, waiting to be shown (collection-live.js) */
+.cv-fresh {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s1) var(--s5);
+  color: var(--c-info);
+  background: var(--c-info-bg);
+  border-bottom: 1px solid var(--c-border);
+}
+.cv-fresh[hidden] { display: none; }
 .cv-spacer { flex: 1; }
 .cv-count { font-size: var(--fs-sm); white-space: nowrap; }
 .cv-tools { display: flex; gap: var(--s2); }
@@ -164,3 +175,6 @@
 @media (min-width: 1920px) {
   :root { --detail-w: 520px; }
 }
+.detail-notice { padding: var(--s3) var(--s4) 0; }
+.detail-notice:empty { display: none; }
+.detail-notice .message { margin: 0; }

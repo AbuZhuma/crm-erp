@@ -33,6 +33,8 @@ pub struct AppState {
     /// The catalog as JSON text: it never changes while the server runs.
     pub catalog: Arc<String>,
     pub events: Arc<Bus>,
+    /// Who follows which workspace in real time (docs/019).
+    pub live: Arc<crate::live::Live>,
     /// Access snapshots of workspaces (docs/013).
     pub access: Arc<crate::access::Cache>,
     pub limiter: Arc<Limiter>,
@@ -48,13 +50,18 @@ impl AppState {
             .build()?;
         let catalog = Arc::new(crate::catalog::build(&registry).to_string());
         let limiter = Arc::new(Limiter::new(config.rate_limit_per_minute));
+        let events = Arc::new(Bus::new());
+        let access: Arc<crate::access::Cache> = Arc::default();
+        let env = env_of(&config, &registry, &access);
+        let live = crate::live::Live::new(db.clone(), env, events.clone());
         Ok(AppState {
             config: Arc::new(config),
             db,
             registry,
             catalog,
-            events: Arc::new(Bus::new()),
-            access: Arc::default(),
+            events,
+            live,
+            access,
             limiter,
             http,
         })
@@ -63,12 +70,20 @@ impl AppState {
 
 impl AppState {
     pub fn env(&self) -> crate::commands::Env {
-        crate::commands::Env {
-            reg: self.registry.clone(),
-            access: self.access.clone(),
-            max_own_workspaces: self.config.max_own_workspaces,
-            default_timezone: self.config.default_timezone.name().to_string(),
-        }
+        env_of(&self.config, &self.registry, &self.access)
+    }
+}
+
+fn env_of(
+    config: &Config,
+    registry: &Arc<Registry>,
+    access: &Arc<crate::access::Cache>,
+) -> crate::commands::Env {
+    crate::commands::Env {
+        reg: registry.clone(),
+        access: access.clone(),
+        max_own_workspaces: config.max_own_workspaces,
+        default_timezone: config.default_timezone.name().to_string(),
     }
 }
 

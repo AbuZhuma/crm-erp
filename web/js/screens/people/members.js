@@ -28,6 +28,8 @@ export class MembersScreen {
     fill(app.body, el("div", { class: "people" }, el("div", { class: "people-bar" }, this.tabs, this.search), this.list));
     this.update(query);
     this.load();
+    // People, positions and access changed by someone else: read them again.
+    this.off = app.store.on("members", () => this.load());
   }
 
   same() {
@@ -110,5 +112,7 @@ export class MembersScreen {
     return items.length ? menuButton(t("actions"), () => items) : null;
   }
 
-  destroy() {}
+  destroy() {
+    this.off();
+  }
 }

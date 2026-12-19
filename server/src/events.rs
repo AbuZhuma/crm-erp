@@ -1,6 +1,5 @@
 //! Events after a command is committed (docs/007). Every journal entry becomes one event.
-//! Nobody listens yet: real-time delivery (stage 4) and rules and processes (stage 5)
-//! will subscribe here.
+//! Real-time delivery (`live`) listens here; rules and processes (stage 5) will too.
 
 use serde::Serialize;
 use std::sync::Arc;
@@ -36,7 +35,6 @@ impl Bus {
         }
     }
 
-    #[cfg(test)]
     pub fn subscribe(&self) -> broadcast::Receiver<Arc<Event>> {
         self.tx.subscribe()
     }

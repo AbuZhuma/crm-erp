@@ -21,6 +21,8 @@ export class PositionsScreen {
     fill(app.body, el("div", { class: "split" }, this.tree, this.detail));
     this.update(query);
     this.load();
+    // People, positions and access changed by someone else: read them again.
+    this.off = app.store.on("members", () => this.load());
   }
 
   same() {
@@ -143,5 +145,7 @@ export class PositionsScreen {
     this.change(() => api.post(this.store.path(`/positions/${p.id}/archive`), {}), () => this.choose(null));
   }
 
-  destroy() {}
+  destroy() {
+    this.off();
+  }
 }

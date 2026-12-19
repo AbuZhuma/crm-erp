@@ -5,6 +5,10 @@
   --c-shell: #22313f;          /* top bar */
   --c-shell-text: #f2f5f7;
   --c-shell-muted: #a9b6c2;
+  /* status marks on the dark top bar: the page status colours are too dark there */
+  --c-shell-ok: #6fd795;
+  --c-shell-wait: #f2bd63;
+  --c-shell-off: #ff9393;
   --c-page: #f3f5f7;           /* behind panels */
   --c-panel: #ffffff;
   --c-sidebar: #ffffff;
