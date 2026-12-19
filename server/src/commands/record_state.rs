@@ -12,6 +12,7 @@ use crate::access::atoms::{RECORDS_DELETE, RECORDS_REASSIGN, RECORDS_RESTORE};
 use crate::db::records::{self, Record};
 use crate::db::ts;
 use crate::error::ApiError;
+use crate::locks::Kind;
 
 /// Body of delete and restore: the revision is optional there.
 #[derive(Deserialize, Default)]
@@ -71,6 +72,7 @@ fn set_deleted(
         },
         &on(&t),
     )?;
+    super::locks::check(env, &a, Kind::Record, id)?;
     writable(&t)?;
     if let Some(rev) = input.revision {
         check_revision(old.revision, rev)?;
@@ -123,6 +125,7 @@ pub fn reassign(
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let (t, old) = find(conn, &env.reg, &a, id)?;
     a.require(RECORDS_REASSIGN, &on(&t))?;
+    super::locks::check(env, &a, Kind::Record, id)?;
     writable(&t)?;
     if let Some(rev) = input.revision {
         check_revision(old.revision, rev)?;

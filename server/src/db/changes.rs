@@ -53,6 +53,7 @@ fn intern(s: String) -> &'static str {
         "leave",
         "transfer",
         "reassign",
+        "unlock",
         "positions",
         "ui",
         "api",

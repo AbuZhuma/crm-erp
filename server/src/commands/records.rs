@@ -16,6 +16,7 @@ use crate::access::Scope;
 use crate::db::new_id;
 use crate::db::records::{self, NewRecord, Record, Update};
 use crate::error::ApiError;
+use crate::locks::Kind;
 use crate::packages::Registry;
 
 pub use super::record_state::{delete, reassign, restore, OwnerInput, RevisionInput};
@@ -178,6 +179,7 @@ pub fn update(
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let (t, old) = find(conn, &env.reg, &a, id)?;
     a.require(RECORDS_UPDATE, &on(&t))?;
+    super::locks::check(env, &a, Kind::Record, id)?;
     writable(&t)?;
     if old.deleted_at.is_some() {
         return Err(ApiError::conflict(

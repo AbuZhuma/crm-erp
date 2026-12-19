@@ -178,3 +178,4 @@
 .detail-notice { padding: var(--s3) var(--s4) 0; }
 .detail-notice:empty { display: none; }
 .detail-notice .message { margin: 0; }
+.lock-note { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }

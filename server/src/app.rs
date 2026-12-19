@@ -37,6 +37,8 @@ pub struct AppState {
     pub live: Arc<crate::live::Live>,
     /// Access snapshots of workspaces (docs/013).
     pub access: Arc<crate::access::Cache>,
+    /// Edit locks (docs/019).
+    pub locks: Arc<crate::locks::Table>,
     pub limiter: Arc<Limiter>,
     /// HTTP client for calls to the account service.
     pub http: reqwest::Client,
@@ -52,7 +54,8 @@ impl AppState {
         let limiter = Arc::new(Limiter::new(config.rate_limit_per_minute));
         let events = Arc::new(Bus::new());
         let access: Arc<crate::access::Cache> = Arc::default();
-        let env = env_of(&config, &registry, &access);
+        let locks: Arc<crate::locks::Table> = Arc::default();
+        let env = env_of(&config, &registry, &access, &locks);
         let live = crate::live::Live::new(db.clone(), env, events.clone());
         Ok(AppState {
             config: Arc::new(config),
@@ -62,6 +65,7 @@ impl AppState {
             events,
             live,
             access,
+            locks,
             limiter,
             http,
         })
@@ -70,7 +74,7 @@ impl AppState {
 
 impl AppState {
     pub fn env(&self) -> crate::commands::Env {
-        env_of(&self.config, &self.registry, &self.access)
+        env_of(&self.config, &self.registry, &self.access, &self.locks)
     }
 }
 
@@ -78,10 +82,12 @@ fn env_of(
     config: &Config,
     registry: &Arc<Registry>,
     access: &Arc<crate::access::Cache>,
+    locks: &Arc<crate::locks::Table>,
 ) -> crate::commands::Env {
     crate::commands::Env {
         reg: registry.clone(),
         access: access.clone(),
+        locks: locks.clone(),
         max_own_workspaces: config.max_own_workspaces,
         default_timezone: config.default_timezone.name().to_string(),
     }

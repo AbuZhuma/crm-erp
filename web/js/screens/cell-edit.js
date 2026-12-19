@@ -19,15 +19,33 @@ export function editCell(app, row, field, slot, done) {
   slot.append(ed.node, error);
   ed.focus();
   let closed = false;
+  // The row is locked while it is edited here; a lock the panel already holds stays.
+  const locks = app.locks;
+  const ours = !locks.holds("record", row.id);
+  const taking = ours
+    ? locks
+        .take("record", row.id)
+        .then((r) => {
+          if (r.ok || closed) return;
+          toast(t("lock_by_short", { name: app.store.memberName(r.lock.holder) }), { kind: "error" });
+          finish(false);
+        })
+        .catch(() => {})
+    : Promise.resolve();
 
   const close = () => {
     closed = true;
     removeEventListener("pointerdown", outside, true);
     done();
   };
+  // After the taking settled, so a quick Esc never leaves a lock behind.
+  const letGo = () => ours && taking.then(() => locks.release("record", row.id));
   const finish = async (save) => {
     if (closed) return;
-    if (!save) return close();
+    if (!save) {
+      close();
+      return letGo();
+    }
     const r = ed.get();
     if (r.error) {
       error.textContent = t(r.error, r.params);
@@ -35,12 +53,13 @@ export function editCell(app, row, field, slot, done) {
       return;
     }
     close();
-    if (same(r.value, before)) return;
+    if (same(r.value, before)) return letGo();
     try {
       await saveRecord(app, row, { [field.source]: { [field.id]: r.value } });
     } catch (e) {
       toast(errorText(e), { kind: "error" });
     }
+    letGo();
   };
   // Pickers open in their own layer outside the slot; a click there is still editing.
   const outside = (e) => {

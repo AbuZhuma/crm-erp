@@ -290,3 +290,19 @@ pub fn by_ids(conn: &Connection, schema: &Schema, ids: &[&str]) -> Result<Vec<Re
     let rows = stmt.query_map([serde_json::to_string(ids)?], |r| from_row(schema, r))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
+
+/// Where records of a workspace live: (record, collection); others are left out.
+pub fn locate_many(
+    conn: &Connection,
+    workspace_id: &str,
+    ids: &[&str],
+) -> Result<Vec<(String, String)>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, collection_id FROM record_index
+         WHERE workspace_id = ?1 AND id IN (SELECT value FROM json_each(?2))",
+    )?;
+    let rows = stmt.query_map(params![workspace_id, serde_json::to_string(ids)?], |r| {
+        Ok((r.get(0)?, r.get(1)?))
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}

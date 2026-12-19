@@ -42,7 +42,7 @@ export class CollectionView {
     this.seq = 0;
     this.cursor = null;
     const label = app.store.collections.get(collId)?.name;
-    const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => (row.id === this.openId ? "is-open" : "") };
+    const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => `${row.id === this.openId ? "is-open" : ""}${app.store.lockedByOther("record", row.id) ? " is-locked" : ""}` };
     this.table =
       kind === "core.cards"
         ? new CardGrid(shared)
@@ -118,7 +118,7 @@ export class CollectionView {
         align: type.align,
         sortable: field.ops.length > 0,
         sort: sortOf(field.id),
-        editable: (row) => field.write && Boolean(type.editor) && this.can("records.update") && !row.deleted_at,
+        editable: (row) => field.write && Boolean(type.editor) && this.can("records.update") && !row.deleted_at && !this.store.lockedByOther("record", row.id),
         render: (row, cell) => this.renderValue(field, type, row, cell),
       });
     }

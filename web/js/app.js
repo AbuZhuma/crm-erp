@@ -19,6 +19,7 @@ import { AccessScreen } from "./screens/people/access.js";
 import { ExplainScreen } from "./screens/people/explain.js";
 import { JournalScreen } from "./screens/people/journal.js";
 import { Live } from "./core/live.js";
+import { Locks } from "./core/locks.js";
 import { liveHooks, liveStatus } from "./screens/live-status.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
@@ -44,6 +45,8 @@ const app = {
   },
 };
 
+app.locks = new Locks(store);
+addEventListener("pagehide", () => app.locks.leaveAll());
 app.panel = new RecordPanel(app, document.getElementById("detail"));
 app.shell = new Shell(app);
 

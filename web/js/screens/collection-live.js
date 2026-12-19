@@ -21,7 +21,12 @@ export class LiveRows {
     this.text = el("span", {});
     this.node = el("div", { class: "cv-fresh", hidden: true, role: "status" }, this.text, el("button", { type: "button", class: "btn btn-small", onclick: () => view.load() }, t("new_records_show")));
     const { store } = view.app;
-    this.off = [store.on("record", (r, info) => this.changed(r, info)), store.on("record-gone", (r) => this.gone(r))];
+    this.off = [
+      store.on("record", (r, info) => this.changed(r, info)),
+      store.on("record-gone", (r) => this.gone(r)),
+      // Rows someone else is editing are grey and not editable in place.
+      store.on("locks", () => this.table.draw()),
+    ];
   }
 
   get table() {

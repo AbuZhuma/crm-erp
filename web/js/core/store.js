@@ -25,6 +25,8 @@ export class Store {
     this.packageForms = new Map(catalog.forms.map((f) => [f.id, f]));
     this.templates = new Map(catalog.templates.map((t) => [t.id, t]));
     this.listeners = new Map();
+    /** Live edit locks seen in this workspace, by `entity:id` (docs/019). */
+    this.locks = new Map();
   }
 
   /*
@@ -200,6 +202,30 @@ export class Store {
     const all = await api.get(this.path("/collections"));
     this.collections = new Map(all.filter((c) => !c.archived_at).map((c) => [c.id, c]));
     this.emit("collections");
+  }
+
+  /* Edit locks ------------------------------------------------------------------- */
+
+  setLocks(list) {
+    this.locks = new Map(list.map((l) => [`${l.entity}:${l.entity_id}`, l]));
+    this.emit("locks");
+  }
+
+  /** A lock taken (`held`) or ended, as the server told. */
+  noteLock(lock, held) {
+    const key = `${lock.entity}:${lock.entity_id}`;
+    if (held) this.locks.set(key, lock);
+    else if (this.locks.get(key)?.id === lock.id) this.locks.delete(key);
+    this.emit("locks", { lock, held });
+  }
+
+  /**
+   * The lock someone else holds on this object, if any. Run-out locks are announced by
+   * the server, so the client clock (which may be off) is never asked.
+   */
+  lockedByOther(entity, id) {
+    const l = this.locks.get(`${entity}:${id}`);
+    return l && l.holder !== this.mine.member_id ? l : null;
   }
 
   /* People --------------------------------------------------------------------- */

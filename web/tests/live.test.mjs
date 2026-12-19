@@ -67,3 +67,9 @@ test("structure is read again once per kind", () => {
   assert.deepEqual([...out.pageIds], ["p9"]);
   assert.deepEqual([...out.forms], ["c1"]);
 });
+
+test("a lock of ours is let go after 5 minutes without input", async () => {
+  const { idle, IDLE_MS } = await import("../js/core/locks.js");
+  assert.equal(idle(0, IDLE_MS - 1), false);
+  assert.equal(idle(0, IDLE_MS), true);
+});

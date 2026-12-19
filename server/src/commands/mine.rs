@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use super::access::{self, Access, Need};
 use super::{Caller, Env};
 use crate::access::atoms::{
-    ATOMS, FIELD_READ, FIELD_WRITE, RECORDS_CREATE, RECORDS_DELETE, RECORDS_READ, RECORDS_REASSIGN,
-    RECORDS_RESTORE, RECORDS_UPDATE, SECTION_CONFIGURE, SECTION_VIEW,
+    ATOMS, FIELD_READ, FIELD_WRITE, LOCKS_BREAK, RECORDS_CREATE, RECORDS_DELETE, RECORDS_READ,
+    RECORDS_REASSIGN, RECORDS_RESTORE, RECORDS_UPDATE, SECTION_CONFIGURE, SECTION_VIEW,
 };
 use crate::access::Scope;
 use crate::db::{collections, sections};
@@ -37,7 +37,7 @@ pub struct CollectionRights {
 }
 
 /// What the interface asks about a section and about a collection.
-const ON_SECTION: &[&str] = &[SECTION_VIEW, SECTION_CONFIGURE];
+const ON_SECTION: &[&str] = &[SECTION_VIEW, SECTION_CONFIGURE, LOCKS_BREAK];
 const ON_COLLECTION: &[&str] = &[
     RECORDS_READ,
     RECORDS_CREATE,
@@ -46,6 +46,7 @@ const ON_COLLECTION: &[&str] = &[
     RECORDS_RESTORE,
     RECORDS_REASSIGN,
     SECTION_CONFIGURE,
+    LOCKS_BREAK,
 ];
 
 /// The atoms of `list` the caller holds on `scope`.

@@ -42,6 +42,8 @@ function entry(app, change, fields) {
   let details = [];
   if (change.op === "reassign") {
     details = [el("li", {}, el("span", { class: "history-field" }, `${t("owner")}: `), store.memberName(change.before?.owner), " → ", store.memberName(change.after?.owner))];
+  } else if (change.op === "unlock") {
+    details = [el("li", {}, t("lock_by_short", { name: store.memberName(change.before?.holder) }))];
   } else if (change.op === "create" || change.op === "update") {
     details = diff(change, fields, ctx);
   }

@@ -13,6 +13,7 @@ use crate::access::Scope;
 use crate::db::pages::{self, Page};
 use crate::db::{new_id, sections};
 use crate::error::ApiError;
+use crate::locks::Kind;
 use crate::views::Block;
 
 pub const MAX_PAGES: usize = 50;
@@ -73,14 +74,16 @@ fn find(conn: &Connection, a: &Access, id: &str) -> Result<Page, ApiError> {
         .ok_or_else(|| ApiError::not_found("page"))
 }
 
-fn configure(a: &Access, section_id: &str) -> Result<(), ApiError> {
-    a.require(SECTION_CONFIGURE, &Scope::Section(section_id.to_string()))
+/// May the member change this section's pages: the right, and nobody else in its builder.
+fn configure(env: &Env, a: &Access, section_id: &str) -> Result<(), ApiError> {
+    a.require(SECTION_CONFIGURE, &Scope::Section(section_id.to_string()))?;
+    super::locks::check(env, a, Kind::Section, section_id)
 }
 
 /// The section takes new pages: seen, live, configurable by the member.
-fn live_section(conn: &Connection, a: &Access, id: &str) -> Result<(), ApiError> {
+fn live_section(conn: &Connection, env: &Env, a: &Access, id: &str) -> Result<(), ApiError> {
     let s = super::sections::find(conn, a, id)?;
-    configure(a, id)?;
+    configure(env, a, id)?;
     if s.archived_at.is_some() {
         return Err(ApiError::conflict(
             "section_archived",
@@ -100,7 +103,7 @@ pub fn create(
     input: CreateInput,
 ) -> Result<Page, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
-    live_section(conn, &a, section_id)?;
+    live_section(conn, env, &a, section_id)?;
     let name = clean_name(&input.name, "name")?;
     blocks::check(conn, &env.reg, ws_id, section_id, &input.blocks)?;
     insert(conn, j, &a, section_id, name, input.position, input.blocks)
@@ -172,7 +175,7 @@ pub fn update(
 ) -> Result<Page, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let old = find(conn, &a, id)?;
-    configure(&a, &old.section_id)?;
+    configure(env, &a, &old.section_id)?;
     check_revision(old.revision, input.revision)?;
     let name = match &input.name {
         Some(n) => clean_name(n, "name")?,
@@ -235,7 +238,7 @@ pub fn set_archived(
 ) -> Result<Page, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let old = find(conn, &a, id)?;
-    configure(&a, &old.section_id)?;
+    configure(env, &a, &old.section_id)?;
     match (archive, old.archived_at) {
         (true, Some(_)) => {
             return Err(ApiError::conflict(

@@ -15,6 +15,7 @@ mod events;
 mod fields;
 mod i18n;
 mod live;
+mod locks;
 mod packages;
 mod ratelimit;
 mod routes;

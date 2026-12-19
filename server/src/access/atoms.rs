@@ -19,6 +19,8 @@ pub const ATOMS: &[(&str, u8)] = &[
     ("records.delete", 2),
     ("records.restore", 2),
     ("records.reassign", 2),
+    // Breaking someone else's edit lock (docs/019).
+    ("locks.break", 2),
     ("field.read", 3),
     ("field.write", 3),
 ];
@@ -37,6 +39,7 @@ pub const RECORDS_UPDATE: &str = "records.update";
 pub const RECORDS_DELETE: &str = "records.delete";
 pub const RECORDS_RESTORE: &str = "records.restore";
 pub const RECORDS_REASSIGN: &str = "records.reassign";
+pub const LOCKS_BREAK: &str = "locks.break";
 pub const FIELD_READ: &str = "field.read";
 pub const FIELD_WRITE: &str = "field.write";
 

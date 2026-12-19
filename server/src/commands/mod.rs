@@ -1,7 +1,7 @@
 //! The command pipeline (docs/007). Every change, from any source, goes one way:
 //!
 //! ```text
-//! command → who (Caller) → rights (access.rs) → (edit locks: stage 4.2) → data checks
+//! command → who (Caller) → rights (access.rs) → edit locks (locks.rs) → data checks
 //!         → one transaction: the change + its journal entries
 //!         → after commit: events
 //! ```
@@ -20,6 +20,7 @@ pub mod grants;
 mod journal;
 mod leaving;
 pub mod list;
+pub mod locks;
 pub mod members;
 pub mod mine;
 pub mod pages;
@@ -57,6 +58,8 @@ const NAME_MAX: usize = 100;
 pub struct Env {
     pub reg: Arc<Registry>,
     pub access: Arc<crate::access::Cache>,
+    /// Edit locks (docs/019).
+    pub locks: Arc<crate::locks::Table>,
     /// Active workspaces one user may own.
     pub max_own_workspaces: i64,
     /// For accounts first seen through an invitation.

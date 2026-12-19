@@ -13,6 +13,7 @@ import { menuButton } from "../ui/menu.js";
 import { tabs } from "../ui/tabs.js";
 import { createRecord, deleteRecords, reassignRecords, restoreRecords, saveRecord } from "./record-actions.js";
 import { showHistory } from "./history.js";
+import { PanelLock } from "./record-lock.js";
 
 export class RecordPanel {
   constructor(app, node) {
@@ -26,6 +27,7 @@ export class RecordPanel {
     this.onClose = null;
     /** Set by the screen: `formFor(collId)` → the form its place shows records with. */
     this.formFor = null;
+    this.lock = new PanelLock(this);
     node.addEventListener("keydown", (e) => this.key(e));
     app.store.on("record", (r, info) => this.changed(r, info));
     app.store.on("record-gone", (r) => r.id === this.record?.id && this.close());
@@ -46,6 +48,7 @@ export class RecordPanel {
   async close({ ask = true } = {}) {
     if (!this.isOpen) return true;
     if (ask && this.dirty && !(await confirmDialog(t("unsaved_title"), t("unsaved_text"), { confirm: t("discard"), danger: true }))) return false;
+    this.lock.release();
     this.node.hidden = true;
     fill(this.node);
     document.getElementById("shell").classList.remove("has-detail");
@@ -58,6 +61,7 @@ export class RecordPanel {
   async open(collId, id) {
     if (this.record?.id === id && this.isOpen) return;
     if (this.dirty && !(await this.close())) return;
+    this.lock.release();
     this.collId = collId;
     this.tab = "data";
     this.show();
@@ -73,6 +77,7 @@ export class RecordPanel {
   }
 
   async reload() {
+    this.lock.release();
     const id = this.record.id;
     this.record = null;
     await this.open(this.collId, id);
@@ -80,6 +85,7 @@ export class RecordPanel {
 
   async openNew(collId) {
     if (this.dirty && !(await this.close())) return;
+    this.lock.release();
     this.collId = collId;
     this.record = null;
     this.tab = "data";
@@ -157,7 +163,10 @@ export class RecordPanel {
       fill(this.node, ...parts, this.meta());
       return;
     }
-    const writable = r ? this.can("records.update") && !r.deleted_at : this.can("records.create");
+    const other = this.lock.other();
+    this.lock.shown = other;
+    if (other) this.notice.append(this.lock.note(other));
+    const writable = r ? this.can("records.update") && !r.deleted_at && !other : this.can("records.create");
     const fields = store.fieldsOf(this.collId).map((f) => (writable ? f : { ...f, write: false }));
     const save = el("button", { type: "submit", class: "btn btn-primary", disabled: Boolean(r) }, r ? t("save") : t("create"));
     const error = el("div", { class: "field-error", role: "alert" });
@@ -165,12 +174,14 @@ export class RecordPanel {
       // The place's form (package or own); without one every field in order.
       groups: store.formGroups(this.formFor?.(this.collId)),
       onChange: () => {
+        this.lock.touch();
         this.dirty = true;
         save.disabled = false;
         error.textContent = "";
       },
     });
     this.form = form;
+    if (r && writable) form.node.addEventListener("focusin", () => this.lock.begin());
     append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, form.node]);
     const foot = writable
       ? el("form", { class: "detail-foot", onsubmit: (e) => (e.preventDefault(), this.submit(save, error)) }, save, el("button", { type: "button", class: "btn", onclick: () => (r ? this.revert() : this.close()) }, t("cancel")), error)
@@ -199,6 +210,7 @@ export class RecordPanel {
 
   revert() {
     this.dirty = false;
+    this.lock.release();
     this.draw();
   }
 
@@ -212,6 +224,7 @@ export class RecordPanel {
       if (r) {
         this.dirty = false;
         this.record = await saveRecord(this.app, r, values);
+        this.lock.release();
         this.draw();
       } else {
         const created = await createRecord(this.app, this.collId, values);

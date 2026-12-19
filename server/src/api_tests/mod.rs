@@ -5,6 +5,7 @@ mod builder;
 mod fields;
 mod limits;
 mod live;
+mod locks;
 mod members;
 mod perf;
 mod perf_access;

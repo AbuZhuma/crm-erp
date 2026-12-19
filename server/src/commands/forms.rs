@@ -14,6 +14,7 @@ use crate::db::forms::{self, Form};
 use crate::db::new_id;
 use crate::error::ApiError;
 use crate::fields::Title;
+use crate::locks::Kind;
 use crate::views::Group;
 
 pub const MAX_FORMS: usize = 50;
@@ -71,9 +72,12 @@ fn find(conn: &Connection, a: &Access, id: &str) -> Result<Form, ApiError> {
 }
 
 /// A live collection the member configures.
-fn collection(conn: &Connection, a: &Access, id: &str) -> Result<Collection, ApiError> {
+/// A collection whose forms the member may change: the right, and nobody else in the
+/// builder of its section.
+fn collection(conn: &Connection, env: &Env, a: &Access, id: &str) -> Result<Collection, ApiError> {
     let c = super::collections::find(conn, a, id)?;
     a.require(SECTION_CONFIGURE, &Scope::Collection(id.to_string()))?;
+    super::locks::check(env, a, Kind::Section, &c.section_id)?;
     if c.archived_at.is_some() {
         return Err(ApiError::conflict(
             "collection_archived",
@@ -108,7 +112,7 @@ pub fn create(
     input: CreateInput,
 ) -> Result<Form, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
-    let c = collection(conn, &a, coll_id)?;
+    let c = collection(conn, env, &a, coll_id)?;
     let name = clean_name(&input.name, "name")?;
     let groups = clean_groups(env, &c, input.groups)?;
     if forms::of_collection(conn, coll_id)?.len() >= MAX_FORMS {
@@ -159,7 +163,7 @@ pub fn update(
 ) -> Result<Form, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let old = find(conn, &a, id)?;
-    let c = collection(conn, &a, &old.collection_id)?;
+    let c = collection(conn, env, &a, &old.collection_id)?;
     check_revision(old.revision, input.revision)?;
     let name = match &input.name {
         Some(n) => clean_name(n, "name")?,
@@ -210,7 +214,7 @@ pub fn set_archived(
 ) -> Result<Form, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let old = find(conn, &a, id)?;
-    collection(conn, &a, &old.collection_id)?;
+    collection(conn, env, &a, &old.collection_id)?;
     match (archive, old.archived_at) {
         (true, Some(_)) => {
             return Err(ApiError::conflict(

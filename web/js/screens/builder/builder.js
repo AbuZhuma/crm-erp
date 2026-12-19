@@ -14,6 +14,7 @@ import { drawCatalog } from "./catalog.js";
 import { drawStructure } from "./structure.js";
 import { drawProps } from "./props.js";
 import { createPage, setBlock } from "./ops.js";
+import { BuilderLock } from "./lock.js";
 
 export class BuilderScreen {
   constructor(app, params) {
@@ -39,6 +40,7 @@ export class BuilderScreen {
     ];
     this.update();
     this.refresh();
+    this.lock = new BuilderLock(this);
   }
 
   same(params) {
@@ -63,13 +65,16 @@ export class BuilderScreen {
       return;
     }
     this.app.setTitle(t("builder_of", { name: section.name }));
-    fill(this.app.actions, el("a", { class: "btn", href: `/w/${store.ws.id}/s/${this.id}` }, t("builder_open")));
+    fill(this.app.actions, this.lock?.note(), el("a", { class: "btn", href: `/w/${store.ws.id}/s/${this.id}` }, t("builder_open")));
     if (!this.catalog.isConnected) fill(this.app.body, el("div", { class: "builder" }, this.catalog, this.structure, this.props));
     if (!this.exists(this.sel)) this.sel = null;
     this.draw();
   }
 
   draw() {
+    // Read only while someone else sets the section up: seen, not touched.
+    const busy = Boolean(this.lock?.other);
+    for (const col of [this.catalog, this.structure, this.props]) col.inert = busy;
     fill(this.catalog, drawCatalog(this));
     fill(this.structure, drawStructure(this));
     fill(this.props, drawProps(this));
@@ -149,5 +154,6 @@ export class BuilderScreen {
 
   destroy() {
     this.off.forEach((f) => f());
+    this.lock.destroy();
   }
 }

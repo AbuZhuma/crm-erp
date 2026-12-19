@@ -99,3 +99,5 @@ button.dt-head-button:hover { color: var(--c-text); }
 @media (min-width: 1920px) {
   .dt { --row-h: 34px; }
 }
+/* Someone else is editing the record (docs/019) */
+.dt-rows .dt-row.is-locked { color: var(--c-text-muted); background: var(--c-page); box-shadow: inset 3px 0 0 var(--c-warning); }

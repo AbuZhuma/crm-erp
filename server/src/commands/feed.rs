@@ -11,11 +11,13 @@ use std::collections::BTreeMap;
 
 use super::access::{self, Need};
 use super::journal::Context;
+use super::locks::Sight;
 use super::{mine, Caller, Env};
 use crate::db::changes::{self, Change};
 use crate::db::records::Record;
 use crate::db::workspaces;
 use crate::error::ApiError;
+use crate::locks::Lock;
 
 /// Past this many missed entries a client reloads instead of catching up.
 pub const MAX_CATCH_UP: i64 = 5000;
@@ -185,4 +187,39 @@ pub fn deliver(
         out.push(serde_json::to_string(&msg)?);
     }
     Ok(Delivery::Send(out))
+}
+
+/// The live locks a reader sees, for `subscribed`.
+pub fn locks_now(
+    conn: &Connection,
+    env: &Env,
+    ws: &str,
+    r: &Reader,
+) -> Result<Vec<Lock>, ApiError> {
+    let a = access::workspace(conn, env, &r.caller, ws, Need::Read)?;
+    super::locks::visible(conn, env, &a)
+}
+
+/// Locks taken (`held`) or ended, as messages for one reader: only those on objects
+/// they see. `sight` is read once for all readers.
+pub fn lock_notes(
+    conn: &Connection,
+    env: &Env,
+    ws: &str,
+    notes: &[(Lock, bool)],
+    sight: &Sight,
+    r: &Reader,
+) -> Result<Vec<String>, ApiError> {
+    let a = match access::workspace(conn, env, &r.caller, ws, Need::Read) {
+        Ok(a) => a,
+        Err(e) if e.status == axum::http::StatusCode::NOT_FOUND => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    Ok(notes
+        .iter()
+        .filter(|(l, _)| sight.sees(&a, l))
+        .map(|(l, held)| {
+            json!({ "type": "lock", "workspace": ws, "lock": l, "held": held }).to_string()
+        })
+        .collect())
 }

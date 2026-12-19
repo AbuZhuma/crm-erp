@@ -12,13 +12,13 @@ use crate::auth::session::SESSION_COOKIE;
 use crate::commands::Caller;
 use crate::testkit::{Auth, Client, TestApp};
 
-const VIEWER: &str = "core.viewer";
+pub(super) const VIEWER: &str = "core.viewer";
 
-fn id(v: &Json) -> String {
+pub(super) fn id(v: &Json) -> String {
     v["id"].as_str().unwrap().to_string()
 }
 
-async fn caller(c: &Client<'_>) -> Caller {
+pub(super) async fn caller(c: &Client<'_>) -> Caller {
     let Auth::Session(token) = &c.auth else {
         panic!("a session client")
     };
@@ -33,7 +33,7 @@ async fn caller(c: &Client<'_>) -> Caller {
     }
 }
 
-async fn last_seq(c: &Client<'_>, ws: &str) -> i64 {
+pub(super) async fn last_seq(c: &Client<'_>, ws: &str) -> i64 {
     c.get(&format!("/workspaces/{ws}/changes?since=0&limit=1"))
         .await
         .ok()["last_seq"]
@@ -41,7 +41,7 @@ async fn last_seq(c: &Client<'_>, ws: &str) -> i64 {
         .unwrap()
 }
 
-async fn follow(c: &Client<'_>, ws: &str, since: i64) -> mpsc::Receiver<Out> {
+pub(super) async fn follow(c: &Client<'_>, ws: &str, since: i64) -> mpsc::Receiver<Out> {
     let (tx, rx) = mpsc::channel(QUEUE);
     let live = &c.app.state.live;
     let j = Joiner {
@@ -55,7 +55,7 @@ async fn follow(c: &Client<'_>, ws: &str, since: i64) -> mpsc::Receiver<Out> {
 }
 
 /// The next message; `last` says whether the subscription ended with it.
-async fn next(rx: &mut mpsc::Receiver<Out>) -> (Json, bool) {
+pub(super) async fn next(rx: &mut mpsc::Receiver<Out>) -> (Json, bool) {
     let got = tokio::time::timeout(Duration::from_secs(5), rx.recv())
         .await
         .expect("a message in time")
@@ -67,13 +67,13 @@ async fn next(rx: &mut mpsc::Receiver<Out>) -> (Json, bool) {
     (serde_json::from_str(&text).unwrap(), last)
 }
 
-async fn next_of(rx: &mut mpsc::Receiver<Out>, kind: &str) -> Json {
+pub(super) async fn next_of(rx: &mut mpsc::Receiver<Out>, kind: &str) -> Json {
     let (m, _) = next(rx).await;
     assert_eq!(m["type"], kind, "{m}");
     m
 }
 
-async fn note(c: &Client<'_>, ws: &str, coll: &str, fields: Json) -> Json {
+pub(super) async fn note(c: &Client<'_>, ws: &str, coll: &str, fields: Json) -> Json {
     c.post(
         &format!("/workspaces/{ws}/collections/{coll}/records"),
         json!({ "fields": fields }),
@@ -83,7 +83,7 @@ async fn note(c: &Client<'_>, ws: &str, coll: &str, fields: Json) -> Json {
 }
 
 /// Let `who` see the owner's records: without a position one sees only one's own.
-async fn sees_owner(a: &Client<'_>, ws: &str, who: &str) {
+pub(super) async fn sees_owner(a: &Client<'_>, ws: &str, who: &str) {
     let owner = id(&a.get(&format!("/workspaces/{ws}/members")).await.ok()[0]);
     a.post(
         &format!("/workspaces/{ws}/visibility"),
@@ -249,48 +249,5 @@ async fn a_record_handed_out_of_sight_is_lost_to_who_saw_it() {
     assert_eq!(m["lost"], json!([id(&rec)]));
 }
 
-/// Commit → sent to 50 followers, each with their own rights (docs/019: within 20 ms).
-/// `cargo test --release perf_live -- --ignored --nocapture`
-#[tokio::test(flavor = "multi_thread")]
-#[ignore]
-async fn perf_live_fifty_followers() {
-    const FOLLOWERS: usize = 50;
-    const ROUNDS: usize = 20;
-    let app = TestApp::new("live-perf").await;
-    let a = app.user("AZ-00000001").await;
-    let (ws, _, coll) = a.notes(&[]).await;
-    let mut inboxes = Vec::new();
-    for i in 0..FOLLOWERS {
-        let (c, m) = app
-            .join(&a, &ws, &format!("AZ-{:08}", 100 + i), &[VIEWER], &[])
-            .await;
-        sees_owner(&a, &ws, &m).await;
-        inboxes.push(c);
-    }
-    let seq = last_seq(&a, &ws).await;
-    let mut rxs = Vec::new();
-    for c in &inboxes {
-        let mut rx = follow(c, &ws, seq).await;
-        next_of(&mut rx, "subscribed").await;
-        rxs.push(rx);
-    }
-    let mut times = Vec::new();
-    for i in 0..ROUNDS {
-        let path = format!("/workspaces/{ws}/collections/{coll}/records");
-        let body = json!({ "fields": { "title": format!("n{i}") } });
-        let started = std::time::Instant::now();
-        a.post(&path, body).await.ok();
-        let committed = started.elapsed();
-        for rx in &mut rxs {
-            let m = next_of(rx, "changes").await;
-            assert_eq!(m["items"].as_array().unwrap().len(), 1);
-        }
-        times.push((started.elapsed() - committed).as_secs_f64() * 1000.0);
-    }
-    times.sort_by(f64::total_cmp);
-    eprintln!(
-        "live: {FOLLOWERS} followers, after commit to the last one: median {:.1} ms, max {:.1} ms",
-        times[ROUNDS / 2],
-        times[ROUNDS - 1]
-    );
-}
+mod locks;
+mod perf;

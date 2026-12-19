@@ -87,6 +87,8 @@ pub fn components() -> Json {
             "Revision": object(json!({ "revision": int() }), &["revision"]),
             "RevisionOptional": object(json!({ "revision": int() }), &[]),
             "Change": object(json!({ "seq": int(), "entity": s(), "entity_id": s(), "collection_id": s_null(), "op": s(), "before": {}, "after": {}, "actor": s(), "via": s(), "command_id": s_null(), "at": time() }), &["seq", "entity", "entity_id", "op", "at"]),
+            "Lock": object(json!({ "id": s(), "entity": { "type": "string", "enum": ["record", "section"] }, "entity_id": s(), "holder": s(), "since": s(), "expires_at": s() }), &["id", "entity", "entity_id", "holder", "since", "expires_at"]),
+            "LockInput": object(json!({ "entity": { "type": "string", "enum": ["record", "section"] }, "id": s() }), &["entity", "id"]),
             "ChangesPage": object(json!({ "items": { "type": "array", "items": reference("Change") }, "last_seq": int(), "next_since": int() }), &["items", "last_seq", "next_since"]),
             "Record": record_base(),
             "RecordUpdate": object(json!({ "revision": int(), "fields": { "type": "object" }, "extra": { "type": "object" } }), &["revision"]),

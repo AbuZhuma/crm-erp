@@ -2,7 +2,7 @@
 
 Every platform permission: the workspace name and archive, members and invitations,
 positions, roles, grants and visibility rules, section and collection settings, every
-action on records.
+action on records, breaking someone else's edit lock.
 
 Unlike the owner:
 

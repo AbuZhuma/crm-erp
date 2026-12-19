@@ -9,6 +9,7 @@ mod builder;
 mod catalog;
 mod discovery;
 mod live;
+mod locks;
 mod me;
 mod members;
 mod org;

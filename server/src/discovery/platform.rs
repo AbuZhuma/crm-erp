@@ -37,6 +37,12 @@ pub fn add(doc: &mut Json) {
         paths[format!("/workspaces/{{ws}}/{verb}")] = json!({ "post": op(&format!("workspaces.{verb}"), TAG, summary, vec![ws(), key()], None, vec![ok("200", "The workspace", reference("Workspace"))]) });
     }
     paths["/ws"] = json!({ "get": op("live", TAG, "Real time: a WebSocket. Send `{\"type\":\"subscribe\",\"workspace\",\"since\"}` and `{\"type\":\"ping\"}` every 25 s; receive `subscribed` (with your rights), `changes` (`from`, `to`, `items` as in the journal, `records` as you see them now, `lost`), `rights`, `reset` (reload, then subscribe from its `seq`), `gone`, `pong`, `signed_out`. Close code 4000: subscribe again from your last `seq`.", vec![], None, vec![("101".into(), json!({ "description": "Switching to WebSocket" }))]) });
+    paths["/workspaces/{ws}/locks"] = json!({
+        "get": op("locks.list", TAG, "Edit locks on what you see", vec![ws()], None, vec![ok("200", "Locks", arr("Lock"))]),
+        "post": op("locks.take", TAG, "Take an edit lock for 30 s (201), or renew your own (200). Changes by others are refused with 423 `locked` while you hold it; without a lock anyone may change as before.", vec![ws()], Some(reference("LockInput")), vec![ok("201", "The lock", reference("Lock")), ok("200", "Your lock, renewed", reference("Lock"))]),
+    });
+    paths["/workspaces/{ws}/locks/{id}"] = json!({ "delete": op("locks.release", TAG, "Release your lock, or break someone else's with `locks.break` (journaled)", vec![ws(), id("Lock"), key()], None, vec![ok("200", "The lock that ended", reference("Lock"))]) });
+    paths["/workspaces/{ws}/locks/{id}/renew"] = json!({ "post": op("locks.renew", TAG, "Keep your lock: every 10 s while editing", vec![ws(), id("Lock")], None, vec![ok("200", "The lock", reference("Lock"))]) });
     paths["/workspaces/{ws}/changes"] = json!({ "get": op("changes.since", TAG, "Journal after `since`", vec![ws(), query_param("since", "Last `seq` you have; 0 for all.", json!({ "type": "integer" })), query_param("limit", "1..1000", json!({ "type": "integer" }))], None, vec![ok("200", "Changes", reference("ChangesPage"))]) });
 
     for (plural, one, input, update) in [

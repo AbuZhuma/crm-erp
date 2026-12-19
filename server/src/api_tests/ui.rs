@@ -145,7 +145,7 @@ async fn my_rights_follow_roles_and_grants() {
     );
     assert_eq!(
         own["sections"][&sec],
-        json!(["section.view", "section.configure"])
+        json!(["section.view", "section.configure", "locks.break"])
     );
     assert_eq!(own["collections"][&coll]["fields"]["title"], "write");
     assert!(own["collections"][&coll]["can"]

@@ -6,6 +6,7 @@ import { t } from "./i18n.js";
 const KNOWN = {
   network: "err_network",
   revision_conflict: "err_conflict",
+  locked: "err_locked",
   no_permission: "err_denied",
   read_only_token: "err_denied",
   not_found: "err_not_found",

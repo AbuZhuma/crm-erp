@@ -112,6 +112,7 @@ export class Live {
         this.seq = msg.seq;
         this.tries = 0;
         this.store.setMine(msg.mine);
+        this.store.setLocks(msg.locks ?? []);
         this.set("online");
         // After a break, whose records are visible may have changed unseen.
         if (this.wasOnline) this.store.emit("rights");
@@ -125,6 +126,8 @@ export class Live {
         }
         this.seq = msg.to;
         return apply(this.store, msg);
+      case "lock":
+        return this.store.noteLock(msg.lock, msg.held);
       case "rights":
         this.store.setMine(msg.mine);
         return this.store.emit("rights");

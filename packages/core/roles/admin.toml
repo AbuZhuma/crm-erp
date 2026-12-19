@@ -15,6 +15,7 @@ permissions = [
     "records.delete",
     "records.restore",
     "records.reassign",
+    "locks.break",
     "field.read",
     "field.write",
 ]

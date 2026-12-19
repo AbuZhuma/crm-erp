@@ -82,3 +82,7 @@
 .fe-field-name { flex: 1; min-width: 0; }
 .fe-field .btn-icon, .fe-group-head .btn-icon { width: 26px; height: 26px; font-size: var(--fs); }
 .fe-save { padding-top: var(--s2); }
+
+/* Someone else sets the section up: their name in the header, the columns read only */
+.page-actions .lock-note { display: flex; align-items: center; gap: var(--s3); margin: 0; padding: var(--s1) var(--s3); }
+.builder-col[inert] { opacity: 0.7; }

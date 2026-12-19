@@ -6,7 +6,8 @@ use axum::{
 };
 
 use super::{
-    access, builder, catalog, discovery, live, me, members, org, records, structure, workspaces,
+    access, builder, catalog, discovery, live, locks, me, members, org, records, structure,
+    workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -97,6 +98,9 @@ pub fn router() -> Router<AppState> {
         )
         .route(&format!("{ws}/visibility/{{id}}"), delete(access::unrule))
         .route(&format!("{ws}/changes"), get(workspaces::changes))
+        .route(&format!("{ws}/locks"), get(locks::list).post(locks::take))
+        .route(&format!("{ws}/locks/{{id}}"), delete(locks::release))
+        .route(&format!("{ws}/locks/{{id}}/renew"), post(locks::renew))
         .route(
             &format!("{ws}/sections"),
             get(structure::sections).post(structure::create_section),

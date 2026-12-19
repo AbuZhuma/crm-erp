@@ -18,6 +18,7 @@ use tokio::sync::{broadcast, mpsc};
 use crate::commands::{Caller, Env};
 use crate::db::Db;
 use crate::events::Bus;
+use crate::locks::Lock;
 
 /// Open connections of one person at most.
 pub const MAX_CONNECTIONS_PER_USER: usize = 20;
@@ -47,6 +48,8 @@ enum ToHub {
     Leave(u64),
     /// Something was committed in the workspace.
     Wake,
+    /// A lock was taken (`true`) or ended.
+    Lock(Lock, bool),
 }
 
 pub struct Live {
@@ -67,7 +70,7 @@ pub struct Connection {
 
 impl Drop for Connection {
     fn drop(&mut self) {
-        let mut map = lock(&self.live.connections);
+        let mut map = guard(&self.live.connections);
         if let Some(n) = map.get_mut(&self.user) {
             *n -= 1;
             if *n == 0 {
@@ -77,7 +80,7 @@ impl Drop for Connection {
     }
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+fn guard<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -96,7 +99,7 @@ impl Live {
 
     /// A place for one more connection of this person, unless they have too many.
     pub fn connect(self: &Arc<Self>, user: &str) -> Option<Connection> {
-        let mut map = lock(&self.connections);
+        let mut map = guard(&self.connections);
         let n = map.entry(user.to_string()).or_default();
         if *n >= MAX_CONNECTIONS_PER_USER {
             return None;
@@ -116,7 +119,7 @@ impl Live {
     /// subscription ended and the client should subscribe again.
     pub fn join(self: &Arc<Self>, ws: &str, j: Joiner) {
         self.start();
-        let mut hubs = lock(&self.hubs);
+        let mut hubs = guard(&self.hubs);
         let mut msg = ToHub::Join(j);
         if let Some(tx) = hubs.get(ws) {
             match tx.send(msg) {
@@ -131,19 +134,26 @@ impl Live {
     }
 
     pub fn leave(&self, ws: &str, id: u64) {
-        if let Some(tx) = lock(&self.hubs).get(ws) {
+        if let Some(tx) = guard(&self.hubs).get(ws) {
             let _ = tx.send(ToHub::Leave(id));
         }
     }
 
+    /// Tell the followers of `ws` that a lock was taken or ended.
+    pub fn lock_changed(&self, ws: &str, lock: Lock, held: bool) {
+        if let Some(tx) = guard(&self.hubs).get(ws) {
+            let _ = tx.send(ToHub::Lock(lock, held));
+        }
+    }
+
     fn wake(&self, ws: &str) {
-        if let Some(tx) = lock(&self.hubs).get(ws) {
+        if let Some(tx) = guard(&self.hubs).get(ws) {
             let _ = tx.send(ToHub::Wake);
         }
     }
 
     fn wake_all(&self) {
-        for tx in lock(&self.hubs).values() {
+        for tx in guard(&self.hubs).values() {
             let _ = tx.send(ToHub::Wake);
         }
     }
@@ -151,7 +161,7 @@ impl Live {
     /// A hub with no followers ends, unless a message for it is already waiting.
     /// Messages are sent under the same lock, so none can slip in between.
     fn release(&self, ws: &str, rx: &mpsc::UnboundedReceiver<ToHub>) -> bool {
-        let mut hubs = lock(&self.hubs);
+        let mut hubs = guard(&self.hubs);
         if !rx.is_empty() {
             return false;
         }
@@ -164,6 +174,7 @@ impl Live {
         self.started.call_once(|| {
             let rx = self.bus.subscribe();
             tokio::spawn(dispatch(Arc::downgrade(self), rx));
+            tokio::spawn(sweep(Arc::downgrade(self)));
         });
     }
 }
@@ -180,6 +191,21 @@ async fn dispatch(
             // Hubs read from the journal, so waking every one of them is enough.
             Err(broadcast::error::RecvError::Lagged(_)) => live.wake_all(),
             Err(broadcast::error::RecvError::Closed) => return,
+        }
+    }
+}
+
+/// How often run-out locks are looked for: a lease is 30 s, so this is close enough.
+const SWEEP_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Locks whose holder went away run out; their followers are told.
+async fn sweep(live: std::sync::Weak<Live>) {
+    let mut tick = tokio::time::interval(SWEEP_EVERY);
+    loop {
+        tick.tick().await;
+        let Some(live) = live.upgrade() else { return };
+        for e in live.env.locks.sweep(crate::db::now_ms()) {
+            live.lock_changed(&e.workspace, e.lock, false);
         }
     }
 }
