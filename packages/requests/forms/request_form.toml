@@ -5,7 +5,7 @@ requires = ["requests.request"]
 [[groups]]
 title = { ru = "Главное", en = "Main" }
 columns = 2
-fields = ["title", "amount", "due", "status", "approved_on"]
+fields = ["title", "amount", "due", "status", "assignee", "approved_on", "tags"]
 
 [[groups]]
 title = { ru = "Назначение", en = "Purpose" }

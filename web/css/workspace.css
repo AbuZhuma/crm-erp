@@ -149,6 +149,10 @@
 .record-form .field .input:not(.input-number):not(.date-input):not(.time-input) { max-width: none; width: 100%; }
 .record-form .select { width: 100%; }
 .record-form .money-field .select, .record-form .datetime-field .select { width: 90px; }
+/* In a narrow column the amount gives way, so the currency stays inside the panel. */
+.record-form .money-field { display: flex; max-width: 100%; }
+.record-form .money-field .input-number { flex: 1 1 150px; min-width: 0; max-width: 150px; }
+.record-form .money-field .select { flex: 0 0 auto; }
 
 /* History ----------------------------------------------------------------------------------- */
 

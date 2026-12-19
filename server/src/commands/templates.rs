@@ -76,6 +76,21 @@ pub fn apply(
         keys.insert(&c.key, made.id.clone());
         collections.push(made);
     }
+    // Actions last: their targets may be collections made after theirs.
+    for (c, made) in t.collections.iter().zip(collections.iter_mut()) {
+        for ta in &c.actions {
+            let d = reg
+                .actions
+                .get(&ta.action)
+                .ok_or_else(|| anyhow::anyhow!("template {} names action {}", t.id, ta.action))?;
+            let targets = ta
+                .targets
+                .iter()
+                .map(|(k, key)| (k.clone(), keys[key.as_str()].clone()))
+                .collect();
+            *made = super::actions::attach_checked(conn, j, env, &a, made, d, targets, true)?;
+        }
+    }
     let mut made_pages = Vec::new();
     for p in &t.pages {
         let blocks: Vec<Block> = p

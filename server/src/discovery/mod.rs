@@ -5,6 +5,7 @@
 //!   fields of its schema and user fields — the "sub-APIs", grouped workspace → section
 //!   → collection. The tree is also given as `x-crm-tree` for `/api/docs`.
 
+mod actions;
 mod builder;
 mod objects;
 mod people;
@@ -134,6 +135,7 @@ fn collection_api(
         .collect();
     let mut fields = object_of(&schema_fields, lang);
     steps::collection(&mut fields, reg, lang, c);
+    actions::collection(&mut fields, reg, lang, c);
     let mut create = json!({
         "type": "object", "additionalProperties": false,
         "properties": {
@@ -260,12 +262,14 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     platform::add(&mut doc);
     builder::add(&mut doc);
     steps::add(&mut doc);
+    actions::add(&mut doc);
     rules::add(&mut doc);
     people::add(&mut doc);
     for more in [
         people::schemas(),
         builder::schemas(),
         steps::schemas(),
+        actions::schemas(),
         rules::schemas(),
     ] {
         if let (Some(all), Json::Object(more)) =

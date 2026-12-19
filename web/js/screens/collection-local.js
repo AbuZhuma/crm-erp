@@ -5,7 +5,7 @@
 export async function localPage(view) {
   const copies = view.app.copies;
   if (!copies) return null;
-  const items = await copies.query(view.id, view.params(), view.fields).catch(() => null);
+  const items = await copies.query(view.id, view.params(), view.fields, view.app.store.mine?.member_id).catch(() => null);
   return items && { items, next_cursor: null };
 }
 

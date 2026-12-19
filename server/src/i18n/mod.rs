@@ -179,6 +179,12 @@ strings! {
     wiki_targets,
     wiki_actions,
     wiki_scheme,
+    wiki_kind_action,
+    wiki_group_action,
+    wiki_button,
+    wiki_button_record,
+    wiki_button_collection,
+    wiki_input,
 }
 
 impl Strings {

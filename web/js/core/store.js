@@ -4,6 +4,7 @@
 
 import * as api from "./api.js";
 import { processDef, stateLets, useCatalog } from "./processes.js";
+import { useActions } from "./actions.js";
 
 export class Store {
   constructor(boot, catalog) {
@@ -26,6 +27,7 @@ export class Store {
     this.packageForms = new Map(catalog.forms.map((f) => [f.id, f]));
     this.templates = new Map(catalog.templates.map((t) => [t.id, t]));
     this.ruleDefs = new Map((catalog.rules ?? []).map((r) => [r.id, r]));
+    this.actionDefs = useActions(catalog);
     /** Rules turned on in sections, read when a screen first asks (docs/021). */
     this.rules = null;
     useCatalog(catalog);
@@ -140,6 +142,16 @@ export class Store {
 
   canStep(collectionId, atom) {
     return !this.archived && (this.mine.collections[collectionId]?.steps ?? []).includes(atom);
+  }
+
+  /** Actions attached to a collection (docs/023), as the catalog defines them. */
+  actionsOf(collectionId) {
+    const c = this.collections.get(collectionId);
+    return (c?.actions ?? []).map((a) => this.actionDefs.get(a.action)).filter(Boolean);
+  }
+
+  canAction(collectionId, id) {
+    return !this.archived && (this.mine.collections[collectionId]?.actions ?? []).includes(id);
   }
 
   /** May this field of this record be changed by hand, as its processes' states allow? */

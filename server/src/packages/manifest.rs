@@ -125,6 +125,18 @@ pub struct TemplateCollection {
     /// Processes attached to the collection when the template is applied.
     #[serde(default)]
     pub processes: Vec<String>,
+    /// Actions attached to it, their own targets bound to collections of the template.
+    #[serde(default)]
+    pub actions: Vec<TemplateAction>,
+}
+
+#[derive(Deserialize, serde::Serialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct TemplateAction {
+    pub action: String,
+    /// Target key of the action → key of a collection of the template.
+    #[serde(default)]
+    pub targets: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, serde::Serialize, Clone, Debug)]
@@ -223,6 +235,29 @@ pub struct ScheduleFile {
     pub days: Vec<String>,
     pub day: Option<u32>,
     pub interval: Option<u32>,
+}
+
+/// `actions/<name>.toml`: a button over a record or a table (docs/023).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActionFile {
+    pub id: String,
+    pub title: I18n,
+    /// `record` or `collection`.
+    pub on: String,
+    pub requires: Vec<String>,
+    pub confirm: Option<I18n>,
+    #[serde(default, rename = "where")]
+    pub filters: Vec<Filter>,
+    #[serde(default)]
+    pub needs: Vec<String>,
+    /// Fields of the dialog, written as schema fields.
+    #[serde(default)]
+    pub input: Vec<toml::Table>,
+    #[serde(default)]
+    pub targets: Vec<RuleTargetFile>,
+    #[serde(default, rename = "do")]
+    pub actions: Vec<toml::Table>,
 }
 
 #[derive(Deserialize)]

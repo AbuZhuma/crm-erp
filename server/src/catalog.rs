@@ -129,10 +129,15 @@ pub fn build(reg: &Registry) -> Json {
         .collect();
     let processes: Vec<Json> = reg.processes.values().map(process_json).collect();
     let rules: Vec<Json> = reg.rules.values().map(|r| with_kind(r, "rule")).collect();
+    let actions: Vec<Json> = reg
+        .actions
+        .values()
+        .map(|a| with_kind(a, "action"))
+        .collect();
     json!({
         "packages": packages, "field_types": field_types, "view_kinds": view_kinds,
         "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles,
-        "views": views, "forms": forms, "templates": templates, "processes": processes, "rules": rules,
+        "views": views, "forms": forms, "templates": templates, "processes": processes, "rules": rules, "actions": actions,
         "permissions": atoms_json(reg), "currencies": currencies(),
     })
 }

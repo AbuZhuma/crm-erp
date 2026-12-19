@@ -163,13 +163,23 @@ fn values_take_the_time_and_the_record() {
         .expect("a time")
         .timestamp_millis();
     let record = json!({ "title": "Chairs", "amount": { "amount": "12.50", "currency": "KGS" } });
+    let input = json!({ "note": "by hand", "to": "0193d2a4-7c1e-7b3a-9f00-3c2d1e0f4a5b" });
     let cx = Context {
         now,
         tz,
         record_id: Some("r1"),
         record: record.as_object(),
+        input: input.as_object(),
+        me: Some("m1"),
     };
     let v = |s: serde_json::Value| Value::parse(&s).expect("a value").resolve(&cx);
+    assert_eq!(v(json!("@me")), json!("m1"));
+    assert_eq!(v(json!("@input.to")), input["to"]);
+    assert_eq!(
+        v(json!("{record.title}: {input.note}")),
+        json!("Chairs: by hand")
+    );
+    assert!(Value::parse(&json!("@input.")).is_err());
     assert_eq!(
         v(json!("@today")),
         json!(NaiveDate::from_ymd_opt(2026, 12, 19)

@@ -12,44 +12,111 @@ use crate::db::rules::RuleRow;
 use crate::error::ApiError;
 use crate::events::Event;
 use crate::process::rule::{Action, Context, RecordRef, Rule, Value};
+use std::collections::BTreeMap;
 
-fn values(fields: &std::collections::BTreeMap<String, Value>, cx: &Context) -> Map<String, Json> {
+fn values(fields: &BTreeMap<String, Value>, cx: &Context) -> Map<String, Json> {
     fields
         .iter()
         .map(|(k, v)| (k.clone(), v.resolve(cx)))
         .collect()
 }
 
-/// The record a step works on: the trigger, or the one its reference field points to,
-/// which must be in a collection the rule is bound to.
+/// What steps work on: the collections bound to their targets (key → collection ID), the
+/// record they are about (what set a rule off, the record an action's button is on) and
+/// the fields of an action's dialog.
+pub struct Scope<'a> {
+    pub ws: &'a str,
+    pub targets: &'a BTreeMap<String, String>,
+    pub record: Option<&'a Trigger>,
+    pub input: Option<&'a Map<String, Json>>,
+}
+
+/// The record a step works on, which must be in a collection bound to a target.
 fn record_of(
     conn: &Connection,
     env: &Env,
-    row: &RuleRow,
-    trigger: Option<&Trigger>,
+    scope: &Scope,
     r: &RecordRef,
 ) -> Result<(String, i64), ApiError> {
-    let trigger =
-        trigger.ok_or_else(|| ApiError::invalid("no_record", "a scheduled rule has no record"))?;
+    let no_record = || ApiError::invalid("no_record", "there is no record to change");
     let id = match r {
-        RecordRef::Trigger => trigger.id.clone(),
-        RecordRef::Field(f) => trigger
-            .fields
-            .get(f)
-            .and_then(Json::as_str)
-            .map(str::to_string)
-            .ok_or_else(|| {
-                ApiError::invalid("no_record", format!("`{f}` is empty: no record to change"))
-            })?,
+        RecordRef::Trigger => scope.record.ok_or_else(no_record)?.id.clone(),
+        RecordRef::Field(f) | RecordRef::Input(f) => {
+            let from = match r {
+                RecordRef::Field(_) => scope.record.map(|t| &t.fields),
+                _ => scope.input,
+            };
+            from.and_then(|m| m.get(f))
+                .and_then(Json::as_str)
+                .map(str::to_string)
+                .ok_or_else(|| {
+                    ApiError::invalid("no_record", format!("`{f}` is empty: no record to change"))
+                })?
+        }
     };
-    let (t, rec) = records::find_any(conn, &env.reg, &row.workspace_id, &id)?;
-    if !row.targets.values().any(|c| *c == t.coll.id) {
+    let (t, rec) = records::find_any(conn, &env.reg, scope.ws, &id)?;
+    if !scope.targets.values().any(|c| *c == t.coll.id) {
         return Err(ApiError::invalid(
             "not_in_target",
-            "The record is in a table this rule is not bound to.",
+            "The record is in a table these steps are not bound to.",
         ));
     }
     Ok((id, rec.revision))
+}
+
+/// Do the steps, one by one, as `caller`, writing to `j`: a rule's or an action's.
+pub fn perform(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &crate::commands::Caller,
+    scope: &Scope,
+    actions: &[Action],
+    cx: &Context,
+) -> Result<(), ApiError> {
+    for a in actions {
+        match a {
+            Action::Create { target, fields } => {
+                let coll = scope
+                    .targets
+                    .get(target)
+                    .ok_or_else(|| anyhow::anyhow!("target {target} is not bound"))?;
+                let input = CreateInput {
+                    id: None,
+                    fields: values(fields, cx),
+                    extra: Map::new(),
+                };
+                records::create(conn, j, env, caller, scope.ws, coll, input)?;
+            }
+            Action::Update { record, fields } => {
+                let (id, revision) = record_of(conn, env, scope, record)?;
+                let input = UpdateInput {
+                    revision,
+                    fields: values(fields, cx),
+                    extra: Map::new(),
+                };
+                records::update(conn, j, env, caller, scope.ws, &id, input)?;
+            }
+            Action::Transition {
+                record,
+                process,
+                transition,
+                comment,
+            } => {
+                let (id, revision) = record_of(conn, env, scope, record)?;
+                let input = TransitionInput {
+                    process: process.clone(),
+                    transition: transition.clone(),
+                    revision,
+                    comment: comment
+                        .as_ref()
+                        .and_then(|c| c.resolve(cx).as_str().map(str::to_string)),
+                };
+                transitions::take(conn, j, env, caller, (scope.ws, &id), input)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The member a rule or a timed step acts as; refused if they are no longer active.
@@ -102,49 +169,15 @@ pub(super) fn steps(
         tz: row.timezone.parse().unwrap_or(chrono_tz::UTC),
         record_id: trigger.map(|t| t.id.as_str()),
         record: trigger.map(|t| &t.fields),
+        input: None,
+        me: Some(&row.enabled_by),
     };
-    let ws = row.workspace_id.as_str();
-    for a in &rule.actions {
-        match a {
-            Action::Create { target, fields } => {
-                let coll = row
-                    .targets
-                    .get(target)
-                    .ok_or_else(|| anyhow::anyhow!("{}: target {target} is not bound", rule.id))?;
-                let input = CreateInput {
-                    id: None,
-                    fields: values(fields, &cx),
-                    extra: Map::new(),
-                };
-                records::create(conn, &mut j, env, &caller, ws, coll, input)?;
-            }
-            Action::Update { record, fields } => {
-                let (id, revision) = record_of(conn, env, row, trigger, record)?;
-                let input = UpdateInput {
-                    revision,
-                    fields: values(fields, &cx),
-                    extra: Map::new(),
-                };
-                records::update(conn, &mut j, env, &caller, ws, &id, input)?;
-            }
-            Action::Transition {
-                record,
-                process,
-                transition,
-                comment,
-            } => {
-                let (id, revision) = record_of(conn, env, row, trigger, record)?;
-                let input = TransitionInput {
-                    process: process.clone(),
-                    transition: transition.clone(),
-                    revision,
-                    comment: comment
-                        .as_ref()
-                        .and_then(|c| c.resolve(&cx).as_str().map(str::to_string)),
-                };
-                transitions::take(conn, &mut j, env, &caller, (ws, &id), input)?;
-            }
-        }
-    }
+    let scope = Scope {
+        ws: &row.workspace_id,
+        targets: &row.targets,
+        record: trigger,
+        input: None,
+    };
+    perform(conn, &mut j, env, &caller, &scope, &rule.actions, &cx)?;
     Ok((j.seqs(), j.take_events()))
 }

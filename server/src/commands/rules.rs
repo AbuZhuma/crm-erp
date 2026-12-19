@@ -17,7 +17,7 @@ use crate::db::{collections, new_id, sections};
 use crate::error::ApiError;
 use crate::locks::Kind;
 use crate::packages::Registry;
-use crate::process::rule::Rule;
+use crate::process::rule::{Rule, RuleTarget};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -53,22 +53,23 @@ fn package_rule<'a>(reg: &'a Registry, id: &str) -> Result<&'a Rule, ApiError> {
         .ok_or_else(|| ApiError::invalid("unknown_rule", "no such rule").field("rule"))
 }
 
-/// Every target bound, each to a live collection the member sees and that fits it.
-fn check_targets(
+/// Every target bound, each to a live collection the member sees and that fits it. Also
+/// for the targets of actions (docs/023).
+pub(super) fn check_targets(
     conn: &Connection,
     reg: &Registry,
     a: &Access,
-    rule: &Rule,
+    wanted: &[RuleTarget],
     targets: &BTreeMap<String, String>,
     made_here: bool,
 ) -> Result<(), ApiError> {
-    let keys: Vec<&String> = rule.targets.iter().map(|t| &t.key).collect();
+    let keys: Vec<&String> = wanted.iter().map(|t| &t.key).collect();
     if targets.len() != keys.len() || !keys.iter().all(|k| targets.contains_key(*k)) {
         return Err(ApiError::invalid(
             "targets_mismatch",
             format!(
-                "bind each target of the rule: {}",
-                rule.targets
+                "bind each target: {}",
+                wanted
                     .iter()
                     .map(|t| t.key.as_str())
                     .collect::<Vec<_>>()
@@ -77,7 +78,7 @@ fn check_targets(
         )
         .field("targets"));
     }
-    for t in &rule.targets {
+    for t in wanted {
         let id = &targets[&t.key];
         let field = format!("targets.{}", t.key);
         // Collections a template has just made are the caller's own setup.
@@ -149,7 +150,7 @@ pub(super) fn enable_checked(
             "This rule is already in the section; change it instead.",
         ));
     }
-    check_targets(conn, reg, a, rule, &input.targets, made_here)?;
+    check_targets(conn, reg, a, &rule.targets, &input.targets, made_here)?;
     let tz = timezone(input.timezone.as_deref().unwrap_or(default_tz))?;
     let (_, last) = db_rules::marks(conn, &a.ws.id)?;
     let row = RuleRow {
@@ -233,7 +234,7 @@ pub fn update(
     let rule = package_rule(&env.reg, &old.rule)?;
     let mut row = old.clone();
     if let Some(targets) = input.targets {
-        check_targets(conn, &env.reg, &a, rule, &targets, false)?;
+        check_targets(conn, &env.reg, &a, &rule.targets, &targets, false)?;
         row.targets = targets;
     }
     if let Some(tz) = &input.timezone {

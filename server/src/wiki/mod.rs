@@ -97,7 +97,7 @@ pub fn plain(text: impl Into<String>) -> Link {
 }
 
 /// Kinds of details in the order pages list them: (label of one, label of the group).
-pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 11] {
+pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 12] {
     [
         (
             "field_type",
@@ -113,6 +113,7 @@ pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 11] {
         ("template", t.wiki_kind_template, t.wiki_group_template),
         ("process", t.wiki_kind_process, t.wiki_group_process),
         ("rule", t.wiki_kind_rule, t.wiki_group_rule),
+        ("action", t.wiki_kind_action, t.wiki_group_action),
         ("role", t.wiki_kind_role, t.wiki_group_role),
     ]
 }
@@ -130,6 +131,7 @@ fn ids_of(reg: &Registry, kind: &str) -> Vec<String> {
         "template" => reg.templates.keys().cloned().collect(),
         "process" => reg.processes.keys().cloned().collect(),
         "rule" => reg.rules.keys().cloned().collect(),
+        "action" => reg.actions.keys().cloned().collect(),
         _ => reg.roles.keys().cloned().collect(),
     }
 }
@@ -150,6 +152,7 @@ pub fn kind_of(reg: &Registry, id: &str) -> Option<&'static str> {
         "template",
         "process",
         "rule",
+        "action",
         "role",
     ]
     .into_iter()

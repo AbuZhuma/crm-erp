@@ -10,7 +10,7 @@ import { confirmDialog, openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
 import { nameDialog } from "../workspace-dialogs.js";
-import { actionList } from "../builder/props.js";
+import { actionList } from "../../ui/action-list.js";
 import { loadOrg, positionName, positionTree } from "./org.js";
 
 export class PositionsScreen {

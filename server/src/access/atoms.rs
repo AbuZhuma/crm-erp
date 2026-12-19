@@ -1,9 +1,11 @@
-//! Permission atoms of the platform (docs/006, docs/013), and those of process steps:
+//! Permission atoms of the platform (docs/006, docs/013), those of process steps:
 //! `process.<process>.<step>`, with `process.<process>.*` and `process.*` for many at
-//! once (docs/021). Step atoms come from the loaded packages.
+//! once (docs/021), and those of actions: `action.<action>` and `action.*` (docs/023).
+//! Step and action atoms come from the loaded packages.
 
 use super::model::Scope;
 use crate::packages::Registry;
+use crate::process::action::{ALL_ACTIONS, ATOM_PREFIX as ACTION_PREFIX};
 use crate::process::{split_atom, ALL_STEPS};
 
 /// The narrowest object of a process step's atom.
@@ -55,8 +57,11 @@ pub fn narrowest(reg: &Registry, atom: &str) -> Option<u8> {
     if let Some((_, level)) = ATOMS.iter().find(|(a, _)| *a == atom) {
         return Some(*level);
     }
-    if atom == ALL_STEPS {
+    if atom == ALL_STEPS || atom == ALL_ACTIONS {
         return Some(STEP_LEVEL);
+    }
+    if let Some(action) = atom.strip_prefix(ACTION_PREFIX) {
+        return reg.actions.contains_key(action).then_some(STEP_LEVEL);
     }
     let (process, step) = split_atom(atom)?;
     let p = reg.processes.get(process)?;
@@ -74,7 +79,7 @@ pub fn fits(reg: &Registry, atom: &str, scope: &Scope) -> bool {
 }
 
 /// Every atom that can be given: the platform's, then `process.*`, and per process its
-/// `*` and its steps.
+/// `*` and its steps, then `action.*` and each action.
 pub fn all(reg: &Registry) -> Vec<(String, u8)> {
     let mut out: Vec<(String, u8)> = ATOMS.iter().map(|(a, l)| (a.to_string(), *l)).collect();
     if !reg.processes.is_empty() {
@@ -85,6 +90,12 @@ pub fn all(reg: &Registry) -> Vec<(String, u8)> {
         for t in p.transitions.iter().filter(|t| !t.is_timed()) {
             out.push((p.atom(&t.id), STEP_LEVEL));
         }
+    }
+    if !reg.actions.is_empty() {
+        out.push((ALL_ACTIONS.to_string(), STEP_LEVEL));
+    }
+    for a in reg.actions.values() {
+        out.push((a.atom(), STEP_LEVEL));
     }
     out
 }

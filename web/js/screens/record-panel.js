@@ -15,6 +15,7 @@ import { createRecord, deleteRecords, reassignRecords, restoreRecords, saveRecor
 import { showHistory } from "./history.js";
 import { PanelLock } from "./record-lock.js";
 import { processBar } from "./process-bar.js";
+import { recordActions } from "./actions.js";
 
 export class RecordPanel {
   constructor(app, node) {
@@ -195,7 +196,7 @@ export class RecordPanel {
     });
     this.form = form;
     if (r && writable) form.node.addEventListener("focusin", () => this.lock.begin());
-    append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, processBar(this.app, this), form.node]);
+    append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, processBar(this.app, this), recordActions(this.app, this), form.node]);
     const foot = writable
       ? el("form", { class: "detail-foot", onsubmit: (e) => (e.preventDefault(), this.submit(save, error)) }, save, el("button", { type: "button", class: "btn", onclick: () => (r ? this.revert() : this.close()) }, t("cancel")), error)
       : null;

@@ -9,7 +9,7 @@ use super::manifest::TemplateFile;
 use super::registry::{package_of, Template};
 use crate::fields::name_ok;
 use crate::packages::Registry;
-use crate::process::rule::Rule;
+use crate::process::rule::RuleTarget;
 use crate::views::MAX_BLOCKS;
 
 const MAX_TEMPLATE_COLLECTIONS: usize = 20;
@@ -193,8 +193,29 @@ impl Loader {
                     Err(None) => {}
                     Ok(()) => {
                         let Some(rule) = rule else { continue };
-                        for m in template_targets(&self.reg, t, rule, &tr.targets) {
+                        for m in template_targets(&self.reg, t, &rule.targets, &tr.targets) {
                             problems.push((t.id.clone(), format!("{at}: {m}")));
+                        }
+                    }
+                }
+            }
+            for c in &t.collections {
+                for ta in &c.actions {
+                    let at = format!("collection `{}`, action `{}`", c.key, ta.action);
+                    let d = self.reg.actions.get(&ta.action);
+                    match self.uses(&t.package, &ta.action, d.is_some(), "action") {
+                        Err(Some(m)) => problems.push((t.id.clone(), m)),
+                        Err(None) => {}
+                        Ok(()) => {
+                            let Some(d) = d else { continue };
+                            if !self.reg.fits(&c.schema, &d.requires) {
+                                let m =
+                                    format!("{at}: it is for `{}`, not `{}`", d.requires, c.schema);
+                                problems.push((t.id.clone(), m));
+                            }
+                            for m in template_targets(&self.reg, t, &d.targets, &ta.targets) {
+                                problems.push((t.id.clone(), format!("{at}: {m}")));
+                            }
                         }
                     }
                 }
@@ -209,11 +230,11 @@ impl Loader {
 fn template_targets(
     reg: &Registry,
     t: &Template,
-    rule: &Rule,
+    wanted: &[RuleTarget],
     bound: &std::collections::BTreeMap<String, String>,
 ) -> Vec<String> {
     let mut out = Vec::new();
-    for target in &rule.targets {
+    for target in wanted {
         let Some(key) = bound.get(&target.key) else {
             out.push(format!("target `{}` is not bound", target.key));
             continue;
@@ -227,8 +248,8 @@ fn template_targets(
             Some(_) => {}
         }
     }
-    if let Some(extra) = bound.keys().find(|k| rule.target(k).is_none()) {
-        out.push(format!("the rule has no target `{extra}`"));
+    if let Some(extra) = bound.keys().find(|k| !wanted.iter().any(|t| &t.key == *k)) {
+        out.push(format!("there is no target `{extra}`"));
     }
     out
 }

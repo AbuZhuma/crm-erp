@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["server"]
+members = ["server", "tools/asset-strip"]
 
 [profile.release]
 lto = true

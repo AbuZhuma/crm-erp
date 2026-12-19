@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use super::manifest::{InterfaceField, TemplateCollection, TemplatePage, TemplateRule};
 use crate::fields::{loose, Field, I18n};
+use crate::process::action::ActionDef;
 use crate::process::rule::Rule;
 use crate::process::Process;
 use crate::views::{Fields, Filter, Group, Sort};
@@ -23,6 +24,7 @@ pub struct Registry {
     pub templates: BTreeMap<String, Template>,
     pub processes: BTreeMap<String, Process>,
     pub rules: BTreeMap<String, Rule>,
+    pub actions: BTreeMap<String, ActionDef>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -172,6 +174,9 @@ impl Registry {
         }
         if let Some(p) = self.processes.get(detail_id) {
             return Some(&p.title);
+        }
+        if let Some(a) = self.actions.get(detail_id) {
+            return Some(&a.title);
         }
         if let Some(r) = self.rules.get(detail_id) {
             return Some(&r.title);

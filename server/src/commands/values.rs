@@ -8,6 +8,7 @@ use serde_json::{Map, Value as Json};
 use std::sync::Arc;
 
 use crate::db::collections::{self, Collection};
+use crate::db::members;
 use crate::db::records::{self, Record};
 use crate::error::ApiError;
 use crate::fields::{Field, FieldError};
@@ -89,6 +90,38 @@ fn check_ref(
     }
 }
 
+/// A member field must name a member of the workspace who is still in it.
+fn check_member(
+    conn: &Connection,
+    ws_id: &str,
+    field: &Field,
+    value: &Json,
+    name: &str,
+) -> Result<(), ApiError> {
+    let (true, Json::String(id)) = (field.ty.is_member(), value) else {
+        return Ok(());
+    };
+    match members::get(conn, ws_id, id, crate::db::now_ms())? {
+        Some(m) if m.is("active") => Ok(()),
+        _ => {
+            Err(ApiError::invalid("invalid_member", "no such member in this workspace").field(name))
+        }
+    }
+}
+
+/// A canonical value of `field` that points somewhere: a record or a member.
+pub(super) fn check_links(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    field: &Field,
+    value: &Json,
+    name: &str,
+) -> Result<(), ApiError> {
+    check_ref(conn, reg, ws_id, field, value, name)?;
+    check_member(conn, ws_id, field, value, name)
+}
+
 /// Column values of a canonical value (it passed checks once, so it passes again).
 fn columns_of(f: &Field, canonical: &Json) -> Result<Vec<Sql>, ApiError> {
     match f.to_columns(canonical) {
@@ -140,6 +173,7 @@ pub fn for_create(
             return Err(ApiError::invalid("required", "a value is required").field(name));
         }
         check_ref(conn, reg, ws_id, f, &v, &name)?;
+        check_member(conn, ws_id, f, &v, &name)?;
         columns.extend(columns_of(f, &v)?);
         fields.insert(f.id().to_string(), v);
     }
@@ -156,6 +190,7 @@ pub fn for_create(
             continue;
         }
         check_ref(conn, reg, ws_id, f, &v, &name)?;
+        check_member(conn, ws_id, f, &v, &name)?;
         extra.insert(f.id().to_string(), v);
     }
     Ok(NewValues {
@@ -213,6 +248,7 @@ pub fn for_update(
             return Err(ApiError::invalid("required", "a value is required").field(name));
         }
         check_ref(conn, reg, ws_id, f, &v, &name)?;
+        check_member(conn, ws_id, f, &v, &name)?;
         for (col, val) in f.column_names().into_iter().zip(columns_of(f, &v)?) {
             c.sets.push((col, val));
         }
@@ -237,6 +273,7 @@ pub fn for_update(
             return Err(ApiError::invalid("required", "a value is required").field(name));
         }
         check_ref(conn, reg, ws_id, f, &v, &name)?;
+        check_member(conn, ws_id, f, &v, &name)?;
         if v.is_null() {
             extra.remove(f.id());
         } else {

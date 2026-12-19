@@ -13,8 +13,8 @@ use crate::process::rule::Value;
 use crate::process::rule::{Action, EventKind, OnEvent, RecordRef, Rule, RuleTarget, Trigger};
 use crate::process::schedule::Schedule;
 
-const MAX_TARGETS: usize = 10;
-const MAX_ACTIONS: usize = 10;
+pub(super) const MAX_TARGETS: usize = 10;
+pub(super) const MAX_ACTIONS: usize = 10;
 
 fn on_event(f: OnFile) -> Result<OnEvent, String> {
     let event = EventKind::parse(&f.event).ok_or_else(|| {
@@ -48,20 +48,21 @@ fn schedule(f: ScheduleFile) -> Result<Schedule, String> {
         .map_err(|e| format!("schedule: {e}"))
 }
 
-/// `@record` or `@record.<field>`.
+/// `@record`, `@record.<field>` or, in actions, `@input.<field>`.
 fn record_ref(v: Option<toml::Value>) -> Result<RecordRef, String> {
     let text = match v {
         Some(toml::Value::String(s)) => s,
         _ => return Err("`record`: \"@record\" or \"@record.<field>\"".into()),
     };
-    match text.as_str() {
-        "@record" => Ok(RecordRef::Trigger),
-        _ => match text.strip_prefix("@record.") {
-            Some(f) if !f.is_empty() && f != "id" => Ok(RecordRef::Field(f.to_string())),
-            _ => Err(format!(
-                "`{text}`: \"@record\" or \"@record.<reference field>\""
-            )),
-        },
+    if text == "@record" {
+        return Ok(RecordRef::Trigger);
+    }
+    match (text.strip_prefix("@record."), text.strip_prefix("@input.")) {
+        (Some(f), _) if !f.is_empty() && f != "id" => Ok(RecordRef::Field(f.to_string())),
+        (_, Some(f)) if !f.is_empty() => Ok(RecordRef::Input(f.to_string())),
+        _ => Err(format!(
+            "`{text}`: \"@record\", \"@record.<reference field>\" or \"@input.<reference field>\""
+        )),
     }
 }
 
@@ -82,7 +83,7 @@ fn values(v: Option<toml::Value>) -> Result<BTreeMap<String, Value>, String> {
 }
 
 /// One step of `do`: its kind is the key it has.
-fn action(mut t: toml::Table) -> Result<Action, String> {
+pub(super) fn action(mut t: toml::Table) -> Result<Action, String> {
     let take = |t: &mut toml::Table, k: &str| t.remove(k);
     let action = if let Some(target) = take(&mut t, "create") {
         let toml::Value::String(target) = target else {

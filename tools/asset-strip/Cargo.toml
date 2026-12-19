@@ -1,0 +1,7 @@
+[package]
+name = "asset-strip"
+version = "0.1.0"
+edition = "2021"
+description = "Removes comments and indentation from the web client when the image is built (docs/023)."
+
+[dependencies]

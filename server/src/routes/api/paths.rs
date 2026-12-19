@@ -6,8 +6,8 @@ use axum::{
 };
 
 use super::{
-    access, builder, catalog, discovery, live, locks, me, members, org, processes, records, rules,
-    structure, workspaces,
+    access, actions, builder, catalog, discovery, live, locks, me, members, org, processes,
+    records, rules, structure, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -214,6 +214,18 @@ pub fn router() -> Router<AppState> {
         .route(
             &format!("{ws}/collections/{{id}}/processes/{{process}}"),
             delete(processes::detach),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/actions"),
+            get(actions::available).post(actions::attach),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/actions/{{action}}"),
+            post(actions::run_on_collection).delete(actions::detach),
+        )
+        .route(
+            &format!("{ws}/records/{{id}}/actions/{{action}}"),
+            post(actions::run_on_record),
         )
         .route(&format!("{ws}/rules"), get(rules::list))
         .route(&format!("{ws}/sections/{{id}}/rules"), post(rules::enable))

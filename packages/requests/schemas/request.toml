@@ -25,6 +25,23 @@ title = { ru = "Нужно к", en = "Needed by" }
 index = true
 
 [[fields]]
+id = "assignee"
+type = "core.member"
+title = { ru = "Ответственный", en = "Assignee" }
+index = true
+
+[[fields]]
+id = "tags"
+type = "core.multi"
+title = { ru = "Метки", en = "Tags" }
+options = [
+  { id = "urgent", title = { ru = "Срочно", en = "Urgent" } },
+  { id = "travel", title = { ru = "Командировка", en = "Travel" } },
+  { id = "equipment", title = { ru = "Оборудование", en = "Equipment" } },
+  { id = "services", title = { ru = "Услуги", en = "Services" } },
+]
+
+[[fields]]
 id = "status"
 type = "core.choice"
 title = { ru = "Статус", en = "Status" }

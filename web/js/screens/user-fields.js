@@ -38,7 +38,7 @@ function optionsFor(app, typeId) {
     const scale = el("input", { class: "input input-number", type: "number", min: "0", max: "9", value: "2", "aria-label": t("field_scale") });
     return { node: label(t("field_scale"), scale), get: () => ({ scale: Number(scale.value) }) };
   }
-  if (typeId === "core.choice") {
+  if (typeId === "core.choice" || typeId === "core.multi") {
     const list = el("textarea", { class: "input input-wide", rows: "5", placeholder: t("field_options_hint"), "aria-label": t("field_options") });
     const get = () => {
       const titles = list.value.split("\n").map((s) => s.trim()).filter(Boolean);

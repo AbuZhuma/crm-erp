@@ -4,6 +4,7 @@
 //! Loading is strict: any problem in any file stops the server with the full list of
 //! problems. The same check runs in `cargo test` on the real `packages/` folder.
 
+mod actions;
 mod display;
 mod loader;
 mod manifest;

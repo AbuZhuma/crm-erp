@@ -11,6 +11,8 @@ import money from "./money.js";
 import time from "./time.js";
 import choice from "./choice.js";
 import ref from "./ref.js";
+import member from "./member.js";
+import repeat from "./repeat.js";
 
 const TYPES = {
   "core.text": text.text,
@@ -23,7 +25,11 @@ const TYPES = {
   "core.datetime": time.datetime,
   "core.bool": choice.bool,
   "core.choice": choice.choice,
+  "core.multi": choice.multi,
   "core.ref": ref,
+  "core.member": member,
+  "core.time": time.clock,
+  "core.repeat": repeat,
 };
 
 /** A type this client does not know is shown as text and not edited. */

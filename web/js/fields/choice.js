@@ -1,4 +1,5 @@
-// core.bool (yes / no / not set) and core.choice (one of the field's options).
+// core.bool (yes / no / not set), core.choice (one of the field's options) and
+// core.multi (several of them, a list of option IDs in the order of the options).
 
 import { el } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
@@ -31,4 +32,25 @@ const choice = {
   },
 };
 
-export default { bool, choice };
+const multi = {
+  format: (v, field) => {
+    const known = options(field);
+    return v.map((id) => known.find((o) => o.id === id)?.label ?? id).join(", ");
+  },
+  editor(field, value, ctx) {
+    const boxes = options(field).map((o) => {
+      const box = el("input", { type: "checkbox", class: "checkbox", value: o.id, checked: (value ?? []).includes(o.id) });
+      box.addEventListener("change", () => ctx.onChange?.());
+      return { box, node: el("label", { class: "multi-option" }, box, el("span", {}, o.label)) };
+    });
+    const node = el("span", { class: "multi-field", role: "group", "aria-label": ctx.label }, boxes.map((b) => b.node));
+    const get = () => {
+      const picked = boxes.filter((b) => b.box.checked).map((b) => b.box.value);
+      return { value: picked.length ? picked : null };
+    };
+    const set = (v) => boxes.forEach((b) => (b.box.checked = (v ?? []).includes(b.box.value)));
+    return { node, get, set, focus: () => boxes[0]?.box.focus() };
+  },
+};
+
+export default { bool, choice, multi };

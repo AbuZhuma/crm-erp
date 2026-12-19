@@ -8,8 +8,8 @@ import { t } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
 import { confirmDialog } from "../../ui/dialog.js";
 import { toast } from "../../ui/toast.js";
-import { actionList } from "../builder/props.js";
-import { LEVELS, atomLabel, atoms, isStepAtom, levelLabel, loadOrg, roleName } from "./org.js";
+import { actionList } from "../../ui/action-list.js";
+import { LEVELS, atomLabel, atoms, isActionAtom, isStepAtom, levelLabel, loadOrg, roleName } from "./org.js";
 
 const NEW = "new";
 
@@ -141,8 +141,13 @@ export class RolesScreen {
 /** Atoms as checkboxes in groups by level; `picked()` gives the ticked ones. */
 export function atomGrid(store, selected, readOnly) {
   const boxes = [];
-  // Steps have long names: their group takes the whole width.
-  const sets = [...LEVELS.map((level) => [levelLabel(level), atoms(store).filter((a) => a.narrowest === level && !isStepAtom(a.id)), ""]), [t("level_steps"), atoms(store).filter((a) => isStepAtom(a.id)), " atom-group-wide"]];
+  // Steps and actions have long names: their groups take the whole width.
+  const own = (a) => isStepAtom(a.id) || isActionAtom(a.id);
+  const sets = [
+    ...LEVELS.map((level) => [levelLabel(level), atoms(store).filter((a) => a.narrowest === level && !own(a)), ""]),
+    [t("level_steps"), atoms(store).filter((a) => isStepAtom(a.id)), " atom-group-wide"],
+    [t("level_actions"), atoms(store).filter((a) => isActionAtom(a.id)), " atom-group-wide"],
+  ];
   const groups = sets.map(([label, list, wide]) => {
     if (!list.length) return null;
     return el(

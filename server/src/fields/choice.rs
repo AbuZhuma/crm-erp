@@ -14,6 +14,13 @@ struct ChoiceType {
 
 pub fn choice(o: &Options) -> Result<Box<dyn FieldType>, String> {
     o.allow(&["options"])?;
+    Ok(Box::new(ChoiceType {
+        options: checked_options(o)?,
+    }))
+}
+
+/// The `options` of a choice or multiple choice field, checked.
+pub(super) fn checked_options(o: &Options) -> Result<Vec<Choice>, String> {
     let options = o.options.clone().unwrap_or_default();
     if options.is_empty() {
         return Err("`options` is missing or empty".into());
@@ -32,20 +39,25 @@ pub fn choice(o: &Options) -> Result<Box<dyn FieldType>, String> {
             return Err(format!("option `{}` is listed twice", opt.id));
         }
     }
-    Ok(Box::new(ChoiceType { options }))
+    Ok(options)
+}
+
+/// Is `id` one of `options`? The error lists them.
+pub(super) fn find_option(options: &[Choice], id: &str) -> Result<(), FieldError> {
+    if options.iter().any(|o| o.id == id) {
+        Ok(())
+    } else {
+        let ids: Vec<&str> = options.iter().map(|o| o.id.as_str()).collect();
+        Err(FieldError::new(
+            "unknown_option",
+            format!("`{id}` is not an option; options: {}", ids.join(", ")),
+        ))
+    }
 }
 
 impl ChoiceType {
     fn find(&self, id: &str) -> Result<(), FieldError> {
-        if self.options.iter().any(|o| o.id == id) {
-            Ok(())
-        } else {
-            let ids: Vec<&str> = self.options.iter().map(|o| o.id.as_str()).collect();
-            Err(FieldError::new(
-                "unknown_option",
-                format!("`{id}` is not an option; options: {}", ids.join(", ")),
-            ))
-        }
+        find_option(&self.options, id)
     }
 }
 

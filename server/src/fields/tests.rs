@@ -192,7 +192,7 @@ fn definitions_are_strict() {
 #[test]
 fn every_type_describes_itself() {
     let opts = |t: &str| match t {
-        "core.choice" => json!({"options": [{"id": "a", "title": "A"}]}),
+        "core.choice" | "core.multi" => json!({"options": [{"id": "a", "title": "A"}]}),
         "core.ref" => json!({"target": "x.y"}),
         _ => json!({}),
     };
@@ -218,4 +218,63 @@ fn every_type_names_its_filter_operations() {
         super::type_ops("core.choice"),
         ["eq", "ne", "empty", "notempty"]
     );
+}
+
+#[test]
+fn multi_keeps_the_options_order_and_finds_whole_ids() {
+    let opts = json!({"options": [
+        {"id": "mon", "title": "Mon"}, {"id": "month", "title": "Month"}, {"id": "tue", "title": "Tue"}
+    ]});
+    let f = field("core.multi", opts);
+    assert_eq!(round(&f, json!(["tue", "mon"])), Ok(json!(["mon", "tue"])));
+    assert_eq!(
+        round(&f, json!([])),
+        Ok(Json::Null),
+        "an empty list is no value"
+    );
+    assert_eq!(
+        round(&f, json!(["mon", "mon"])),
+        Err("invalid_value".into())
+    );
+    assert_eq!(round(&f, json!(["sun"])), Err("unknown_option".into()));
+    assert_eq!(round(&f, json!("mon")), Err("invalid_value".into()));
+    // `contains:mon` must not find "month": the needle keeps its quotes.
+    let stored = match f.to_columns(&json!(["month"])).unwrap().unwrap().remove(0) {
+        rusqlite::types::Value::Text(s) => s,
+        other => panic!("{other:?}"),
+    };
+    let needle = match f.ty.filter("mon").unwrap() {
+        rusqlite::types::Value::Text(s) => s,
+        other => panic!("{other:?}"),
+    };
+    assert!(!stored.contains(&needle));
+    assert!(f.ty.filter("sun").is_err());
+    assert_eq!(
+        super::type_ops("core.multi"),
+        ["contains", "empty", "notempty"]
+    );
+}
+
+#[test]
+fn member_time_and_repeat_check_their_form() {
+    let m = field("core.member", json!({}));
+    assert!(m.ty.is_member());
+    assert_eq!(
+        round(&m, json!("0193d2a4-7c1e-7b3a-9f00-3c2d1e0f4a5b")).map(|_| ()),
+        Ok(())
+    );
+    assert_eq!(round(&m, json!("bob")), Err("invalid_value".into()));
+    let t = field("core.time", json!({}));
+    assert_eq!(round(&t, json!("09:30")), Ok(json!("09:30")));
+    for bad in ["9:30", "24:00", "12:60", "09:30:00", "ab:cd"] {
+        assert_eq!(round(&t, json!(bad)), Err("invalid_value".into()), "{bad}");
+    }
+    let r = field("core.repeat", json!({}));
+    assert_eq!(
+        round(&r, json!("week:5,1")),
+        Ok(json!("week:1,5")),
+        "written one way"
+    );
+    assert_eq!(round(&r, json!("sometimes")), Err("invalid_value".into()));
+    assert!(def_error("core.time", json!({"min": "08:00"})).contains("does not apply"));
 }

@@ -21,6 +21,7 @@ import { deleteRecords, reassignRecords } from "./record-actions.js";
 import { LiveRows } from "./collection-live.js";
 import { localPage, rowMarks } from "./collection-local.js";
 import { stepsMenu } from "./process-actions.js";
+import { actionsMenu, tableActions } from "./actions.js";
 
 const PAGE = 100;
 
@@ -160,6 +161,7 @@ export class CollectionView {
       el("button", { type: "button", class: "btn", "aria-haspopup": "dialog", onclick: (e) => openColumns(e.currentTarget, this.state.columns, (id) => this.labelOf(id), (columns) => this.setState({ columns }, false)) }, cards ? t("card_fields") : t("columns")),
       cards ? menuButton(t("sort_by"), () => this.sortMenu(), "btn cv-sort", `${t("sort_by")} ▾`) : null,
       menuButton(t("view_more"), () => [{ label: t("view_reset"), run: () => this.reset() }]),
+      ...tableActions(this.app, this.id),
       this.can("records.create") ? el("button", { type: "button", class: "btn btn-primary", title: `${t("record_new")} (N)`, onclick: () => this.onNew() }, `+ ${t("record")}`) : null,
     );
   }
@@ -188,6 +190,7 @@ export class CollectionView {
       this.can("records.delete") ? el("button", { type: "button", class: "btn btn-danger", onclick: () => deleteRecords(this.app, rows()) }, t("delete")) : null,
       this.can("records.reassign") ? el("button", { type: "button", class: "btn", onclick: () => reassignRecords(this.app, rows()) }, t("reassign")) : null,
       stepsMenu(this.app, this.id, rows),
+      actionsMenu(this.app, this.id, rows),
       el("button", { type: "button", class: "btn btn-ghost", onclick: () => this.table.selectAll(false) }, t("clear")),
     );
   }

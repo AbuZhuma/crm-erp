@@ -10,14 +10,6 @@ import { Shell } from "./screens/shell.js";
 import { RecordPanel } from "./screens/record-panel.js";
 import { overviewScreen } from "./screens/overview.js";
 import { SectionScreen } from "./screens/section.js";
-import { BuilderScreen } from "./screens/builder/builder.js";
-import { trashScreen } from "./screens/trash.js";
-import { MembersScreen } from "./screens/people/members.js";
-import { PositionsScreen } from "./screens/people/positions.js";
-import { RolesScreen } from "./screens/people/roles.js";
-import { AccessScreen } from "./screens/people/access.js";
-import { ExplainScreen } from "./screens/people/explain.js";
-import { JournalScreen } from "./screens/people/journal.js";
 import { Live } from "./core/live.js";
 import { Locks } from "./core/locks.js";
 import { guardSignOut, liveHooks, liveStatus, offerUpdate } from "./screens/live-status.js";
@@ -55,8 +47,13 @@ addEventListener("pagehide", () => app.locks.leaveAll());
 app.panel = new RecordPanel(app, document.getElementById("detail"));
 app.shell = new Shell(app);
 
+// Which route was asked for last: a rare screen still loading is not shown once another
+// was asked for meanwhile.
+let asked = 0;
+
 /** Each route draws a screen; a screen is reused when only the query changed. */
 function show(Kind, params, query) {
+  asked += 1;
   if (app.screen?.kind === Kind && app.screen.same?.(params)) app.screen.update(query);
   else {
     app.screen?.destroy?.();
@@ -68,22 +65,41 @@ function show(Kind, params, query) {
   app.shell.render();
 }
 
+/**
+ * A route to a rare screen: its module is loaded the first time it is opened, so the
+ * sections' tables open with less code (docs/023).
+ */
+function lazy(load, name) {
+  let Kind = null;
+  return async (params, query) => {
+    const mine = ++asked;
+    try {
+      Kind ??= (await load())[name];
+    } catch {
+      if (mine === asked) fill(app.body, el("p", { class: "message message-error" }, i18n.t("err_network")));
+      return;
+    }
+    if (mine === asked) show(Kind, params, query);
+  };
+}
+
 const ws = `/w/${store.ws.id}`;
 app.router = new Router(
   [
     ["/w/:ws", (p, q) => show(overviewScreen, p, q)],
     ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
-    ["/w/:ws/s/:section/build", (p, q) => show(BuilderScreen, p, q)],
-    ["/w/:ws/trash", (p, q) => show(trashScreen, p, q)],
-    ["/w/:ws/people", (p, q) => show(MembersScreen, p, q)],
-    ["/w/:ws/positions", (p, q) => show(PositionsScreen, p, q)],
-    ["/w/:ws/roles", (p, q) => show(RolesScreen, p, q)],
-    ["/w/:ws/access", (p, q) => show(AccessScreen, p, q)],
-    ["/w/:ws/access/explain", (p, q) => show(ExplainScreen, p, q)],
-    ["/w/:ws/journal", (p, q) => show(JournalScreen, p, q)],
+    ["/w/:ws/s/:section/build", lazy(() => import("./screens/builder/builder.js"), "BuilderScreen")],
+    ["/w/:ws/trash", lazy(() => import("./screens/trash.js"), "trashScreen")],
+    ["/w/:ws/people", lazy(() => import("./screens/people/members.js"), "MembersScreen")],
+    ["/w/:ws/positions", lazy(() => import("./screens/people/positions.js"), "PositionsScreen")],
+    ["/w/:ws/roles", lazy(() => import("./screens/people/roles.js"), "RolesScreen")],
+    ["/w/:ws/access", lazy(() => import("./screens/people/access.js"), "AccessScreen")],
+    ["/w/:ws/access/explain", lazy(() => import("./screens/people/explain.js"), "ExplainScreen")],
+    ["/w/:ws/journal", lazy(() => import("./screens/people/journal.js"), "JournalScreen")],
   ],
   ws,
   () => {
+    asked += 1;
     app.screen?.destroy?.();
     app.screen = null;
     fill(app.actions);

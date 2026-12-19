@@ -8,8 +8,8 @@ import { createCollection } from "../collection-dialogs.js";
 import { nameDialog } from "../workspace-dialogs.js";
 import { createForm } from "./ops.js";
 import { statusBadge } from "./rules.js";
-import { drawScheme } from "./scheme.js";
 import { tabs } from "../../ui/tabs.js";
+import { later } from "./later.js";
 
 function same(a, b) {
   return Boolean(a && b) && a.kind === b.kind && a.id === b.id && (a.n ?? null) === (b.n ?? null);
@@ -48,7 +48,7 @@ function head(b) {
 
 export function drawStructure(b) {
   const { app, store } = b;
-  if (b.structureMode === "scheme") return [head(b), drawScheme(b)];
+  if (b.structureMode === "scheme") return [head(b), later(b, "scheme", () => import("./scheme.js"), (m) => m.drawScheme(b))];
   const collections = store.collectionsIn(b.id);
   const collRows = collections.flatMap((c) => [
     row(b, { kind: "collection", id: c.id }, c.name, title(store.schemaOf(c)?.title)),

@@ -1,5 +1,5 @@
-// core.date ("2026-12-31") and core.datetime (UTC instant, shown and typed in the user's
-// time zone).
+// core.date ("2026-12-31"), core.datetime (UTC instant, shown and typed in the user's
+// time zone) and core.time (a time of day, "09:30", with no date and no zone).
 
 import { el } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -55,4 +55,22 @@ const datetime = {
   },
 };
 
-export default { date, datetime };
+const clock = {
+  format: (v) => v,
+  editor(field, value, ctx) {
+    const input = el("input", { class: "input time-input", value: value ?? "", placeholder: "09:00", "aria-label": ctx.label, autocomplete: "off", inputmode: "numeric" });
+    input.addEventListener("input", () => ctx.onChange?.());
+    return {
+      node: input,
+      get() {
+        if (!input.value.trim()) return { value: null };
+        const tm = parseTime(input.value);
+        return tm.error ? tm : { value: `${pad(tm.h)}:${pad(tm.mi)}` };
+      },
+      set: (v) => (input.value = v ?? ""),
+      focus: () => input.focus(),
+    };
+  },
+};
+
+export default { date, datetime, clock };

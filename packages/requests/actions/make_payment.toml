@@ -1,0 +1,21 @@
+id = "requests.make_payment"
+title = { ru = "Создать платёж", en = "Make the payment" }
+on = "record"
+requires = ["requests.request"]
+where = [{ field = "status", op = "eq", value = "approved" }]
+needs = ["amount"]
+confirm = { ru = "Создать платёж на сумму заявки?", en = "Make a payment for the amount of the request?" }
+
+[[input]]
+id = "paid_on"
+type = "core.date"
+title = { ru = "Дата оплаты", en = "Paid on" }
+required = true
+
+[[targets]]
+key = "payments"
+requires = ["requests.payment"]
+
+[[do]]
+create = "payments"
+fields = { request = "@record.id", amount = "@record.amount", paid_on = "@input.paid_on" }

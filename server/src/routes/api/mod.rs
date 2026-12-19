@@ -5,6 +5,7 @@
 //! - Errors: `{"code", "message", "field"?, "details"?}` ([`ApiError`]).
 
 mod access;
+mod actions;
 mod builder;
 mod catalog;
 mod discovery;

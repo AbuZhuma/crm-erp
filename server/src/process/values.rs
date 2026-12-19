@@ -1,6 +1,8 @@
-//! Values a rule writes (docs/021): constants, the time (`@now`, `@today`), the record
-//! that set it off (`@record.<field>`, `@record.id`), and texts with `{record.<field>}`
-//! and `{today}` in them.
+//! Values a rule or an action writes (docs/021, docs/023): constants, the time (`@now`,
+//! `@today`), the record that set it off or that the button is on (`@record.<field>`,
+//! `@record.id`), and texts with `{record.<field>}` and `{today}` in them. Actions also
+//! have the fields of their dialog (`@input.<field>`, `{input.<field>}`) and the member
+//! who pressed (`@me`).
 
 use chrono::{TimeZone, Utc};
 use chrono_tz::Tz;
@@ -17,7 +19,11 @@ pub enum Value {
     Today,
     RecordId,
     Field(String),
-    /// Text with `{record.<field>}` and `{today}` in it.
+    /// A field of an action's dialog.
+    Input(String),
+    /// The member who acts: who pressed the button, or whom the rule acts as.
+    Me,
+    /// Text with `{record.<field>}`, `{input.<field>}` and `{today}` in it.
     Text(Vec<Piece>),
 }
 
@@ -25,6 +31,7 @@ pub enum Value {
 pub enum Piece {
     Lit(String),
     Field(String),
+    Input(String),
     Today,
 }
 
@@ -37,12 +44,15 @@ impl Serialize for Value {
             Value::Today => s.serialize_str("@today"),
             Value::RecordId => s.serialize_str("@record.id"),
             Value::Field(f) => s.serialize_str(&format!("@record.{f}")),
+            Value::Input(f) => s.serialize_str(&format!("@input.{f}")),
+            Value::Me => s.serialize_str("@me"),
             Value::Text(pieces) => {
                 let text: String = pieces
                     .iter()
                     .map(|p| match p {
                         Piece::Lit(t) => t.replace('{', "{{").replace('}', "}}"),
                         Piece::Field(f) => format!("{{record.{f}}}"),
+                        Piece::Input(f) => format!("{{input.{f}}}"),
                         Piece::Today => "{today}".to_string(),
                     })
                     .collect();
@@ -63,11 +73,13 @@ impl Value {
             return match name {
                 "now" => Ok(Value::Now),
                 "today" => Ok(Value::Today),
+                "me" => Ok(Value::Me),
                 "record.id" => Ok(Value::RecordId),
-                _ => match name.strip_prefix("record.") {
-                    Some(f) if !f.is_empty() => Ok(Value::Field(f.to_string())),
+                _ => match (name.strip_prefix("record."), name.strip_prefix("input.")) {
+                    (Some(f), _) if !f.is_empty() => Ok(Value::Field(f.to_string())),
+                    (_, Some(f)) if !f.is_empty() => Ok(Value::Input(f.to_string())),
                     _ => Err(format!(
-                        "`{s}`: use @now, @today, @record.id or @record.<field>"
+                        "`{s}`: use @now, @today, @me, @record.id, @record.<field> or @input.<field>"
                     )),
                 },
             };
@@ -76,6 +88,21 @@ impl Value {
             return template(s).map(Value::Text);
         }
         Ok(Value::Const(v.clone()))
+    }
+
+    /// Fields of the dialog it reads.
+    pub fn inputs(&self) -> Vec<&str> {
+        match self {
+            Value::Input(f) => vec![f],
+            Value::Text(p) => p
+                .iter()
+                .filter_map(|p| match p {
+                    Piece::Input(f) => Some(f.as_str()),
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     /// Fields of the record that set the rule off it reads.
@@ -104,6 +131,8 @@ impl Value {
             Value::Today => json!(cx.today()),
             Value::RecordId => cx.record_id.map_or(Json::Null, |id| json!(id)),
             Value::Field(f) => cx.field(f).clone(),
+            Value::Input(f) => cx.input(f).clone(),
+            Value::Me => cx.me.map_or(Json::Null, |m| json!(m)),
             Value::Text(pieces) => {
                 let text: String = pieces
                     .iter()
@@ -111,6 +140,7 @@ impl Value {
                         Piece::Lit(t) => t.clone(),
                         Piece::Today => cx.today(),
                         Piece::Field(f) => as_text(cx.field(f)),
+                        Piece::Input(f) => as_text(cx.input(f)),
                     })
                     .collect();
                 json!(text)
@@ -134,11 +164,12 @@ fn template(s: &str) -> Result<Vec<Piece>, String> {
             let name = &rest[1..end];
             let piece = match name {
                 "today" => Piece::Today,
-                _ => match name.strip_prefix("record.") {
-                    Some(f) if !f.is_empty() => Piece::Field(f.to_string()),
+                _ => match (name.strip_prefix("record."), name.strip_prefix("input.")) {
+                    (Some(f), _) if !f.is_empty() => Piece::Field(f.to_string()),
+                    (_, Some(f)) if !f.is_empty() => Piece::Input(f.to_string()),
                     _ => {
                         return Err(format!(
-                            "`{s}`: `{{{name}}}` is unknown; use {{record.<field>}} or {{today}}"
+                            "`{s}`: `{{{name}}}` is unknown; use {{record.<field>}}, {{input.<field>}} or {{today}}"
                         ))
                     }
                 },
@@ -178,13 +209,17 @@ fn as_text(v: &Json) -> String {
     }
 }
 
-/// What values are taken from when a rule runs.
+/// What values are taken from when a rule or an action runs.
 pub struct Context<'a> {
     pub now: i64,
-    /// The rule's time zone: `@today` is the date there.
+    /// The rule's or the member's time zone: `@today` is the date there.
     pub tz: Tz,
     pub record_id: Option<&'a str>,
     pub record: Option<&'a Map<String, Json>>,
+    /// The fields of an action's dialog, checked.
+    pub input: Option<&'a Map<String, Json>>,
+    /// The member ID `@me` stands for.
+    pub me: Option<&'a str>,
 }
 
 impl Context<'_> {
@@ -197,5 +232,9 @@ impl Context<'_> {
 
     fn field(&self, id: &str) -> &Json {
         self.record.and_then(|r| r.get(id)).unwrap_or(&Json::Null)
+    }
+
+    fn input(&self, id: &str) -> &Json {
+        self.input.and_then(|r| r.get(id)).unwrap_or(&Json::Null)
     }
 }

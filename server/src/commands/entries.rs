@@ -51,6 +51,11 @@ impl Journal {
         }
     }
 
+    /// Mark every entry from now on, as a rule's are: an action marks what it did.
+    pub fn set_tag(&mut self, tag: Json) {
+        self.tag = Some(tag);
+    }
+
     pub fn take_events(&mut self) -> Vec<Event> {
         std::mem::take(&mut self.events)
     }

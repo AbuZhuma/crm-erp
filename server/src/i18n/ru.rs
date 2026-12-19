@@ -137,6 +137,12 @@ pub static STRINGS: Strings = Strings {
     wiki_targets: "Цели",
     wiki_actions: "Что делает",
     wiki_scheme: "Схема",
+    wiki_kind_action: "Действие",
+    wiki_group_action: "Действия",
+    wiki_button: "Кнопка",
+    wiki_button_record: "у записи",
+    wiki_button_collection: "у таблицы",
+    wiki_input: "Поля диалога",
     months: [
         "января",
         "февраля",

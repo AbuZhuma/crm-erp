@@ -60,6 +60,8 @@ fn intern(s: String) -> &'static str {
         "transition",
         "process_attach",
         "process_detach",
+        "action_attach",
+        "action_detach",
         "rule",
         "rule_enable",
         "rule_update",

@@ -31,16 +31,20 @@ function stored(field, v) {
   if (type === "core.bool") return v ? 1 : 0;
   if (type === "core.datetime") return instant(v);
   if (INTEGERS.has(type)) return typeof v === "number" ? v : null;
+  // The server's JSON text of the list, which `contains` searches with quotes.
+  if (type === "core.multi") return v.length ? JSON.stringify(v) : null;
   return String(v);
 }
 
 /** A filter value from the query string (`f.<field>=<op>:<raw>`), as the server reads it. */
-function filterValue(field, raw) {
+function filterValue(field, raw, me) {
   const type = field.type;
   if (DECIMALS.has(type)) return scaled(raw, field.scale ?? 2);
   if (type === "core.bool") return raw === "true" ? 1 : raw === "false" ? 0 : null;
   if (type === "core.datetime") return instant(raw);
   if (INTEGERS.has(type)) return /^-?\d+$/.test(raw) ? Number(raw) : null;
+  if (type === "core.multi") return JSON.stringify(raw);
+  if (type === "core.member" && raw === "me") return me;
   return raw;
 }
 
@@ -86,8 +90,9 @@ function reader(fields, id) {
 /**
  * Query parameters (`[key, value]` pairs, as for `/records`) into a plan, or null if a
  * parameter is not understood here: then the copy cannot answer and the screen says so.
+ * `me`: the member ID that `me` in a member filter stands for.
  */
-export function plan(params, fields) {
+export function plan(params, fields, me = null) {
   const filters = [];
   let sort = null;
   let desc = false;
@@ -110,7 +115,7 @@ export function plan(params, fields) {
     let x = null;
     if (op !== "empty" && op !== "notempty") {
       const field = COMMON.has(id) ? { type: "core.datetime" } : fields.find((f) => f.id === id);
-      x = filterValue(field, rest.join(":"));
+      x = filterValue(field, rest.join(":"), me);
       if (x === null) return null;
     }
     filters.push((r) => test(read(r), x));

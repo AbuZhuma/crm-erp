@@ -38,7 +38,7 @@ pub(super) async fn setup(c: &Client<'_>) -> Setup {
 }
 
 /// A request taken to "approved".
-async fn approved(c: &Client<'_>, s: &Setup, title: &str) -> Json {
+pub(super) async fn approved(c: &Client<'_>, s: &Setup, title: &str) -> Json {
     let ws = &s.ws;
     let mut r = c
         .post(

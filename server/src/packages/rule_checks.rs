@@ -1,11 +1,35 @@
-//! Checks of loaded rules (docs/021): targets exist and are visible, the fields named are
-//! there, values fit their fields, steps of processes exist and lead the target.
+//! Checks of loaded rules (docs/021) and of the steps of actions (docs/023): targets
+//! exist and are visible, the fields named are there, values fit their fields, steps of
+//! processes exist and lead the target.
 
 use super::loader::Loader;
 use crate::fields::Field;
 use crate::packages::Registry;
-use crate::process::rule::{Action, OnEvent, RecordRef, Rule, Trigger, Value};
+use crate::process::rule::{Action, OnEvent, RecordRef, Rule, RuleTarget, Trigger, Value};
 use crate::views::Fields;
+
+/// What steps may read: their targets, the record they are about (its target and
+/// fields; none for a schedule or a table's button) and an action's dialog.
+pub(super) struct StepScope<'a> {
+    pub package: &'a str,
+    pub targets: &'a [RuleTarget],
+    pub record: Option<(&'a str, &'a Fields)>,
+    pub input: Option<&'a Fields>,
+}
+
+impl StepScope<'_> {
+    fn target(&self, key: &str) -> Option<&RuleTarget> {
+        self.targets.iter().find(|t| t.key == key)
+    }
+
+    fn record_field(&self, f: &str) -> Option<&Field> {
+        self.record.and_then(|(_, fields)| fields.get(f))
+    }
+
+    fn input_field(&self, f: &str) -> Option<&Field> {
+        self.input.and_then(|fields| fields.get(f))
+    }
+}
 
 const TEXT_TYPES: &[&str] = &["core.text", "core.long_text"];
 
@@ -15,11 +39,24 @@ fn leads(reg: &Registry, target: &str, process: &str) -> bool {
     target == process || reg.fits(target, process)
 }
 
-/// May a value go into the field? `src`: fields of the record that set the rule off.
-fn value_problem(dest: &Field, v: &Value, src: Option<&Fields>) -> Option<String> {
+/// May a value go into the field?
+fn value_problem(dest: &Field, v: &Value, scope: &StepScope) -> Option<String> {
     let ty = dest.def.type_id.as_str();
     let id = &dest.def.id;
-    let source = |f: &str| src.and_then(|s| s.get(f));
+    if scope.input.is_none() && !v.inputs().is_empty() {
+        return Some(format!("`{id}`: @input is for actions"));
+    }
+    if scope.record.is_none() && v.needs_record() {
+        return Some(format!("`{id}`: there is no record here"));
+    }
+    let same_type = |name: &str, s: &Field| {
+        (s.def.type_id != dest.def.type_id).then(|| {
+            format!(
+                "`{id}` is {ty}, `{name}` is {}: the types differ",
+                s.def.type_id
+            )
+        })
+    };
     match v {
         Value::Const(c) => match dest.canonical(c) {
             Ok(x) if x.is_null() && dest.def.required => Some(format!("`{id}` is required")),
@@ -28,27 +65,39 @@ fn value_problem(dest: &Field, v: &Value, src: Option<&Fields>) -> Option<String
         },
         Value::Now if ty != "core.datetime" => Some(format!("`{id}`: @now is for a date and time")),
         Value::Today if ty != "core.date" => Some(format!("`{id}`: @today is for a date")),
+        Value::Me if ty != "core.member" => Some(format!("`{id}`: @me is for a member field")),
         Value::RecordId if ty != "core.ref" => {
             Some(format!("`{id}`: @record.id is for a reference field"))
         }
-        Value::Field(f) => match source(f) {
+        Value::Field(f) => match scope.record_field(f) {
             None => Some(format!("`{id}`: the record has no field `{f}`")),
-            Some(s) if s.def.type_id != dest.def.type_id => Some(format!(
-                "`{id}` is {ty}, `{f}` is {}: the types differ",
-                s.def.type_id
-            )),
-            Some(_) => None,
+            Some(s) => same_type(f, s),
+        },
+        Value::Input(f) => match scope.input_field(f) {
+            None => Some(format!("`{id}`: the dialog has no field `{f}`")),
+            Some(s) => same_type(f, s),
         },
         Value::Text(_) if !TEXT_TYPES.contains(&ty) => {
             Some(format!("`{id}`: a text with {{…}} is for a text field"))
         }
-        Value::Text(_) => v
-            .reads()
-            .into_iter()
-            .find(|f| source(f).is_none())
-            .map(|f| format!("`{id}`: the record has no field `{f}`")),
+        Value::Text(_) => text_problem(v, scope).map(|m| format!("`{id}`: {m}")),
         _ => None,
     }
+}
+
+/// The fields a text reads exist.
+fn text_problem(v: &Value, scope: &StepScope) -> Option<String> {
+    if let Some(f) = v
+        .reads()
+        .into_iter()
+        .find(|f| scope.record_field(f).is_none())
+    {
+        return Some(format!("the record has no field `{f}`"));
+    }
+    v.inputs()
+        .into_iter()
+        .find(|f| scope.input_field(f).is_none())
+        .map(|f| format!("the dialog has no field `{f}`"))
 }
 
 impl Loader {
@@ -65,27 +114,43 @@ impl Loader {
     }
 
     fn rule_problems(&self, r: &Rule) -> Vec<String> {
-        let mut out: Vec<String> = r
-            .targets
-            .iter()
-            .filter_map(|t| {
-                self.check_target(&r.package, &t.requires)
-                    .map(|m| format!("target `{}`: {m}", t.key))
-            })
-            .collect();
+        let out = self.target_problems(&r.package, &r.targets);
         if !out.is_empty() {
             return out;
         }
-        let trigger = match &r.trigger {
+        let watched = match &r.trigger {
             Trigger::On(on) => match self.on_problems(r, on) {
-                Ok(fields) => Some(fields),
+                Ok(found) => Some(found),
                 Err(m) => return vec![m],
             },
             Trigger::Schedule(_) => None,
         };
-        for (n, a) in r.actions.iter().enumerate() {
+        let scope = StepScope {
+            package: &r.package,
+            targets: &r.targets,
+            record: watched.as_ref().map(|(t, f)| (t.as_str(), f)),
+            input: None,
+        };
+        self.steps_problems(&scope, &r.actions)
+    }
+
+    /// Every target exists and the package may use it.
+    pub(super) fn target_problems(&self, package: &str, targets: &[RuleTarget]) -> Vec<String> {
+        targets
+            .iter()
+            .filter_map(|t| {
+                self.check_target(package, &t.requires)
+                    .map(|m| format!("target `{}`: {m}", t.key))
+            })
+            .collect()
+    }
+
+    /// What is wrong with the steps of `do`, each named by its number.
+    pub(super) fn steps_problems(&self, scope: &StepScope, actions: &[Action]) -> Vec<String> {
+        let mut out = Vec::new();
+        for (n, a) in actions.iter().enumerate() {
             out.extend(
-                self.action_problems(r, a, trigger.as_ref())
+                self.action_problems(scope, a)
                     .into_iter()
                     .map(|m| format!("do #{}: {m}", n + 1)),
             );
@@ -93,8 +158,8 @@ impl Loader {
         out
     }
 
-    /// The fields of the watched target, or what is wrong with `[on]`.
-    fn on_problems(&self, r: &Rule, on: &OnEvent) -> Result<Fields, String> {
+    /// The watched target and its fields, or what is wrong with `[on]`.
+    fn on_problems(&self, r: &Rule, on: &OnEvent) -> Result<(String, Fields), String> {
         let t = r
             .target(&on.target)
             .ok_or_else(|| format!("on.target: no target `{}`", on.target))?;
@@ -109,19 +174,19 @@ impl Loader {
             .check_filters(&on.filters)
             .map_err(|e| format!("on.where: {e}"))?;
         if let Some(pid) = &on.process {
-            let p = self.process(r, pid, &t.requires)?;
+            let p = self.process(&r.package, pid, &t.requires)?;
             if let Some(step) = &on.transition {
                 if p.transition(step).is_none() {
                     return Err(format!("on.transition: `{pid}` has no step `{step}`"));
                 }
             }
         }
-        Ok(fields)
+        Ok((t.requires.clone(), fields))
     }
 
     fn process<'a>(
         &'a self,
-        r: &Rule,
+        package: &str,
         id: &str,
         target: &str,
     ) -> Result<&'a crate::process::Process, String> {
@@ -130,7 +195,7 @@ impl Loader {
             .processes
             .get(id)
             .ok_or_else(|| format!("unknown process `{id}`"))?;
-        if !self.visible(&r.package, id) {
+        if !self.visible(package, id) {
             return Err(format!(
                 "`{id}`: add `{}` to depends",
                 super::registry::package_of(id)
@@ -143,30 +208,24 @@ impl Loader {
     }
 
     /// The target whose records a step works on.
-    fn record_target(
-        &self,
-        r: &Rule,
-        record: &RecordRef,
-        src: Option<&Fields>,
-    ) -> Result<String, String> {
-        let on = r
-            .on()
-            .ok_or("@record is for rules with [on], not schedule")?;
-        let watched = r
-            .target(&on.target)
-            .map(|t| t.requires.clone())
-            .ok_or("on.target is unknown")?;
-        let RecordRef::Field(f) = record else {
-            return Ok(watched);
+    fn record_target(&self, scope: &StepScope, record: &RecordRef) -> Result<String, String> {
+        let (name, field) = match record {
+            RecordRef::Trigger => {
+                return scope
+                    .record
+                    .map(|(t, _)| t.to_string())
+                    .ok_or_else(|| "@record: there is no record here".to_string())
+            }
+            RecordRef::Field(f) => (format!("@record.{f}"), scope.record_field(f)),
+            RecordRef::Input(f) => (format!("@input.{f}"), scope.input_field(f)),
         };
-        let field = src
-            .and_then(|s| s.get(f))
-            .ok_or_else(|| format!("@record.{f}: the record has no field `{f}`"))?;
+        let field = field.ok_or_else(|| format!("{name}: there is no such field"))?;
         let to = match (&field.def.type_id[..], &field.def.options.target) {
             ("core.ref", Some(to)) => to,
-            _ => return Err(format!("@record.{f}: not a reference field")),
+            _ => return Err(format!("{name}: not a reference field")),
         };
-        r.targets
+        scope
+            .targets
             .iter()
             .find(|t| {
                 &t.requires == to
@@ -174,17 +233,17 @@ impl Loader {
                     || self.reg.fits(to, &t.requires)
             })
             .map(|t| t.requires.clone())
-            .ok_or_else(|| format!("@record.{f} points to `{to}`: add a target for it"))
+            .ok_or_else(|| format!("{name} points to `{to}`: add a target for it"))
     }
 
-    fn action_problems(&self, r: &Rule, a: &Action, src: Option<&Fields>) -> Vec<String> {
+    fn action_problems(&self, scope: &StepScope, a: &Action) -> Vec<String> {
         let target = match a {
-            Action::Create { target, .. } => match r.target(target) {
+            Action::Create { target, .. } => match scope.target(target) {
                 Some(t) => Ok(t.requires.clone()),
                 None => Err(format!("create: no target `{target}`")),
             },
             Action::Update { record, .. } | Action::Transition { record, .. } => {
-                self.record_target(r, record, src)
+                self.record_target(scope, record)
             }
         };
         let target = match target {
@@ -201,11 +260,8 @@ impl Loader {
                     out.push("update: `fields` names what to change".to_string());
                 }
                 for (id, v) in values {
-                    if r.schedule().is_some() && v.needs_record() {
-                        out.push(format!("`{id}`: a scheduled rule has no record"));
-                    }
                     match fields.get(id) {
-                        Some(dest) => out.extend(value_problem(dest, v, src)),
+                        Some(dest) => out.extend(value_problem(dest, v, scope)),
                         None => out.push(format!("unknown field `{id}` in `{target}`")),
                     }
                 }
@@ -216,20 +272,19 @@ impl Loader {
                 transition,
                 comment,
                 ..
-            } => self.transition_problems(r, &target, process, transition, comment.as_ref(), src),
+            } => self.transition_problems(scope, &target, process, transition, comment.as_ref()),
         }
     }
 
     fn transition_problems(
         &self,
-        r: &Rule,
+        scope: &StepScope,
         target: &str,
         process: &str,
         transition: &str,
         comment: Option<&Value>,
-        src: Option<&Fields>,
     ) -> Vec<String> {
-        let p = match self.process(r, process, target) {
+        let p = match self.process(scope.package, process, target) {
             Ok(p) => p,
             Err(m) => return vec![m],
         };
@@ -250,13 +305,8 @@ impl Loader {
             Some(Value::Text(_)) | Some(Value::Const(_)) | None => {}
             Some(_) => out.push("comment: a text, maybe with {record.<field>}".to_string()),
         }
-        if let Some(f) = comment
-            .map(Value::reads)
-            .unwrap_or_default()
-            .into_iter()
-            .find(|f| src.and_then(|s| s.get(f)).is_none())
-        {
-            out.push(format!("comment: the record has no field `{f}`"));
+        if let Some(m) = comment.and_then(|c| text_problem(c, scope)) {
+            out.push(format!("comment: {m}"));
         }
         out
     }

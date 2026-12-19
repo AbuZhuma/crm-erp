@@ -214,9 +214,7 @@ fields = { note = "Day {today}", day = "@today" }
     )
     .errors();
     assert!(
-        errors
-            .iter()
-            .any(|e| e.contains("a scheduled rule has no record")),
+        errors.iter().any(|e| e.contains("there is no record here")),
         "{errors:#?}"
     );
     let errors = with_rule("rule-daily-bad", &daily.replace("09:00", "9am")).errors();

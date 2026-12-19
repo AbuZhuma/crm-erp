@@ -20,3 +20,5 @@ jobs:
         with:
           node-version: 24
       - run: node --test web/tests/*.test.mjs
+      # The same tests on the client as users get it, without comments (docs/023).
+      - run: cargo run -q -p asset-strip -- web /tmp/web-min && node --test /tmp/web-min/tests/*.test.mjs

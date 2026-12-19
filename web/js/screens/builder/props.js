@@ -3,38 +3,32 @@
 // are here.
 
 import { el } from "../../core/dom.js";
+import { actionList } from "../../ui/action-list.js";
 import { t, title } from "../../core/i18n.js";
 import { confirmDialog } from "../../ui/dialog.js";
 import { collectionMenu } from "../collection-dialogs.js";
 import { nameDialog } from "../workspace-dialogs.js";
 import { blockProps } from "./block-props.js";
-import { formProps } from "./form-editor.js";
+import { later } from "./later.js";
 import { newForm } from "./structure.js";
 import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
 import { processDef } from "../../core/processes.js";
 import { ruleProps } from "./rules.js";
-import { openProcessScheme } from "../process-scheme.js";
+import { actionsList } from "./actions.js";
 
 export function drawProps(b) {
   const s = b.sel;
   const head = el("h2", { class: "builder-head" }, t("properties"));
   if (!s) return [head, el("p", { class: "text-muted" }, t("props_none"))];
   if (s.kind === "collection") return [head, collectionProps(b, b.store.collections.get(s.id))];
-  if (s.kind === "form") return [head, formProps(b, b.store.forms.get(s.id))];
+  if (s.kind === "form") return [head, later(b, "forms", () => import("./form-editor.js"), (m) => m.formProps(b, b.store.forms.get(s.id)))];
   if (s.kind === "rule") return [head, ruleProps(b, b.store.rules.get(s.id))];
   const page = b.store.pages.get(s.id);
   if (s.kind === "page") return [head, pageProps(b, page)];
   return [head, blockProps(b, page, s.n)];
 }
 
-/** Items of a "⋯" menu (`{ label, run, danger? }` and "-") as a column of buttons. */
-export function actionList(items) {
-  return el(
-    "div",
-    { class: "props-actions" },
-    items.filter((i) => i !== "-").map((i) => el("button", { type: "button", class: `btn${i.danger ? " btn-danger" : ""}`, disabled: i.disabled, onclick: i.run }, i.label)),
-  );
-}
+export { actionList };
 
 /** A line "label: value" of the properties. */
 export const prop = (label, ...value) => el("div", { class: "props-row" }, el("span", { class: "props-label" }, label), el("span", { class: "props-value" }, value));
@@ -52,6 +46,7 @@ function collectionProps(b, c) {
     prop(t("kind_schema"), wikiLink(c.schema, title(schema?.title) || c.schema)),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
     processList(b, c, schema),
+    actionsList(b, c),
     el("h4", { class: "props-sub" }, t("forms_own")),
     forms.length ? el("ul", { class: "props-links" }, forms.map((f) => el("li", {}, el("button", { type: "button", class: "btn btn-link", onclick: () => b.select({ kind: "form", id: f.id }) }, f.name)))) : el("p", { class: "text-muted" }, t("forms_none")),
     actionList([{ label: `+ ${t("form_new")}`, run: () => newForm(b, c.id) }, ...collectionMenu(app, c.id)]),
@@ -70,7 +65,7 @@ function processList(b, c, schema) {
   const line = (id, action) => {
     const p = processDef(id);
     const field = schema?.fields.find((f) => f.id === p?.field);
-    const scheme = p ? el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => openProcessScheme(p, field) }, t("graph_scheme")) : null;
+    const scheme = p ? el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: async () => (await import("../process-scheme.js")).openProcessScheme(p, field) }, t("graph_scheme")) : null;
     return el("li", { class: "props-process" }, wikiLink(id, p ? title(p.title) : id), scheme, action(p));
   };
   return [

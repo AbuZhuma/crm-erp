@@ -21,6 +21,8 @@ pub struct Collection {
     pub fields: Vec<FieldDef>,
     /// Processes leading its records (docs/021).
     pub processes: Vec<Attached>,
+    /// Actions whose buttons it has (docs/023).
+    pub actions: Vec<AttachedAction>,
     pub revision: i64,
     #[serde(serialize_with = "super::ts::serialize")]
     pub created_at: i64,
@@ -37,7 +39,18 @@ pub struct Attached {
     pub by: String,
 }
 
-const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at, processes";
+/// An action attached to a collection: who attached it, and the collections its own
+/// targets are bound to (`self` is the collection itself).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct AttachedAction {
+    pub action: String,
+    /// Member ID.
+    pub by: String,
+    #[serde(default)]
+    pub targets: std::collections::BTreeMap<String, String>,
+}
+
+const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at, processes, actions";
 
 /// User fields are stored as the JSON the API shows; read back with the same strict parser.
 pub fn parse_fields(json: &str) -> Result<Vec<FieldDef>> {
@@ -50,7 +63,9 @@ pub fn parse_fields(json: &str) -> Result<Vec<FieldDef>> {
         .collect()
 }
 
-fn from_row(r: &Row) -> rusqlite::Result<(Collection, String, String)> {
+type Raw = (Collection, String, String, String);
+
+fn from_row(r: &Row) -> rusqlite::Result<Raw> {
     Ok((
         Collection {
             id: r.get(0)?,
@@ -61,27 +76,31 @@ fn from_row(r: &Row) -> rusqlite::Result<(Collection, String, String)> {
             position: r.get(5)?,
             fields: Vec::new(),
             processes: Vec::new(),
+            actions: Vec::new(),
             revision: r.get(7)?,
             created_at: r.get(8)?,
             archived_at: r.get(9)?,
         },
         r.get(6)?,
         r.get(10)?,
+        r.get(11)?,
     ))
 }
 
-fn finish((mut c, fields, processes): (Collection, String, String)) -> Result<Collection> {
+fn finish((mut c, fields, processes, actions): Raw) -> Result<Collection> {
     c.fields =
         parse_fields(&fields).with_context(|| format!("user fields of collection {}", c.id))?;
     c.processes = serde_json::from_str(&processes)
         .with_context(|| format!("processes of collection {}", c.id))?;
+    c.actions = serde_json::from_str(&actions)
+        .with_context(|| format!("actions of collection {}", c.id))?;
     Ok(c)
 }
 
 pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
     conn.execute(
         &format!(
-            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
         ),
         params![
             c.id,
@@ -94,7 +113,8 @@ pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
             c.revision,
             c.created_at,
             c.archived_at,
-            serde_json::to_string(&c.processes)?
+            serde_json::to_string(&c.processes)?,
+            serde_json::to_string(&c.actions)?
         ],
     )?;
     Ok(())
@@ -163,6 +183,14 @@ pub fn set_fields(conn: &Connection, id: &str, fields: &[FieldDef]) -> Result<()
 pub fn set_processes(conn: &Connection, id: &str, list: &[Attached]) -> Result<()> {
     conn.execute(
         "UPDATE collections SET processes = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, serde_json::to_string(list)?],
+    )?;
+    Ok(())
+}
+
+pub fn set_actions(conn: &Connection, id: &str, list: &[AttachedAction]) -> Result<()> {
+    conn.execute(
+        "UPDATE collections SET actions = ?2, revision = revision + 1 WHERE id = ?1",
         params![id, serde_json::to_string(list)?],
     )?;
     Ok(())

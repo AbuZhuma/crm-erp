@@ -12,6 +12,9 @@ const NO_VALUE = new Set(["empty", "notempty"]);
 
 export const opLabel = (op) => t(`op_${op}`);
 
+/** The field as its filter value is typed and shown: one option of a multiple choice. */
+const valueField = (field) => (field.type === "core.multi" ? { ...field, type: "core.choice" } : field);
+
 /** A value from an editor as the API reads it in `f.<field>=<op>:<value>`. */
 export function filterRaw(value) {
   if (value && typeof value === "object" && "amount" in value) return value.amount;
@@ -33,7 +36,7 @@ export function listParams(state, titleField, fixed = []) {
 }
 
 function chip(f, field, ctx, onRemove) {
-  const shown = NO_VALUE.has(f.op) ? "" : ` ${formatValue(field, f.value, ctx)}`;
+  const shown = NO_VALUE.has(f.op) ? "" : ` ${formatValue(valueField(field), f.value, ctx)}`;
   const text = `${title(field.title)} ${opLabel(f.op)}${shown}`;
   if (!onRemove) return el("span", { class: "chip chip-fixed", title: t("filter_fixed") }, el("span", { class: "chip-text" }, text));
   return el(
@@ -81,7 +84,8 @@ export async function askFilter(fields, ctx) {
     slot.replaceChildren();
     editor = null;
     if (!field || !op || NO_VALUE.has(op)) return;
-    editor = typeOf(field.type).editor({ ...field, required: false }, null, { ...ctx, label: t("filter_value") });
+    const vf = valueField(field);
+    editor = typeOf(vf.type).editor({ ...vf, required: false }, null, { ...ctx, label: t("filter_value"), filter: true });
     slot.append(el("span", { class: "field-label" }, t("filter_value")), editor.node);
   };
   const pickField = (id) => {

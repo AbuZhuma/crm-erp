@@ -96,6 +96,8 @@ pub enum RecordRef {
     Trigger,
     /// The record a reference field of it points to: `@record.<field>`.
     Field(String),
+    /// The record a reference field of an action's dialog points to: `@input.<field>`.
+    Input(String),
 }
 
 #[derive(Serialize, Clone, Debug)]

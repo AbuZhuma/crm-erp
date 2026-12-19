@@ -5,7 +5,7 @@
 
 pub mod matching;
 pub mod run;
-mod steps;
+pub mod steps;
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};

@@ -117,6 +117,10 @@ pub fn list(
     for p in reg.processes.values() {
         out.push(showing(reg, &p.id, "process", &p.requires, &here));
     }
+    // An action's button is on a table of this section; its other tables may be anywhere.
+    for x in reg.actions.values() {
+        out.push(showing(reg, &x.id, "action", &x.requires, &here));
+    }
     for r in reg.rules.values() {
         let needs = r.targets.iter().map(|t| t.requires.clone()).collect();
         out.push(needing(reg, &r.id, "rule", needs, &all));

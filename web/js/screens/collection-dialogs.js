@@ -9,7 +9,6 @@ import { confirmDialog, openDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import { nameDialog } from "./workspace-dialogs.js";
-import { userFieldsDialog } from "./user-fields.js";
 
 const label = (text, control, error) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control, error);
 
@@ -105,7 +104,7 @@ async function archive(app, id) {
 /** The "⋯" menu of a collection: only for those who configure it. */
 export function collectionMenu(app, id) {
   return [
-    { label: t("own_fields"), run: () => userFieldsDialog(app, id) },
+    { label: t("own_fields"), run: async () => (await import("./user-fields.js")).userFieldsDialog(app, id) },
     { label: t("rename"), run: () => rename(app, id) },
     "-",
     { label: t("collection_archive"), danger: true, run: () => archive(app, id) },

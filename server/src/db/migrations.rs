@@ -265,6 +265,9 @@ const MIGRATIONS: &[&str] = &[
      ) STRICT;
      CREATE INDEX jobs_due ON jobs(due_at);
      ALTER TABLE workspaces ADD COLUMN rules_seq INTEGER NOT NULL DEFAULT 0;",
+    // 7: actions attached to collections, with the tables their targets are bound to
+    // (docs/023).
+    "ALTER TABLE collections ADD COLUMN actions TEXT NOT NULL DEFAULT '[]';",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

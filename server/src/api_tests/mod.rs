@@ -1,7 +1,9 @@
 //! Tests of the JSON API through the real router (docs/011, "checks").
 
 mod access;
+mod actions;
 mod builder;
+mod field_types;
 mod fields;
 mod jobs;
 mod limits;

@@ -150,6 +150,11 @@ pub fn records(
                         key,
                     )
                 })?;
+            // `me` in a member field is the caller.
+            let raw = match raw {
+                Some(fields::ME) if field.ty.is_member() => Some(a.member_id.as_str()),
+                other => other,
+            };
             let value = match (op.takes_value(), raw) {
                 (true, Some(raw)) => Some(
                     field

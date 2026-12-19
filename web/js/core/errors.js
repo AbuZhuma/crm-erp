@@ -30,6 +30,13 @@ const KNOWN = {
   not_in_target: "err_not_in_target",
   loop: "err_rule_loop",
   chain_too_long: "err_chain_too_long",
+  action_blocked: "err_action_blocked",
+  action_does_not_fit: "err_action_does_not_fit",
+  already_attached: "err_already_attached",
+  unknown_action: "err_unknown_action",
+  wrong_target: "err_wrong_target",
+  invalid_member: "err_invalid_member",
+  deleted: "record_in_trash",
 };
 
 export function errorText(err) {

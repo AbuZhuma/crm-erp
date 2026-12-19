@@ -6,6 +6,7 @@ key = "requests"
 schema = "requests.request"
 name = { ru = "Заявки", en = "Requests" }
 processes = ["requests.approval"]
+actions = [{ action = "requests.make_payment", targets = { payments = "payments" } }]
 
 [[collections]]
 key = "payments"
@@ -19,6 +20,15 @@ name = { ru = "Все", en = "All" }
 view = "requests.table"
 collection = "requests"
 form = "requests.request_form"
+
+[[pages]]
+name = { ru = "Мои", en = "Mine" }
+
+[[pages.blocks]]
+view = "requests.table"
+collection = "requests"
+form = "requests.request_form"
+filters = [{ field = "assignee", op = "eq", value = "me" }]
 
 [[pages]]
 name = { ru = "На согласовании", en = "In review" }

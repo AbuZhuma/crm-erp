@@ -145,6 +145,7 @@ pub(super) fn insert(
         position: at as i64,
         fields: Vec::new(),
         processes: Vec::new(),
+        actions: Vec::new(),
         revision: 1,
         created_at: j.now,
         archived_at: None,

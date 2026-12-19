@@ -8,16 +8,23 @@
 
 mod boolean;
 mod choice;
+mod clock;
 mod def;
+mod member;
 mod money;
+mod multi;
 mod number;
 mod reference;
+mod repeat;
 mod text;
 mod time;
 
 pub use def::{name_ok, Choice, FieldDef, I18n, Options, Title};
+pub use member::ME;
 pub use money::currencies;
 pub use reference::parse_id;
+#[allow(unused_imports)] // read by «Сегодня» (docs/023, part 6.3)
+pub use repeat::Repeat;
 pub use time::format_datetime;
 #[cfg(test)]
 pub use time::parse_datetime;
@@ -141,6 +148,10 @@ pub trait FieldType: Send + Sync {
     fn target(&self) -> Option<&str> {
         None
     }
+    /// For `core.member`: the value is a member of the workspace.
+    fn is_member(&self) -> bool {
+        false
+    }
 }
 
 type Build = fn(&Options) -> Result<Box<dyn FieldType>, String>;
@@ -157,7 +168,11 @@ pub const TYPES: &[(&str, Build)] = &[
     ("core.datetime", time::datetime),
     ("core.duration", number::duration),
     ("core.choice", choice::choice),
+    ("core.multi", multi::multi),
     ("core.ref", reference::reference),
+    ("core.member", member::member),
+    ("core.time", clock::clock),
+    ("core.repeat", repeat::repeat),
 ];
 
 pub fn build(type_id: &str, options: &Options) -> Result<Box<dyn FieldType>, String> {
@@ -171,7 +186,7 @@ pub fn build(type_id: &str, options: &Options) -> Result<Box<dyn FieldType>, Str
 /// The least options a type needs to be built: for fields known by ID and type only.
 fn least_options(type_id: &str) -> Options {
     match type_id {
-        "core.choice" => Options {
+        "core.choice" | "core.multi" => Options {
             options: Some(vec![Choice {
                 id: "a".into(),
                 title: Title::Plain("a".into()),
@@ -207,11 +222,12 @@ pub fn loose(id: &str, type_id: &str) -> Result<Field, String> {
     })
 }
 
-/// "No value": JSON `null` or an empty string.
+/// "No value": JSON `null`, an empty string or an empty list.
 pub fn is_empty(value: &Json) -> bool {
     match value {
         Json::Null => true,
         Json::String(s) => s.is_empty(),
+        Json::Array(a) => a.is_empty(),
         _ => false,
     }
 }

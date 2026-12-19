@@ -136,6 +136,12 @@ pub static STRINGS: Strings = Strings {
     wiki_targets: "Targets",
     wiki_actions: "What it does",
     wiki_scheme: "Scheme",
+    wiki_kind_action: "Action",
+    wiki_group_action: "Actions",
+    wiki_button: "Button",
+    wiki_button_record: "on a record",
+    wiki_button_collection: "on a table",
+    wiki_input: "Dialog fields",
     months: [
         "January",
         "February",

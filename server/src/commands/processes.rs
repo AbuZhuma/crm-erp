@@ -31,7 +31,7 @@ pub struct DetachInput {
 }
 
 /// The collection, for a member who sets up its section.
-fn open(
+pub(super) fn open(
     conn: &Connection,
     env: &Env,
     caller: &Caller,
@@ -165,6 +165,8 @@ fn journal_setup(
     };
     let meta = json!({ "process": process });
     j.record_with(conn, &a.ws.id, &a.member_id, entry, Some(meta))?;
+    // The steps members may take here changed: open tabs get their rights again.
+    crate::db::access::bump(conn, &a.ws.id)?;
     Ok(())
 }
 

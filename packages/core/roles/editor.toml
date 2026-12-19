@@ -10,4 +10,5 @@ permissions = [
     "field.read",
     "field.write",
     "process.*",
+    "action.*",
 ]

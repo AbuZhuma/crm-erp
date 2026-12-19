@@ -5,6 +5,7 @@
 //! This module is plain data and rules without the database: what a state allows, what a
 //! step needs. Package files are read into it by `packages/processes.rs`; commands use it.
 
+pub mod action;
 pub mod rule;
 pub mod schedule;
 pub mod values;
@@ -160,7 +161,8 @@ pub fn split_atom(atom: &str) -> Option<(&str, &str)> {
         .filter(|(p, s)| p.contains('.') && !s.is_empty())
 }
 
-/// The atoms that give `atom`: itself, and for a step also its process's and every step.
+/// The atoms that give `atom`: itself, for a step also its process's and every step, for
+/// an action also every action (docs/023).
 pub fn granting(atom: &str) -> Vec<String> {
     let mut out = vec![atom.to_string()];
     if let Some((process, step)) = split_atom(atom) {
@@ -168,13 +170,15 @@ pub fn granting(atom: &str) -> Vec<String> {
             out.push(format!("{ATOM_PREFIX}{process}.*"));
         }
         out.push(ALL_STEPS.to_string());
+    } else if atom.starts_with(action::ATOM_PREFIX) && atom != action::ALL_ACTIONS {
+        out.push(action::ALL_ACTIONS.to_string());
     }
     out
 }
 
 /// Does a grant of `given` give `atom`?
 pub fn covers(given: &str, atom: &str) -> bool {
-    given == atom || (split_atom(atom).is_some() && granting(atom).iter().any(|g| g == given))
+    given == atom || granting(atom).iter().any(|g| g == given)
 }
 
 /// `30d`, `12h`, `45m` → milliseconds; from one minute to a year.

@@ -17,6 +17,8 @@
 .process-state.is-current { color: var(--c-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 .process-steps { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+/* Buttons of a record's actions (docs/023), under its processes. */
+.record-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
 
 .props-process { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
 .props-process > a { margin-right: auto; }

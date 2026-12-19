@@ -19,6 +19,7 @@ impl Loader {
         self.check_forms();
         self.check_processes();
         self.check_rules();
+        self.check_actions();
         self.check_templates();
         self.check_template_rules();
         self.check_roles();

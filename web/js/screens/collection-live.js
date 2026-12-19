@@ -68,7 +68,7 @@ export class LiveRows {
 
   /** Does a shown row still pass the view's filters, as the server would decide? */
   fit(r) {
-    const p = plan(this.view.params(), this.view.fields);
+    const p = plan(this.view.params(), this.view.fields, this.view.app.store.mine?.member_id);
     if (p && !matches(p, r)) this.misfits.add(r.id);
     else this.misfits.delete(r.id);
     this.drawFresh();

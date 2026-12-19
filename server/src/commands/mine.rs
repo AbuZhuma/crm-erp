@@ -37,6 +37,9 @@ pub struct CollectionRights {
     /// Steps of the collection's processes the caller may take (their atoms).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<String>,
+    /// Actions on the collection the caller may run (their IDs, docs/023).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<String>,
 }
 
 /// What the interface asks about a section and about a collection.
@@ -125,8 +128,25 @@ pub fn mine(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<M
                 .filter(|atom| a.can(atom, &scope))
                 .collect()
         };
-        out.collections
-            .insert(c.id, CollectionRights { can, fields, steps });
+        let actions = if ro {
+            Vec::new()
+        } else {
+            c.actions
+                .iter()
+                .filter_map(|x| env.reg.actions.get(&x.action))
+                .filter(|d| a.can(&d.atom(), &scope))
+                .map(|d| d.id.clone())
+                .collect()
+        };
+        out.collections.insert(
+            c.id,
+            CollectionRights {
+                can,
+                fields,
+                steps,
+                actions,
+            },
+        );
     }
     Ok(out)
 }

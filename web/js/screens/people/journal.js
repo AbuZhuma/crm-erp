@@ -109,7 +109,10 @@ export class JournalScreen {
     if (c.entity === "section") return store.sections.has(c.entity_id) ? link(`${base}/s/${c.entity_id}`, v.name) : el("span", {}, v.name ?? "");
     if (c.entity === "collection") {
       const coll = store.collections.get(c.entity_id);
-      return coll ? link(`${base}/s/${coll.section_id}?c=${coll.id}`, v.name ?? coll.name) : el("span", {}, v.name ?? "");
+      const name = coll ? link(`${base}/s/${coll.section_id}?c=${coll.id}`, v.name ?? coll.name) : el("span", {}, v.name ?? "");
+      if (!c.op.startsWith("action_")) return name;
+      const action = title(store.actionDefs.get(c.meta?.action)?.title) || c.meta?.action || "";
+      return el("span", {}, name, ` · ${action}`);
     }
     if (c.entity === "page") {
       // A change keeps only what changed: the name and place come from the page as it is.
