@@ -9,7 +9,8 @@ import { nameDialog } from "../workspace-dialogs.js";
 import { blockProps } from "./block-props.js";
 import { formProps } from "./form-editor.js";
 import { newForm } from "./structure.js";
-import { archivePage, updatePage } from "./ops.js";
+import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
+import { processDef } from "../../core/processes.js";
 
 export function drawProps(b) {
   const s = b.sel;
@@ -46,10 +47,35 @@ function collectionProps(b, c) {
     el("h3", { class: "props-title" }, c.name),
     prop(t("kind_schema"), wikiLink(c.schema, title(schema?.title) || c.schema)),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
+    processList(b, c, schema),
     el("h4", { class: "props-sub" }, t("forms_own")),
     forms.length ? el("ul", { class: "props-links" }, forms.map((f) => el("li", {}, el("button", { type: "button", class: "btn btn-link", onclick: () => b.select({ kind: "form", id: f.id }) }, f.name)))) : el("p", { class: "text-muted" }, t("forms_none")),
     actionList([{ label: `+ ${t("form_new")}`, run: () => newForm(b, c.id) }, ...collectionMenu(app, c.id)]),
   );
+}
+
+/** Processes leading the collection's records, and those of the catalog that fit it. */
+function processList(b, c, schema) {
+  const { store } = b;
+  const attached = new Set(c.processes.map((a) => a.process));
+  const fitting = (schema?.processes ?? []).filter((id) => !attached.has(id));
+  const detach = async (p) => {
+    const text = t("process_detach_text", { process: title(p.title), name: c.name });
+    if (await confirmDialog(t("process_detach"), text, { confirm: t("process_detach"), danger: true })) detachProcess(store, c, p.id);
+  };
+  const line = (id, action) => {
+    const p = processDef(id);
+    return el("li", { class: "props-process" }, wikiLink(id, p ? title(p.title) : id), action(p));
+  };
+  return [
+    el("h4", { class: "props-sub" }, t("processes")),
+    attached.size
+      ? el("ul", { class: "props-links" }, [...attached].map((id) => line(id, (p) => el("button", { type: "button", class: "btn btn-ghost btn-small", disabled: !p, onclick: () => detach(p) }, t("process_detach")))))
+      : el("p", { class: "text-muted" }, fitting.length ? t("processes_none") : t("processes_none_fit")),
+    fitting.length
+      ? el("ul", { class: "props-links" }, fitting.map((id) => line(id, () => el("button", { type: "button", class: "btn btn-small", onclick: () => attachProcess(store, c, id) }, t("process_attach")))))
+      : null,
+  ];
 }
 
 function pageProps(b, page) {

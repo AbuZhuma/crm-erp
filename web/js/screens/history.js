@@ -8,6 +8,7 @@ import { t, title } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
 import { formatDateTime } from "../core/format.js";
 import { formatValue, typeOf } from "../fields/index.js";
+import { processDef } from "../core/processes.js";
 
 const VIA = { api: "via_api" };
 
@@ -44,21 +45,27 @@ function entry(app, change, fields) {
     details = [el("li", {}, el("span", { class: "history-field" }, `${t("owner")}: `), store.memberName(change.before?.owner), " → ", store.memberName(change.after?.owner))];
   } else if (change.op === "unlock") {
     details = [el("li", {}, t("lock_by_short", { name: store.memberName(change.before?.holder) }))];
-  } else if (change.op === "create" || change.op === "update") {
+  } else if (["create", "update", "transition"].includes(change.op)) {
     details = diff(change, fields, ctx);
   }
+  // A step names itself; its comment is part of it.
+  const step = change.op === "transition" ? processDef(change.meta?.process)?.transitions.find((s) => s.id === change.meta.transition) : null;
+  const comment = change.meta?.comment ? el("p", { class: "history-comment" }, change.meta.comment) : null;
+  const started = change.meta?.started ? el("span", { class: "badge" }, t("history_started")) : null;
   return el(
     "li",
     { class: `history-item history-${change.op}` },
     el(
       "div",
       { class: "history-head" },
-      el("span", { class: "history-op" }, t(`op_record_${change.op}`)),
+      el("span", { class: "history-op" }, step ? t("history_step", { step: title(step.title) }) : t(`op_record_${change.op}`)),
       el("span", { class: "history-who" }, store.memberName(change.actor)),
       el("time", { class: "history-at text-muted", datetime: change.at }, formatDateTime(change.at, ctx.lang, ctx.tz)),
       VIA[change.via] ? el("span", { class: "badge" }, t(VIA[change.via])) : null,
+      started,
     ),
     details.length ? el("ul", { class: "history-diff" }, details) : null,
+    comment,
   );
 }
 

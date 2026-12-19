@@ -99,6 +99,37 @@ pub fn order_sql(sort: Option<&str>, desc: bool) -> String {
     }
 }
 
+/// ` AND <filter>` for each filter, binding their values after `values`.
+fn filters_sql(filters: &[Filter], values: &mut Vec<Sql>) -> String {
+    let mut sql = String::new();
+    for f in filters {
+        let c = f.target.sql(values);
+        let v = match &f.value {
+            Some(v) => {
+                values.push(v.clone());
+                format!("?{}", values.len())
+            }
+            None => String::new(),
+        };
+        sql += &format!(" AND {}", op_sql(f.op, &c, &v));
+    }
+    sql
+}
+
+/// Does one record pass the filters? The same SQL as lists use, so a process step's
+/// conditions mean what a view's filters mean.
+pub fn matches(conn: &Connection, schema: &Schema, id: &str, filters: &[Filter]) -> Result<bool> {
+    let mut values = vec![Sql::Text(id.to_string())];
+    let cond = filters_sql(filters, &mut values);
+    let sql = format!(
+        "SELECT EXISTS (SELECT 1 FROM \"{}\" WHERE id = ?1{cond})",
+        schema.table
+    );
+    Ok(conn
+        .prepare_cached(&sql)?
+        .query_row(params_from_iter(values), |r| r.get(0))?)
+}
+
 fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
     let mut sql = String::from(" WHERE collection_id = ?1");
     let mut values = vec![Sql::Text(q.collection_id.clone())];
@@ -115,15 +146,7 @@ fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
         let v = push(&mut values, Sql::Text(list.clone()));
         sql += &format!(" AND owner_member_id IN (SELECT value FROM json_each({v}))");
     }
-    for f in &q.filters {
-        let c = f.target.sql(&mut values);
-        let v = f
-            .value
-            .clone()
-            .map(|v| push(&mut values, v))
-            .unwrap_or_default();
-        sql += &format!(" AND {}", op_sql(f.op, &c, &v));
-    }
+    sql += &filters_sql(&q.filters, &mut values);
     if let (true, Some((value, id))) = (with_cursor, &q.after) {
         let id = push(&mut values, Sql::Text(id.clone()));
         let gt = if q.desc { "<" } else { ">" };

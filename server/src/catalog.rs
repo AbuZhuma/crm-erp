@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value as Json};
 
-use crate::access::atoms::ATOMS;
+use crate::access::atoms;
 use crate::fields::{currencies, type_ops, Field, TYPES};
 use crate::packages::registry::package_of;
 use crate::packages::registry::{Form, Role, Template, View};
@@ -31,6 +31,7 @@ fn schema_json(reg: &Registry, s: &Schema) -> Json {
         "views": reg.views.values().filter(|v| s.fits(&v.requires)).map(|v| v.id.clone()).collect::<Vec<_>>(),
         "forms": reg.forms.values().filter(|f| s.fits(&f.requires)).map(|f| f.id.clone()).collect::<Vec<_>>(),
         "templates": reg.templates.values().filter(|t| t.collections.iter().any(|c| c.schema == s.id)).map(|t| t.id.clone()).collect::<Vec<_>>(),
+        "processes": reg.processes_for(&s.id).iter().map(|p| p.id.clone()).collect::<Vec<_>>(),
     })
 }
 
@@ -49,6 +50,19 @@ fn form_json(f: &Form) -> Json {
     with_kind(f, "form")
 }
 
+/// A process with its step atoms; timed steps have none.
+fn process_json(p: &crate::process::Process) -> Json {
+    let mut v = with_kind(p, "process");
+    if let Some(list) = v["transitions"].as_array_mut() {
+        for (t, json) in p.transitions.iter().zip(list) {
+            if !t.is_timed() {
+                json["permission"] = json!(p.atom(&t.id));
+            }
+        }
+    }
+    v
+}
+
 fn template_json(reg: &Registry, t: &Template) -> Json {
     let mut v = with_kind(t, "template");
     v["requires"] = json!(reg.template_requires(t));
@@ -65,9 +79,9 @@ fn role_json(r: &Role) -> Json {
 }
 
 /// Every permission atom with the narrowest object it can be granted on.
-fn atoms_json() -> Json {
+fn atoms_json(reg: &Registry) -> Json {
     const LEVELS: [&str; 4] = ["workspace", "section", "collection", "field"];
-    json!(ATOMS
+    json!(atoms::all(reg)
         .iter()
         .map(|(id, level)| json!({ "id": id, "narrowest": LEVELS[*level as usize] }))
         .collect::<Vec<_>>())
@@ -113,11 +127,12 @@ pub fn build(reg: &Registry) -> Json {
         .values()
         .map(|t| template_json(reg, t))
         .collect();
+    let processes: Vec<Json> = reg.processes.values().map(process_json).collect();
     json!({
         "packages": packages, "field_types": field_types, "view_kinds": view_kinds,
         "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles,
-        "views": views, "forms": forms, "templates": templates,
-        "permissions": atoms_json(), "currencies": currencies(),
+        "views": views, "forms": forms, "templates": templates, "processes": processes,
+        "permissions": atoms_json(reg), "currencies": currencies(),
     })
 }
 
@@ -146,6 +161,7 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
             .chain(reg.views.keys())
             .chain(reg.forms.keys())
             .chain(reg.templates.keys())
+            .chain(reg.processes.keys())
             .filter(|d| package_of(d) == id)
             .collect();
         json!({ "id": p.id, "kind": "package", "version": p.version, "title": p.title, "description": p.description, "depends": p.depends, "details": details })
@@ -168,6 +184,8 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
         form_json(f)
     } else if let Some(t) = reg.templates.get(id) {
         template_json(reg, t)
+    } else if let Some(p) = reg.processes.get(id) {
+        process_json(p)
     } else if TYPES.iter().any(|(t, _)| *t == id) {
         json!({ "id": id, "kind": "field_type", "package": package_of(id) })
     } else if VIEW_KINDS.contains(&id) {

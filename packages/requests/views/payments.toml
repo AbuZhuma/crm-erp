@@ -1,0 +1,6 @@
+id = "requests.payments"
+title = { ru = "Таблица платежей", en = "Payments table" }
+kind = "core.table"
+requires = ["requests.payment"]
+columns = ["request", "amount", "paid_on", "@owner"]
+sort = { field = "paid_on", dir = "desc" }

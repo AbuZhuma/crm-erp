@@ -20,6 +20,9 @@ pub struct Change {
     pub command_id: Option<String>,
     #[serde(serialize_with = "super::ts::serialize")]
     pub at: i64,
+    /// Details beyond before and after: the process step and its comment (docs/021).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Json>,
 }
 
 /// Names stored in the journal, mapped back to `'static` for the API types.
@@ -54,6 +57,9 @@ fn intern(s: String) -> &'static str {
         "transfer",
         "reassign",
         "unlock",
+        "transition",
+        "process_attach",
+        "process_detach",
         "positions",
         "ui",
         "api",
@@ -63,8 +69,8 @@ fn intern(s: String) -> &'static str {
 
 pub fn append(conn: &Connection, workspace_id: &str, c: &Change) -> Result<()> {
     conn.prepare_cached(
-        "INSERT INTO changes (workspace_id, seq, entity, entity_id, collection_id, op, before, after, actor_member_id, via, command_id, at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO changes (workspace_id, seq, entity, entity_id, collection_id, op, before, after, actor_member_id, via, command_id, at, meta)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
     )?
     .execute(params![
         workspace_id,
@@ -78,12 +84,13 @@ pub fn append(conn: &Connection, workspace_id: &str, c: &Change) -> Result<()> {
         c.actor,
         c.via,
         c.command_id,
-        c.at
+        c.at,
+        c.meta.as_ref().map(Json::to_string)
     ])?;
     Ok(())
 }
 
-const COLS: &str = "seq, entity, entity_id, collection_id, op, before, after, actor_member_id, via, command_id, at";
+const COLS: &str = "seq, entity, entity_id, collection_id, op, before, after, actor_member_id, via, command_id, at, meta";
 
 fn parse_json(s: Option<String>) -> Option<Json> {
     s.and_then(|s| serde_json::from_str(&s).ok())
@@ -102,6 +109,7 @@ fn from_row(r: &Row) -> rusqlite::Result<Change> {
         via: intern(r.get(8)?),
         command_id: r.get(9)?,
         at: r.get(10)?,
+        meta: parse_json(r.get(11)?),
     })
 }
 

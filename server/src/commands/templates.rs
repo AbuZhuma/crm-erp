@@ -64,7 +64,14 @@ pub fn apply(
             position: None,
             datasets: &c.datasets,
         };
-        let made = coll::insert(conn, j, reg, &a, new)?;
+        let mut made = coll::insert(conn, j, reg, &a, new)?;
+        for id in &c.processes {
+            let p = reg
+                .processes
+                .get(id)
+                .ok_or_else(|| anyhow::anyhow!("template {} names process {id}", t.id))?;
+            made = super::processes::attach_checked(conn, j, reg, &a, &made, p)?;
+        }
         keys.insert(&c.key, made.id.clone());
         collections.push(made);
     }

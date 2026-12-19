@@ -1,0 +1,78 @@
+id = "requests.approval"
+title = { ru = "Согласование заявки", en = "Request approval" }
+requires = ["requests.request"]
+field = "status"
+initial = "draft"
+
+[[states]]
+id = "draft"
+
+[[states]]
+id = "review"
+edit = ["purpose", "due"]
+
+[[states]]
+id = "approved"
+edit = false
+
+[[states]]
+id = "rejected"
+edit = ["purpose"]
+
+[[states]]
+id = "paid"
+edit = false
+final = true
+
+[[states]]
+id = "cancelled"
+edit = false
+final = true
+
+[[transitions]]
+id = "submit"
+title = { ru = "Отправить на согласование", en = "Submit for review" }
+from = ["draft"]
+to = "review"
+needs = ["title", "amount"]
+
+[[transitions]]
+id = "approve"
+title = { ru = "Одобрить", en = "Approve" }
+from = ["review"]
+to = "approved"
+comment = "optional"
+set = { approved_on = "@today" }
+
+[[transitions]]
+id = "reject"
+title = { ru = "Отклонить", en = "Reject" }
+from = ["review"]
+to = "rejected"
+comment = "required"
+
+[[transitions]]
+id = "rework"
+title = { ru = "Вернуть в черновик", en = "Back to draft" }
+from = ["rejected"]
+to = "draft"
+
+[[transitions]]
+id = "pay"
+title = { ru = "Отметить оплату", en = "Mark as paid" }
+from = ["approved"]
+to = "paid"
+
+[[transitions]]
+id = "cancel"
+title = { ru = "Отменить", en = "Cancel" }
+from = ["draft", "rejected"]
+to = "cancelled"
+comment = "optional"
+
+[[transitions]]
+id = "expire"
+title = { ru = "Отменить по сроку", en = "Expire" }
+from = ["draft"]
+to = "cancelled"
+after = "30d"

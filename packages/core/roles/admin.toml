@@ -18,4 +18,5 @@ permissions = [
     "locks.break",
     "field.read",
     "field.write",
+    "process.*",
 ]

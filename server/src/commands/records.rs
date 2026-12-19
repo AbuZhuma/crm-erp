@@ -68,7 +68,8 @@ pub fn insert(
     t: &Target,
     input: &CreateInput,
 ) -> Result<Record, ApiError> {
-    let v = values::for_create(conn, reg, &a.ws.id, t, &input.fields, &input.extra)?;
+    let fields = super::states::on_create(reg, t, &input.fields)?;
+    let v = values::for_create(conn, reg, &a.ws.id, t, &fields, &input.extra)?;
     let id = match &input.id {
         Some(raw) => client_id(conn, raw, j.now)?,
         None => new_id(),
@@ -225,6 +226,7 @@ pub fn update(
     if c.is_empty() {
         return Ok(shown(&a, &t, old));
     }
+    super::states::on_update(&env.reg, &t, &old, &c)?;
     a.require_write(&t.coll.id, c.after.keys(), "fields.")?;
     a.require_write(&t.coll.id, c.extra_after.keys(), "extra.")?;
     let extra = c

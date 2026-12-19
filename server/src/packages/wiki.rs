@@ -74,6 +74,7 @@ impl Loader {
         needed.extend(self.reg.views.keys().cloned());
         needed.extend(self.reg.forms.keys().cloned());
         needed.extend(self.reg.templates.keys().cloned());
+        needed.extend(self.reg.processes.keys().cloned());
         let code_kinds = TYPES
             .iter()
             .map(|(id, _)| *id)

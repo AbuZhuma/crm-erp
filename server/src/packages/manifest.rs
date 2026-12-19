@@ -111,6 +111,9 @@ pub struct TemplateCollection {
     pub name: I18n,
     #[serde(default)]
     pub datasets: Vec<String>,
+    /// Processes attached to the collection when the template is applied.
+    #[serde(default)]
+    pub processes: Vec<String>,
 }
 
 #[derive(Deserialize, serde::Serialize, Clone, Debug)]
@@ -118,4 +121,56 @@ pub struct TemplateCollection {
 pub struct TemplatePage {
     pub name: I18n,
     pub blocks: Vec<Block>,
+}
+
+/// `processes/<name>.toml`: the states a record of one schema or interface goes through,
+/// kept in one of its choice fields, and the steps between them (docs/021).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessFile {
+    pub id: String,
+    pub title: I18n,
+    pub requires: Vec<String>,
+    /// The choice field that holds the state; its options are the states.
+    pub field: String,
+    pub initial: String,
+    pub states: Vec<StateFile>,
+    pub transitions: Vec<TransitionFile>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StateFile {
+    pub id: String,
+    /// `true` (the default): edited as usual; `false`: read only; a list: only these fields.
+    #[serde(default = "edit_all")]
+    pub edit: toml::Value,
+    #[serde(default, rename = "final")]
+    pub is_final: bool,
+}
+
+fn edit_all() -> toml::Value {
+    toml::Value::Boolean(true)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransitionFile {
+    pub id: String,
+    pub title: I18n,
+    pub from: Vec<String>,
+    pub to: String,
+    /// Fields that must have a value.
+    #[serde(default)]
+    pub needs: Vec<String>,
+    /// Conditions on the record, as view filters.
+    #[serde(default)]
+    pub when: Vec<Filter>,
+    /// Fields the step fills itself: a value, `@today` or `@now`.
+    #[serde(default)]
+    pub set: toml::Table,
+    /// `none` (the default), `optional` or `required`.
+    pub comment: Option<String>,
+    /// Taken by itself after the record stayed this long in its state: `30d`, `12h`, `45m`.
+    pub after: Option<String>,
 }

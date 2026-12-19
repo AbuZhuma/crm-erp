@@ -179,6 +179,21 @@ pub fn update(conn: &Connection, schema: &Schema, u: &Update) -> Result<bool> {
         == 1)
 }
 
+/// Records of a collection, deleted ones too, whose `column` is empty: ID and revision.
+pub fn without_value(
+    conn: &Connection,
+    schema: &Schema,
+    collection_id: &str,
+    column: &str,
+) -> Result<Vec<(String, i64)>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT id, revision FROM \"{}\" WHERE collection_id = ?1 AND \"{column}\" IS NULL ORDER BY id",
+        schema.table
+    ))?;
+    let rows = stmt.query_map([collection_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 /// Delete (`Some(now)`) or restore (`None`). `false` on a revision mismatch.
 pub fn set_deleted(
     conn: &Connection,

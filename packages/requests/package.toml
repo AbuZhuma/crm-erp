@@ -1,0 +1,5 @@
+id = "requests"
+version = "1.0.0"
+title = { ru = "Заявки", en = "Requests" }
+description = { ru = "Заявки на расходы с согласованием и платежами.", en = "Spending requests with approval and payments." }
+depends = ["core"]

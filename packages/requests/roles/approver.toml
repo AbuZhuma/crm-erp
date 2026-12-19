@@ -1,0 +1,9 @@
+id = "requests.approver"
+title = { ru = "Согласующий", en = "Approver" }
+permissions = [
+    "section.view",
+    "records.read",
+    "field.read",
+    "process.requests.approval.approve",
+    "process.requests.approval.reject",
+]

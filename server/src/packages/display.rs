@@ -10,7 +10,7 @@ use crate::fields::Title;
 use crate::views::VIEW_KINDS;
 
 /// Views and forms serve the records of one collection, so they name one target.
-fn one_target(requires: Vec<String>) -> Result<String, String> {
+pub(super) fn one_target(requires: Vec<String>) -> Result<String, String> {
     match <[String; 1]>::try_from(requires) {
         Ok([target]) => Ok(target),
         Err(_) => Err("`requires` names one schema or interface".into()),

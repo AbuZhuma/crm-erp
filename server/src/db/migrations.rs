@@ -220,6 +220,9 @@ const MIGRATIONS: &[&str] = &[
      CREATE INDEX forms_collection ON forms(collection_id);
      CREATE INDEX forms_workspace ON forms(workspace_id);
      ALTER TABLE sections ADD COLUMN template_id TEXT;",
+    // 5: processes attached to collections, and details of a change (docs/021).
+    "ALTER TABLE collections ADD COLUMN processes TEXT NOT NULL DEFAULT '[]';
+     ALTER TABLE changes ADD COLUMN meta TEXT;",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

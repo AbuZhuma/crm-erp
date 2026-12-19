@@ -1,0 +1,6 @@
+id = "requests.table"
+title = { ru = "Таблица заявок", en = "Requests table" }
+kind = "core.table"
+requires = ["requests.request"]
+columns = ["title", "amount", "status", "due", "approved_on", "@owner", "@updated_at"]
+sort = { field = "updated_at", dir = "desc" }

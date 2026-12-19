@@ -13,7 +13,7 @@ use super::registry::{table_name, Dataset, Interface, Package, Registry, Schema}
 use crate::fields::{name_ok, Field, FieldDef, I18n};
 
 /// Kinds of details planned in docs/004 that later stages will load.
-const LATER_KINDS: &[&str] = &["actions", "processes", "rules", "metrics", "widgets"];
+const LATER_KINDS: &[&str] = &["actions", "rules", "metrics", "widgets"];
 const MAX_FIELDS: usize = 200;
 const PACKAGE_ID_MAX: usize = 20;
 
@@ -145,7 +145,7 @@ impl Loader {
                 "package.toml" => {}
                 "src" if path.is_dir() => {}
                 "interfaces" | "schemas" | "datasets" | "roles" | "views" | "forms"
-                | "templates"
+                | "templates" | "processes"
                     if path.is_dir() =>
                 {
                     self.load_kind(&name, &kind, &path)
@@ -198,6 +198,7 @@ impl Loader {
                 "views" => self.load_view(package, &id, &path),
                 "forms" => self.load_form(package, &id, &path),
                 "templates" => self.load_template(package, &id, &path),
+                "processes" => self.load_process(package, &id, &path),
                 _ => self.load_dataset(package, &id, &path),
             };
             if let Err(e) = result {

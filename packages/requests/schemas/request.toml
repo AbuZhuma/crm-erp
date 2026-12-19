@@ -1,0 +1,44 @@
+id = "requests.request"
+title = { ru = "Заявка", en = "Request" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "amount"
+type = "core.money"
+title = { ru = "Сумма", en = "Amount" }
+
+[[fields]]
+id = "purpose"
+type = "core.long_text"
+title = { ru = "Назначение", en = "Purpose" }
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Нужно к", en = "Needed by" }
+index = true
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+index = true
+options = [
+  { id = "draft", title = { ru = "Черновик", en = "Draft" } },
+  { id = "review", title = { ru = "На согласовании", en = "In review" } },
+  { id = "approved", title = { ru = "Одобрена", en = "Approved" } },
+  { id = "rejected", title = { ru = "Отклонена", en = "Rejected" } },
+  { id = "paid", title = { ru = "Оплачена", en = "Paid" } },
+  { id = "cancelled", title = { ru = "Отменена", en = "Cancelled" } },
+]
+
+[[fields]]
+id = "approved_on"
+type = "core.date"
+title = { ru = "Дата одобрения", en = "Approved on" }

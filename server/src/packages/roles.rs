@@ -1,12 +1,12 @@
 //! Roles of packages (`roles/<name>.toml`): a title and a list of permission atoms that
-//! the platform knows. A workspace gives them to members and positions (docs/013).
+//! the platform knows (checked in `processes.rs`, once processes are read). A workspace
+//! gives them to members and positions (docs/013).
 
 use std::path::Path;
 
 use super::loader::{read_toml, Loader};
 use super::manifest::RoleFile;
 use super::registry::Role;
-use crate::access::atoms;
 
 impl Loader {
     pub(super) fn load_role(&mut self, package: &str, id: &str, path: &Path) -> Result<(), String> {
@@ -17,9 +17,6 @@ impl Loader {
             return Err("a role needs at least one permission".into());
         }
         for (n, p) in f.permissions.iter().enumerate() {
-            if !atoms::known(p) {
-                return Err(format!("unknown permission `{p}`"));
-            }
             if f.permissions[..n].contains(p) {
                 return Err(format!("permission `{p}` is listed twice"));
             }

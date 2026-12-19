@@ -247,7 +247,7 @@ pub fn explain(
     }
     Ok(match q {
         Question::Permission { atom, scope } => {
-            if !atoms::known(&atom) {
+            if !atoms::known(&env.reg, &atom) {
                 return Err(ApiError::invalid(
                     "unknown_permission",
                     format!("no permission {atom}"),

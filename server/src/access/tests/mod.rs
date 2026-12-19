@@ -240,7 +240,8 @@ fn explain_always_agrees_with_the_check() {
 
 #[test]
 fn atoms_fit_their_objects() {
-    use atoms::fits;
+    let reg = crate::packages::Registry::default();
+    let fits = |atom: &str, scope: &Scope| atoms::fits(&reg, atom, scope);
     let f = |x| Scope::parse(x).unwrap();
     assert!(fits("members.invite", &f("workspace")));
     assert!(!fits("members.invite", &f("section:s")));

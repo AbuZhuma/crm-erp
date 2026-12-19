@@ -17,6 +17,7 @@ mod i18n;
 mod live;
 mod locks;
 mod packages;
+mod process;
 mod ratelimit;
 mod routes;
 #[cfg(test)]

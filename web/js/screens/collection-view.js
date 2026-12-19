@@ -20,6 +20,7 @@ import { editCell } from "./cell-edit.js";
 import { deleteRecords, reassignRecords } from "./record-actions.js";
 import { LiveRows } from "./collection-live.js";
 import { localPage, rowMarks } from "./collection-local.js";
+import { stepsMenu } from "./process-actions.js";
 
 const PAGE = 100;
 
@@ -121,7 +122,7 @@ export class CollectionView {
         align: type.align,
         sortable: field.ops.length > 0,
         sort: sortOf(field.id),
-        editable: (row) => field.write && Boolean(type.editor) && this.can("records.update") && !row.deleted_at && !this.store.lockedByOther("record", row.id),
+        editable: (row) => field.write && Boolean(type.editor) && this.can("records.update") && !row.deleted_at && !this.store.lockedByOther("record", row.id) && this.store.stateLets(this.id, row, field),
         render: (row, cell) => this.renderValue(field, type, row, cell),
       });
     }
@@ -186,6 +187,7 @@ export class CollectionView {
       el("span", { class: "cv-selected" }, t("selected_n", { n: ids.length })),
       this.can("records.delete") ? el("button", { type: "button", class: "btn btn-danger", onclick: () => deleteRecords(this.app, rows()) }, t("delete")) : null,
       this.can("records.reassign") ? el("button", { type: "button", class: "btn", onclick: () => reassignRecords(this.app, rows()) }, t("reassign")) : null,
+      stepsMenu(this.app, this.id, rows),
       el("button", { type: "button", class: "btn btn-ghost", onclick: () => this.table.selectAll(false) }, t("clear")),
     );
   }

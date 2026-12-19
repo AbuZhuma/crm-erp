@@ -82,3 +82,23 @@ export function archiveForm(store, form) {
     return true;
   });
 }
+
+/** Attach a process of the catalog to a collection; its records get the first state. */
+export function attachProcess(store, c, process) {
+  return attempt(async () => {
+    const next = await api.post(store.path(`/collections/${c.id}/processes`), { process, revision: c.revision });
+    store.putCollection(next);
+    await store.refreshRights();
+    return next;
+  });
+}
+
+/** Detach a process: the state field stays as it is, steps are no longer offered. */
+export function detachProcess(store, c, process) {
+  return attempt(async () => {
+    const next = await api.del(store.path(`/collections/${c.id}/processes/${encodeURIComponent(process)}`), { revision: c.revision });
+    store.putCollection(next);
+    await store.refreshRights();
+    return next;
+  });
+}

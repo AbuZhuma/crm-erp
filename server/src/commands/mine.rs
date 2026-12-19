@@ -34,6 +34,9 @@ pub struct CollectionRights {
     pub can: Vec<&'static str>,
     /// Readable fields (schema and user fields): `"read"` or `"write"`.
     pub fields: BTreeMap<String, &'static str>,
+    /// Steps of the collection's processes the caller may take (their atoms).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<String>,
 }
 
 /// What the interface asks about a section and about a collection.
@@ -107,8 +110,23 @@ pub fn mine(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<M
                 fields.insert(id, if write { "write" } else { "read" });
             }
         }
+        let steps = if ro {
+            Vec::new()
+        } else {
+            c.processes
+                .iter()
+                .filter_map(|x| env.reg.processes.get(&x.process))
+                .flat_map(|p| {
+                    p.transitions
+                        .iter()
+                        .filter(|t| !t.is_timed())
+                        .map(|t| p.atom(&t.id))
+                })
+                .filter(|atom| a.can(atom, &scope))
+                .collect()
+        };
         out.collections
-            .insert(c.id, CollectionRights { can, fields });
+            .insert(c.id, CollectionRights { can, fields, steps });
     }
     Ok(out)
 }

@@ -9,6 +9,7 @@ mod builder;
 mod objects;
 mod people;
 mod platform;
+mod steps;
 
 use serde_json::{json, Map, Value as Json};
 
@@ -131,6 +132,7 @@ fn collection_api(
         .map(|f| f.id())
         .collect();
     let mut fields = object_of(&schema_fields, lang);
+    steps::collection(&mut fields, reg, lang, c);
     let mut create = json!({
         "type": "object", "additionalProperties": false,
         "properties": {
@@ -256,8 +258,9 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     let mut tree = Vec::new();
     platform::add(&mut doc);
     builder::add(&mut doc);
+    steps::add(&mut doc);
     people::add(&mut doc);
-    for more in [people::schemas(), builder::schemas()] {
+    for more in [people::schemas(), builder::schemas(), steps::schemas()] {
         if let (Some(all), Json::Object(more)) =
             (doc["components"]["schemas"].as_object_mut(), more)
         {

@@ -85,7 +85,7 @@ pub struct Fields {
 }
 
 impl Fields {
-    fn get(&self, id: &str) -> Option<&Field> {
+    pub fn get(&self, id: &str) -> Option<&Field> {
         self.list.iter().find(|f| f.id() == id)
     }
 

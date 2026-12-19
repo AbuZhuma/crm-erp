@@ -89,6 +89,29 @@ impl Loader {
                     fail(&at, m);
                     continue;
                 }
+                for (n, pid) in c.processes.iter().enumerate() {
+                    let p = self.reg.processes.get(pid);
+                    if let Err(m) = self.uses(&t.package, pid, p.is_some(), "process") {
+                        fail(&at, m);
+                        continue;
+                    }
+                    let Some(p) = p else { continue };
+                    if !self.reg.fits(&c.schema, &p.requires) {
+                        let m =
+                            format!("process `{pid}` leads `{}`, not `{}`", p.requires, c.schema);
+                        fail(&at, Some(m));
+                    }
+                    let same_field = c.processes[..n]
+                        .iter()
+                        .filter_map(|o| self.reg.processes.get(o))
+                        .any(|o| o.field == p.field);
+                    if same_field || c.processes[..n].contains(pid) {
+                        fail(
+                            &at,
+                            Some(format!("process `{pid}`: field `{}` is taken", p.field)),
+                        );
+                    }
+                }
                 for d in &c.datasets {
                     let ds = self.reg.datasets.get(d);
                     if let Err(m) = self.uses(&t.package, d, ds.is_some(), "dataset") {

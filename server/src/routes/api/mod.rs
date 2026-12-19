@@ -14,6 +14,7 @@ mod me;
 mod members;
 mod org;
 mod paths;
+mod processes;
 mod records;
 mod structure;
 mod workspaces;

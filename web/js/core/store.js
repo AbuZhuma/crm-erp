@@ -3,6 +3,7 @@
 // changes; they never keep their own copies of sections or collections.
 
 import * as api from "./api.js";
+import { processDef, stateLets, useCatalog } from "./processes.js";
 
 export class Store {
   constructor(boot, catalog) {
@@ -24,6 +25,7 @@ export class Store {
     this.views = new Map(catalog.views.map((v) => [v.id, v]));
     this.packageForms = new Map(catalog.forms.map((f) => [f.id, f]));
     this.templates = new Map(catalog.templates.map((t) => [t.id, t]));
+    useCatalog(catalog);
     this.listeners = new Map();
     /** Live edit locks seen in this workspace, by `entity:id` (docs/019). */
     this.locks = new Map();
@@ -120,9 +122,26 @@ export class Store {
       ...(schema?.fields ?? []).map((f) => ({ ...f, source: "fields" })),
       ...c.fields.map((f) => ({ ...f, source: "extra" })),
     ];
+    // A state field is changed by steps only.
+    const states = new Set(this.processesOf(collectionId).map((p) => p.field));
     return list
       .filter((f) => rights[f.id])
-      .map((f) => ({ ...f, write: rights[f.id] === "write", ops: this.types.get(f.type)?.ops ?? [] }));
+      .map((f) => ({ ...f, write: rights[f.id] === "write" && !(f.source === "fields" && states.has(f.id)), ops: this.types.get(f.type)?.ops ?? [] }));
+  }
+
+  /** Processes leading a collection's records (docs/021), as the catalog defines them. */
+  processesOf(collectionId) {
+    const c = this.collections.get(collectionId);
+    return (c?.processes ?? []).map((a) => processDef(a.process)).filter(Boolean);
+  }
+
+  canStep(collectionId, atom) {
+    return !this.archived && (this.mine.collections[collectionId]?.steps ?? []).includes(atom);
+  }
+
+  /** May this field of this record be changed by hand, as its processes' states allow? */
+  stateLets(collectionId, record, field) {
+    return this.processesOf(collectionId).every((p) => stateLets(p, record?.fields?.[p.field], field.id, field.source));
   }
 
   /** The field a record is called by: the first required text field, else the first text. */

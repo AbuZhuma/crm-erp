@@ -1,7 +1,13 @@
-//! Permission atoms of the platform (docs/006, docs/013). Actions and process steps add
-//! their own in stage 5.
+//! Permission atoms of the platform (docs/006, docs/013), and those of process steps:
+//! `process.<process>.<step>`, with `process.<process>.*` and `process.*` for many at
+//! once (docs/021). Step atoms come from the loaded packages.
 
 use super::model::Scope;
+use crate::packages::Registry;
+use crate::process::{split_atom, ALL_STEPS};
+
+/// The narrowest object of a process step's atom.
+const STEP_LEVEL: u8 = 2;
 
 /// An atom and the narrowest object it can be given on.
 pub const ATOMS: &[(&str, u8)] = &[
@@ -43,15 +49,42 @@ pub const LOCKS_BREAK: &str = "locks.break";
 pub const FIELD_READ: &str = "field.read";
 pub const FIELD_WRITE: &str = "field.write";
 
-pub fn known(atom: &str) -> bool {
-    ATOMS.iter().any(|(a, _)| *a == atom)
+/// The narrowest object `atom` can be given on, if the atom exists. Steps taken by the
+/// server when their time comes (`after`) have no atom: nobody takes them.
+pub fn narrowest(reg: &Registry, atom: &str) -> Option<u8> {
+    if let Some((_, level)) = ATOMS.iter().find(|(a, _)| *a == atom) {
+        return Some(*level);
+    }
+    if atom == ALL_STEPS {
+        return Some(STEP_LEVEL);
+    }
+    let (process, step) = split_atom(atom)?;
+    let p = reg.processes.get(process)?;
+    (step == "*" || p.transition(step).is_some_and(|t| !t.is_timed())).then_some(STEP_LEVEL)
+}
+
+pub fn known(reg: &Registry, atom: &str) -> bool {
+    narrowest(reg, atom).is_some()
 }
 
 /// May `atom` be given on `scope`? Workspace-wide atoms only on the workspace, record
-/// atoms down to a collection, field atoms down to a field.
-pub fn fits(atom: &str, scope: &Scope) -> bool {
-    ATOMS
-        .iter()
-        .find(|(a, _)| *a == atom)
-        .is_some_and(|(_, narrowest)| scope.level() <= *narrowest)
+/// atoms and steps down to a collection, field atoms down to a field.
+pub fn fits(reg: &Registry, atom: &str, scope: &Scope) -> bool {
+    narrowest(reg, atom).is_some_and(|n| scope.level() <= n)
+}
+
+/// Every atom that can be given: the platform's, then `process.*`, and per process its
+/// `*` and its steps.
+pub fn all(reg: &Registry) -> Vec<(String, u8)> {
+    let mut out: Vec<(String, u8)> = ATOMS.iter().map(|(a, l)| (a.to_string(), *l)).collect();
+    if !reg.processes.is_empty() {
+        out.push((ALL_STEPS.to_string(), STEP_LEVEL));
+    }
+    for p in reg.processes.values() {
+        out.push((p.all_atom(), STEP_LEVEL));
+        for t in p.transitions.iter().filter(|t| !t.is_timed()) {
+            out.push((p.atom(&t.id), STEP_LEVEL));
+        }
+    }
+    out
 }

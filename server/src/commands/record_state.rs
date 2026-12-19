@@ -92,6 +92,9 @@ fn set_deleted(
         }
         _ => {}
     }
+    if delete {
+        super::states::on_delete(&env.reg, &t, &old)?;
+    }
     let at = delete.then_some(j.now);
     records::set_deleted(conn, &t.schema, id, old.revision, at, &a.member_id, j.now)?;
     let stamp = |v: Option<i64>| v.map_or(Json::Null, |ms| json!(ts::format(ms)));

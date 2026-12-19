@@ -26,6 +26,8 @@ export function queueCreate(app, collId, body, key) {
   const me = store.mine.member_id;
   const at = nowIso();
   const empty = Object.fromEntries(store.fieldsOf(collId).filter((f) => f.source === "fields").map((f) => [f.id, null]));
+  // The server starts a new record in each process's first state; so does the copy.
+  for (const p of store.processesOf(collId)) empty[p.field] = p.initial;
   const local = { id: body.id, collection_id: collId, revision: 1, owner: me, created_at: at, created_by: me, updated_at: at, updated_by: me, deleted_at: null, fields: { ...empty, ...body.fields }, extra: { ...body.extra }, pending: true };
   const path = store.path(`/collections/${collId}/records`);
   return queue(app, { op: "create", record_id: body.id, collection_id: collId, method: "POST", path, body, key }, local);

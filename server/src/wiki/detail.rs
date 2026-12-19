@@ -10,7 +10,7 @@ use crate::packages::registry::package_of;
 use crate::packages::Registry;
 use crate::views::Dir;
 
-fn push(lists: &mut Vec<List>, heading: &str, items: Vec<Link>) {
+pub(super) fn push(lists: &mut Vec<List>, heading: &str, items: Vec<Link>) {
     if !items.is_empty() {
         lists.push(List {
             heading: heading.to_string(),
@@ -19,12 +19,16 @@ fn push(lists: &mut Vec<List>, heading: &str, items: Vec<Link>) {
     }
 }
 
-fn links<'a>(reg: &Registry, ids: impl IntoIterator<Item = &'a String>, lang: &str) -> Vec<Link> {
+pub(super) fn links<'a>(
+    reg: &Registry,
+    ids: impl IntoIterator<Item = &'a String>,
+    lang: &str,
+) -> Vec<Link> {
     ids.into_iter().map(|id| link(reg, id, lang)).collect()
 }
 
 /// A field of `target` (a schema or interface) by its title, with the ID as the note.
-fn field(reg: &Registry, target: &str, id: &str, lang: &str) -> Link {
+pub(super) fn field(reg: &Registry, target: &str, id: &str, lang: &str) -> Link {
     let text = reg
         .schema(target)
         .and_then(|s| s.field(id))
@@ -80,6 +84,7 @@ pub fn page(reg: &Registry, id: &str, t: &Strings) -> Option<Page> {
         "view" => view(reg, id, t, &mut p),
         "form" => form(reg, id, t, &mut p),
         "template" => template(reg, id, t, &mut p),
+        "process" => super::process_page::process(reg, id, t, &mut p),
         _ => {
             let atoms = reg.roles[id].permissions.iter().map(|a| plain(a.clone()));
             push(&mut p.lists, t.wiki_permissions, atoms.collect());
@@ -199,7 +204,7 @@ fn schema(reg: &Registry, id: &str, t: &Strings, p: &mut Page) {
     push(&mut p.lists, t.wiki_used_in, links(reg, templates, lang));
 }
 
-fn fitting(reg: &Registry, target: &str, t: &Strings, p: &mut Page) {
+pub(super) fn fitting(reg: &Registry, target: &str, t: &Strings, p: &mut Page) {
     let schemas = reg.schemas_fitting(target).into_iter().map(|s| &s.id);
     push(&mut p.lists, t.wiki_compatible, links(reg, schemas, t.code));
 }

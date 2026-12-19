@@ -12,6 +12,7 @@ use crate::access::Scope;
 use crate::db::roles::{self, Role};
 use crate::db::{self, new_id};
 use crate::error::ApiError;
+use crate::packages::Registry;
 
 pub const MAX_ROLES: i64 = 100;
 
@@ -60,14 +61,14 @@ fn find(conn: &Connection, a: &Access, id: &str) -> Result<Role, ApiError> {
     roles::get(conn, &a.ws.id, id)?.ok_or_else(|| ApiError::not_found("role"))
 }
 
-fn check(list: &[String]) -> Result<Vec<String>, ApiError> {
+fn check(reg: &Registry, list: &[String]) -> Result<Vec<String>, ApiError> {
     let bad = |m: String| ApiError::invalid("invalid_permission", m).field("permissions");
     if list.is_empty() {
         return Err(bad("at least one permission".into()));
     }
     let mut out: Vec<String> = Vec::new();
     for p in list {
-        if !atoms::known(p) {
+        if !atoms::known(reg, p) {
             return Err(bad(format!("unknown permission `{p}`")));
         }
         if !out.contains(p) {
@@ -119,7 +120,7 @@ pub fn create(
 ) -> Result<Json, ApiError> {
     let a = open(conn, env, caller, ws)?;
     let name = clean_name(&input.name, "name")?;
-    let permissions = check(&input.permissions)?;
+    let permissions = check(&env.reg, &input.permissions)?;
     if roles::count(conn, ws)? >= MAX_ROLES {
         return Err(ApiError::conflict(
             "limit_reached",
@@ -150,7 +151,7 @@ pub fn update(
         None => old.name.clone(),
     };
     let permissions = match &input.permissions {
-        Some(p) => check(p)?,
+        Some(p) => check(&env.reg, p)?,
         None => old.permissions.clone(),
     };
     let (mut before, mut after) = (Map::new(), Map::new());

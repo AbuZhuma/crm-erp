@@ -17,7 +17,9 @@ impl Loader {
         self.check_datasets();
         self.check_views();
         self.check_forms();
+        self.check_processes();
         self.check_templates();
+        self.check_roles();
         self.check_wiki();
     }
 
@@ -103,6 +105,7 @@ impl Loader {
             ("view", self.reg.views.keys().cloned().collect()),
             ("form", self.reg.forms.keys().cloned().collect()),
             ("template", self.reg.templates.keys().cloned().collect()),
+            ("process", self.reg.processes.keys().cloned().collect()),
             (
                 "view kind",
                 VIEW_KINDS.iter().map(|id| id.to_string()).collect(),

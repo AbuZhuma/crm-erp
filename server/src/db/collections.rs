@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Row};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
 use crate::fields::FieldDef;
@@ -19,6 +19,8 @@ pub struct Collection {
     pub position: i64,
     /// User fields; their values are in each record's `extra`.
     pub fields: Vec<FieldDef>,
+    /// Processes leading its records (docs/021).
+    pub processes: Vec<Attached>,
     pub revision: i64,
     #[serde(serialize_with = "super::ts::serialize")]
     pub created_at: i64,
@@ -26,7 +28,16 @@ pub struct Collection {
     pub archived_at: Option<i64>,
 }
 
-const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at";
+/// A process attached to a collection. Who attached it acts for its timed steps; when,
+/// the journal tells.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Attached {
+    pub process: String,
+    /// Member ID.
+    pub by: String,
+}
+
+const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at, processes";
 
 /// User fields are stored as the JSON the API shows; read back with the same strict parser.
 pub fn parse_fields(json: &str) -> Result<Vec<FieldDef>> {
@@ -39,7 +50,7 @@ pub fn parse_fields(json: &str) -> Result<Vec<FieldDef>> {
         .collect()
 }
 
-fn from_row(r: &Row) -> rusqlite::Result<(Collection, String)> {
+fn from_row(r: &Row) -> rusqlite::Result<(Collection, String, String)> {
     Ok((
         Collection {
             id: r.get(0)?,
@@ -49,24 +60,28 @@ fn from_row(r: &Row) -> rusqlite::Result<(Collection, String)> {
             name: r.get(4)?,
             position: r.get(5)?,
             fields: Vec::new(),
+            processes: Vec::new(),
             revision: r.get(7)?,
             created_at: r.get(8)?,
             archived_at: r.get(9)?,
         },
         r.get(6)?,
+        r.get(10)?,
     ))
 }
 
-fn finish((mut c, fields): (Collection, String)) -> Result<Collection> {
+fn finish((mut c, fields, processes): (Collection, String, String)) -> Result<Collection> {
     c.fields =
         parse_fields(&fields).with_context(|| format!("user fields of collection {}", c.id))?;
+    c.processes = serde_json::from_str(&processes)
+        .with_context(|| format!("processes of collection {}", c.id))?;
     Ok(c)
 }
 
 pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
     conn.execute(
         &format!(
-            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
+            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
         ),
         params![
             c.id,
@@ -78,7 +93,8 @@ pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
             serde_json::to_string(&c.fields)?,
             c.revision,
             c.created_at,
-            c.archived_at
+            c.archived_at,
+            serde_json::to_string(&c.processes)?
         ],
     )?;
     Ok(())
@@ -140,6 +156,14 @@ pub fn set_fields(conn: &Connection, id: &str, fields: &[FieldDef]) -> Result<()
     conn.execute(
         "UPDATE collections SET fields = ?2, revision = revision + 1 WHERE id = ?1",
         params![id, serde_json::to_string(fields)?],
+    )?;
+    Ok(())
+}
+
+pub fn set_processes(conn: &Connection, id: &str, list: &[Attached]) -> Result<()> {
+    conn.execute(
+        "UPDATE collections SET processes = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, serde_json::to_string(list)?],
     )?;
     Ok(())
 }

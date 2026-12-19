@@ -130,6 +130,7 @@ strings! {
     wiki_kind_form,
     wiki_kind_template,
     wiki_kind_role,
+    wiki_kind_process,
     wiki_group_field_type,
     wiki_group_view_kind,
     wiki_group_interface,
@@ -139,6 +140,7 @@ strings! {
     wiki_group_form,
     wiki_group_template,
     wiki_group_role,
+    wiki_group_process,
     wiki_version,
     wiki_depends,
     wiki_fields,
@@ -163,6 +165,14 @@ strings! {
     wiki_ops,
     wiki_asc,
     wiki_desc,
+    wiki_field_state,
+    wiki_initial,
+    wiki_states,
+    wiki_steps,
+    wiki_final,
+    wiki_read_only,
+    wiki_edit_only,
+    wiki_timed,
 }
 
 impl Strings {

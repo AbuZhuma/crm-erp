@@ -67,7 +67,7 @@ pub fn schemas() -> Json {
         "FromTemplate": { "type": "object", "properties": { "template": s(), "name": s(), "parent_id": { "type": ["string", "null"] }, "position": int() }, "required": ["template"] },
         "TemplateResult": { "type": "object", "properties": { "section": reference("Section"), "collections": arr("Collection"), "pages": arr("Page") }, "required": ["section", "collections", "pages"] },
         "Compatible": { "type": "object", "properties": {
-            "id": s(), "kind": { "enum": ["schema", "view", "form", "template"] }, "fits": { "type": "boolean" },
+            "id": s(), "kind": { "enum": ["schema", "view", "form", "process", "template"] }, "fits": { "type": "boolean" },
             "collections": strings(),
             "missing": { "type": "array", "items": { "type": "object", "properties": { "needs": s(), "given_by": strings() }, "required": ["needs", "given_by"] } },
         }, "required": ["id", "kind", "fits"] },

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use super::manifest::{InterfaceField, TemplateCollection, TemplatePage};
 use crate::fields::{loose, Field, I18n};
+use crate::process::Process;
 use crate::views::{Fields, Filter, Group, Sort};
 
 #[derive(Default)]
@@ -19,6 +20,7 @@ pub struct Registry {
     pub views: BTreeMap<String, View>,
     pub forms: BTreeMap<String, Form>,
     pub templates: BTreeMap<String, Template>,
+    pub processes: BTreeMap<String, Process>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -165,6 +167,9 @@ impl Registry {
         if let Some(t) = self.templates.get(detail_id) {
             return Some(&t.title);
         }
+        if let Some(p) = self.processes.get(detail_id) {
+            return Some(&p.title);
+        }
         self.datasets.get(detail_id).map(|d| &d.title)
     }
 
@@ -209,6 +214,14 @@ impl Registry {
         out.sort();
         out.dedup();
         out
+    }
+
+    /// Processes that can lead records of `schema`.
+    pub fn processes_for(&self, schema: &str) -> Vec<&Process> {
+        self.processes
+            .values()
+            .filter(|p| self.fits(schema, &p.requires))
+            .collect()
     }
 
     /// Roles of the packages → their permissions, for the access rules.

@@ -16,7 +16,7 @@ pub struct Item {
     pub id: String,
     pub kind: &'static str,
     pub fits: bool,
-    /// Views and forms: collections of the section they can show.
+    /// Views, forms and processes: collections of the section they can serve.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub collections: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -63,7 +63,7 @@ fn needing(
     }
 }
 
-/// A view or form: it shows one collection of the section.
+/// A view, form or process: it serves one collection of the section.
 fn showing(
     reg: &Registry,
     id: &str,
@@ -113,6 +113,9 @@ pub fn list(
     }
     for f in reg.forms.values() {
         out.push(showing(reg, &f.id, "form", &f.requires, &here));
+    }
+    for p in reg.processes.values() {
+        out.push(showing(reg, &p.id, "process", &p.requires, &here));
     }
     for t in reg.templates.values() {
         out.push(needing(

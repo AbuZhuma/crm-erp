@@ -62,7 +62,11 @@ pub fn explain(snap: &Snapshot, member: &str, atom: &str, scope: &Scope) -> Expl
         _ => "role",
     };
     let mut candidates = Vec::new();
-    for g in d.grants.iter().filter(|g| g.permission == atom) {
+    for g in d
+        .grants
+        .iter()
+        .filter(|g| crate::process::covers(&g.permission, atom))
+    {
         let (Some(subject), Some(object)) = (
             subject_rank(&g.subject, member, positions),
             object_of(&g.scope),
@@ -88,7 +92,7 @@ pub fn explain(snap: &Snapshot, member: &str, atom: &str, scope: &Scope) -> Expl
         let has = d
             .roles
             .get(&a.role)
-            .is_some_and(|p| p.iter().any(|x| x == atom));
+            .is_some_and(|p| p.iter().any(|x| crate::process::covers(x, atom)));
         let (true, Some(_), Some(object)) = (
             has,
             subject_rank(&a.subject, member, positions),

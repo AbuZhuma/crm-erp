@@ -9,7 +9,7 @@ import { errorText } from "../../core/errors.js";
 import { confirmDialog } from "../../ui/dialog.js";
 import { toast } from "../../ui/toast.js";
 import { actionList } from "../builder/props.js";
-import { LEVELS, atomLabel, atoms, levelLabel, loadOrg, roleName } from "./org.js";
+import { LEVELS, atomLabel, atoms, isStepAtom, levelLabel, loadOrg, roleName } from "./org.js";
 
 const NEW = "new";
 
@@ -141,13 +141,14 @@ export class RolesScreen {
 /** Atoms as checkboxes in groups by level; `picked()` gives the ticked ones. */
 export function atomGrid(store, selected, readOnly) {
   const boxes = [];
-  const groups = LEVELS.map((level) => {
-    const list = atoms(store).filter((a) => a.narrowest === level);
+  // Steps have long names: their group takes the whole width.
+  const sets = [...LEVELS.map((level) => [levelLabel(level), atoms(store).filter((a) => a.narrowest === level && !isStepAtom(a.id)), ""]), [t("level_steps"), atoms(store).filter((a) => isStepAtom(a.id)), " atom-group-wide"]];
+  const groups = sets.map(([label, list, wide]) => {
     if (!list.length) return null;
     return el(
       "fieldset",
-      { class: "atom-group" },
-      el("legend", { class: "field-label" }, levelLabel(level)),
+      { class: `atom-group${wide}` },
+      el("legend", { class: "field-label" }, label),
       list.map((a) => {
         const box = el("input", { type: "checkbox", class: "checkbox", checked: selected.includes(a.id), disabled: readOnly });
         boxes.push({ id: a.id, box });

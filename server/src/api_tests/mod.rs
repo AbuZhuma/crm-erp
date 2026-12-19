@@ -11,6 +11,7 @@ mod offline;
 mod perf;
 mod perf_access;
 mod pipeline;
+mod processes;
 mod records;
 mod rights;
 mod structure;

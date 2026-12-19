@@ -1,0 +1,12 @@
+id = "requests.request_form"
+title = { ru = "Заявка", en = "Request" }
+requires = ["requests.request"]
+
+[[groups]]
+title = { ru = "Главное", en = "Main" }
+columns = 2
+fields = ["title", "amount", "due", "status", "approved_on"]
+
+[[groups]]
+title = { ru = "Назначение", en = "Purpose" }
+fields = ["purpose"]

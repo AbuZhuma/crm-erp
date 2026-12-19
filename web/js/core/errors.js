@@ -16,6 +16,11 @@ const KNOWN = {
   field_exists: "err_field_exists",
   field_has_data: "err_field_has_data",
   field_has_gaps: "err_field_has_gaps",
+  field_managed: "err_field_managed",
+  state_forbids_edit: "err_state_forbids_edit",
+  transition_blocked: "err_step_blocked",
+  wrong_state: "err_wrong_state",
+  comment_required: "err_comment_required",
 };
 
 export function errorText(err) {

@@ -1,0 +1,20 @@
+/* Processes (docs/021): the bar of the record panel, with the chain of states and the
+   steps out of the current one, and process lines of the builder and the history. */
+
+.process-bars { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.process-bar { padding: var(--s2) var(--s3); border: 1px solid var(--c-border); border-radius: var(--radius); background: var(--c-panel); }
+
+/* States in a row, joined by a line: the chain reads left to right. */
+.process-chain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) 0; list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); }
+.process-state { display: flex; align-items: center; color: var(--c-text-muted); }
+.process-state + .process-state::before { content: ""; width: var(--s3); height: 1px; margin: 0 var(--s1); background: var(--c-border-strong); }
+.process-state { white-space: nowrap; }
+.process-state.is-final { font-style: italic; }
+.process-state.is-current { color: var(--c-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.process-steps { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+
+.props-process { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s1) 0; }
+
+.history-comment { margin: var(--s1) 0 0; padding-left: var(--s2); border-left: 2px solid var(--c-border); white-space: pre-wrap; overflow-wrap: anywhere; }
+.history-transition { border-left-color: var(--c-accent); }

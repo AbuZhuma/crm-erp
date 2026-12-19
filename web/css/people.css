@@ -69,6 +69,7 @@
 .atom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s3); }
 .atom-group { margin: 0; padding: var(--s2) var(--s3); border: 1px solid var(--c-border); border-radius: var(--radius); }
 .atom-group .check-row { padding: 2px 0; }
+.atom-group-wide { grid-column: 1 / -1; }
 .atom-id { margin-left: auto; font-size: var(--fs-sm); }
 
 /* Why there is access ------------------------------------------------------------------------- */

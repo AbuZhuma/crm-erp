@@ -25,12 +25,16 @@ pub mod members;
 pub mod mine;
 pub mod pages;
 pub mod positions;
+pub mod processes;
 pub mod read;
 mod record_state;
 pub mod records;
 pub mod roles;
 pub mod sections;
+mod states;
+pub mod step_checks;
 pub mod templates;
+pub mod transitions;
 pub mod user_fields;
 mod values;
 pub mod workspaces;
@@ -125,6 +129,18 @@ impl Journal {
         member_id: &str,
         e: Entry,
     ) -> anyhow::Result<i64> {
+        self.record_with(conn, workspace_id, member_id, e, None)
+    }
+
+    /// An entry with details beyond before and after (`changes.meta`).
+    pub fn record_with(
+        &mut self,
+        conn: &Connection,
+        workspace_id: &str,
+        member_id: &str,
+        e: Entry,
+        meta: Option<Json>,
+    ) -> anyhow::Result<i64> {
         let seq = db::workspaces::next_seq(conn, workspace_id)?;
         let change = Change {
             seq,
@@ -138,6 +154,7 @@ impl Journal {
             via: self.via.name(),
             command_id: self.command_id.clone(),
             at: self.now,
+            meta,
         };
         db::changes::append(conn, workspace_id, &change)?;
         self.events.push(Event {

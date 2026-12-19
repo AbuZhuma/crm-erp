@@ -6,12 +6,14 @@ import { el, fill } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
 import { createCollection } from "../collection-dialogs.js";
 import { createSection } from "../section-dialogs.js";
+import { processDef } from "../../core/processes.js";
+import { attachProcess } from "./ops.js";
 
-const KINDS = ["schema", "view", "form", "template"];
+const KINDS = ["schema", "view", "form", "process", "template"];
 
-/** The title of any detail the client knows: schema, interface, view, form, template. */
+/** The title of any detail the client knows: schema, interface, view, form, process, template. */
 export function detailTitle(store, id) {
-  const d = store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
+  const d = store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
   return title(d?.title) || id;
 }
 
@@ -68,9 +70,17 @@ function action(b, i) {
   if (i.kind === "schema") return button(`+ ${t("collection")}`, () => createCollection(app, b.id, { schema: i.id, onMade: (c) => b.select({ kind: "collection", id: c.id }) }));
   if (i.kind === "view") return button(`+ ${t("cat_to_page")}`, () => b.addView(i));
   if (i.kind === "template") return button(`+ ${t("section")}`, () => createSection(app, null, { template: i.id }));
+  if (i.kind === "process") return processAction(b, i, button);
   // A package form goes to the chosen block, if the block's collection fits it.
   const page = b.page();
   const block = b.sel?.kind === "block" && page ? page.blocks[b.sel.n] : null;
   const fits = Boolean(block) && i.collections.includes(block.collection);
   return button(t("cat_use_form"), () => b.useForm(i.id), !fits, fits ? null : t("cat_use_form_hint"));
+}
+
+/** A process is attached to the chosen collection, if it fits and is not attached yet. */
+function processAction(b, i, button) {
+  const c = b.sel?.kind === "collection" ? b.store.collections.get(b.sel.id) : null;
+  const fits = Boolean(c) && i.collections.includes(c.id) && !c.processes.some((a) => a.process === i.id);
+  return button(t("process_attach"), () => attachProcess(b.store, c, i.id), !fits, fits ? null : t("cat_attach_hint"));
 }

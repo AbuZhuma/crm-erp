@@ -1,0 +1,37 @@
+id = "requests.requests"
+title = { ru = "Заявки", en = "Requests" }
+
+[[collections]]
+key = "requests"
+schema = "requests.request"
+name = { ru = "Заявки", en = "Requests" }
+processes = ["requests.approval"]
+
+[[collections]]
+key = "payments"
+schema = "requests.payment"
+name = { ru = "Платежи", en = "Payments" }
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "requests.table"
+collection = "requests"
+form = "requests.request_form"
+
+[[pages]]
+name = { ru = "На согласовании", en = "In review" }
+
+[[pages.blocks]]
+view = "requests.table"
+collection = "requests"
+form = "requests.request_form"
+filters = [{ field = "status", op = "eq", value = "review" }]
+
+[[pages]]
+name = { ru = "Платежи", en = "Payments" }
+
+[[pages.blocks]]
+view = "requests.payments"
+collection = "payments"

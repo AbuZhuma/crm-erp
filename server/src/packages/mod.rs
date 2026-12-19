@@ -7,6 +7,8 @@
 mod display;
 mod loader;
 mod manifest;
+mod process_checks;
+mod processes;
 pub mod registry;
 mod roles;
 mod templates;
@@ -44,3 +46,5 @@ pub fn load(dir: &Path) -> Result<Registry, LoadError> {
 mod tests;
 #[cfg(test)]
 mod tests_display;
+#[cfg(test)]
+mod tests_processes;

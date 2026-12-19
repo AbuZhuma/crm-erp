@@ -208,22 +208,26 @@ impl Rights {
         if self.owner {
             return true;
         }
-        let Some(per) = self.atoms.get(atom) else {
-            return false;
-        };
+        // A process step is also given by `process.<process>.*` and `process.*`; the
+        // grants of all of them compete by the same rule.
         let mut best: Option<Rank> = None;
-        snap.walk(scope, |at, object| {
-            if let Some(b) = per.get(at) {
-                let r = Rank {
-                    subject: b.subject,
-                    object,
-                    deny: b.deny,
-                };
-                if best.is_none_or(|x| r > x) {
-                    best = Some(r);
+        for key in crate::process::granting(atom) {
+            let Some(per) = self.atoms.get(&key) else {
+                continue;
+            };
+            snap.walk(scope, |at, object| {
+                if let Some(b) = per.get(at) {
+                    let r = Rank {
+                        subject: b.subject,
+                        object,
+                        deny: b.deny,
+                    };
+                    if best.is_none_or(|x| r > x) {
+                        best = Some(r);
+                    }
                 }
-            }
-        });
+            });
+        }
         best.is_some_and(|r| !r.deny)
     }
 }

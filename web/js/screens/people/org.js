@@ -5,6 +5,7 @@
 import * as api from "../../core/api.js";
 import { el } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
+import { stepAtomLabel } from "../../core/processes.js";
 
 /** Members, positions and roles, fresh from the server. */
 export async function loadOrg(store) {
@@ -87,7 +88,9 @@ export function scopeOptions(store, narrowest = "field") {
 
 /** Atoms of the platform from the catalog, `{ id, narrowest }`. */
 export const atoms = (store) => store.catalog.permissions;
-export const atomLabel = (id) => t(`atom_${id.replace(".", "_")}`);
+export const atomLabel = (id) => stepAtomLabel(id) ?? t(`atom_${id.replace(".", "_")}`);
+/** Steps of processes have a group of their own among the rights. */
+export const isStepAtom = (id) => id.startsWith("process.");
 export const levelLabel = (level) => t(`level_${level}`);
 export { LEVELS };
 

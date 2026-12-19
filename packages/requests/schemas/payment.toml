@@ -1,0 +1,23 @@
+id = "requests.payment"
+title = { ru = "Платёж", en = "Payment" }
+
+[[fields]]
+id = "request"
+type = "core.ref"
+title = { ru = "Заявка", en = "Request" }
+target = "requests.request"
+required = true
+index = true
+
+[[fields]]
+id = "amount"
+type = "core.money"
+title = { ru = "Сумма", en = "Amount" }
+required = true
+
+[[fields]]
+id = "paid_on"
+type = "core.date"
+title = { ru = "Дата оплаты", en = "Paid on" }
+required = true
+index = true

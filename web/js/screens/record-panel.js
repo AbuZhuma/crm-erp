@@ -14,6 +14,7 @@ import { tabs } from "../ui/tabs.js";
 import { createRecord, deleteRecords, reassignRecords, restoreRecords, saveRecord } from "./record-actions.js";
 import { showHistory } from "./history.js";
 import { PanelLock } from "./record-lock.js";
+import { processBar } from "./process-bar.js";
 
 export class RecordPanel {
   constructor(app, node) {
@@ -178,7 +179,8 @@ export class RecordPanel {
     if (other) this.notice.append(this.lock.note(other));
     if (r?.pending) this.notice.append(el("p", { class: "message message-info" }, t("record_not_sent")));
     const writable = r ? this.can("records.update") && !r.deleted_at && !other : this.can("records.create");
-    const fields = store.fieldsOf(this.collId).map((f) => (writable ? f : { ...f, write: false }));
+    // A process's state may close fields to editing by hand.
+    const fields = store.fieldsOf(this.collId).map((f) => (writable && store.stateLets(this.collId, r, f) ? f : { ...f, write: false }));
     const save = el("button", { type: "submit", class: "btn btn-primary", disabled: Boolean(r) }, r ? t("save") : t("create"));
     const error = el("div", { class: "field-error", role: "alert" });
     const form = new RecordForm(fields, r, this.app.ctx, {
@@ -193,7 +195,7 @@ export class RecordPanel {
     });
     this.form = form;
     if (r && writable) form.node.addEventListener("focusin", () => this.lock.begin());
-    append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, form.node]);
+    append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, processBar(this.app, this), form.node]);
     const foot = writable
       ? el("form", { class: "detail-foot", onsubmit: (e) => (e.preventDefault(), this.submit(save, error)) }, save, el("button", { type: "button", class: "btn", onclick: () => (r ? this.revert() : this.close()) }, t("cancel")), error)
       : null;

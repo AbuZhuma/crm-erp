@@ -219,12 +219,12 @@ pub fn grant(
     let a = open(conn, env, caller, ws, Need::Write)?;
     let who = subject(&a, &input.subject)?;
     let on = scope(conn, env, &a, &input.scope)?;
-    if !atoms::known(&input.permission) {
+    if !atoms::known(&env.reg, &input.permission) {
         return Err(
             ApiError::invalid("invalid_permission", "unknown permission").field("permission"),
         );
     }
-    if !atoms::fits(&input.permission, &on) {
+    if !atoms::fits(&env.reg, &input.permission, &on) {
         return Err(ApiError::invalid(
             "invalid_scope",
             format!("`{}` cannot be given on `{on}`", input.permission),

@@ -9,4 +9,5 @@ permissions = [
     "records.restore",
     "field.read",
     "field.write",
+    "process.*",
 ]
