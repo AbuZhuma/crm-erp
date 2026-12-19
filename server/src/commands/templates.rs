@@ -14,7 +14,7 @@ use crate::db::collections::Collection;
 use crate::db::pages::Page;
 use crate::db::sections::Section;
 use crate::error::ApiError;
-use crate::views::Block;
+use crate::views::{Block, PageBlock};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,12 +93,14 @@ pub fn apply(
     }
     let mut made_pages = Vec::new();
     for p in &t.pages {
-        let blocks: Vec<Block> = p
+        let blocks: Vec<PageBlock> = p
             .blocks
             .iter()
-            .map(|b| Block {
-                collection: keys[b.collection.as_str()].clone(),
-                ..b.clone()
+            .map(|b| {
+                PageBlock::View(Block {
+                    collection: keys[b.collection.as_str()].clone(),
+                    ..b.clone()
+                })
             })
             .collect();
         let name = clean_name(p.name.get(lang), "name")?;

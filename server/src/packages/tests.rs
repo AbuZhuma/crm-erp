@@ -31,6 +31,9 @@ impl Fixture {
         for id in crate::views::VIEW_KINDS {
             f.wiki("core", id.trim_start_matches("core."));
         }
+        for (id, _) in crate::metrics::widget::WIDGET_KINDS {
+            f.wiki("core", id.trim_start_matches("core."));
+        }
         f.write("a/package.toml", &pkg("a", &["core"]));
         f.wiki("a", "index");
         f.write("a/schemas/item.toml", SCHEMA_ITEM);
@@ -229,10 +232,7 @@ fn wiki_is_complete_and_has_no_orphans() {
 }
 
 #[test]
-fn later_kinds_and_strays() {
-    let f = Fixture::new("later");
-    f.write("a/metrics/flow.toml", "id = \"a.flow\"");
-    f.expect("not supported yet");
+fn strays() {
     let g = Fixture::new("stray");
     g.write("a/notes.txt", "x");
     g.expect("unknown file or folder");

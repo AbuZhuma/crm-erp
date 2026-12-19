@@ -1,0 +1,124 @@
+// A widget block of a page (docs/023): its frame and title, and the kind that draws it,
+// loaded the first time a page shows one. What it shows is read again when records of
+// its tables change — at most once a second, and only while the block is on screen and
+// the tab is open; changes seen while hidden are read once it is shown again.
+
+import * as api from "../core/api.js";
+import { el, fill } from "../core/dom.js";
+import { t, title } from "../core/i18n.js";
+import { errorText } from "../core/errors.js";
+
+const MIN_GAP = 1000;
+const kinds = new Map();
+
+/** The module of a kind, loaded once for every block that shows one. */
+function kindModule(store, kind) {
+  if (!kinds.has(kind)) {
+    const module = store.catalog.widget_kinds.find((k) => k.id === kind)?.module;
+    const url = module ? new URL(`../../${module}`, import.meta.url).href : null;
+    kinds.set(kind, url ? import(url) : Promise.reject(new Error(`unknown kind ${kind}`)));
+  }
+  return kinds.get(kind);
+}
+
+export class WidgetBlock {
+  /** `onOpen(row, collId)`, `onNew(collId)`: what a list does with its records. */
+  constructor(app, page, n, block, { onOpen, onNew }) {
+    this.app = app;
+    this.page = page;
+    this.n = n;
+    this.block = block;
+    this.def = app.store.catalog.widgets.find((w) => w.id === block.widget) ?? null;
+    this.colls = new Set(Object.values(block.targets ?? {}));
+    this.cleanups = [];
+    this.seq = 0;
+    this.last = 0;
+    this.visible = false;
+    this.dirty = true;
+    /** What the kind keeps between drawings, such as "shown as a table". */
+    this.state = {};
+    this.toolsNode = el("div", { class: "widget-tools" });
+    this.body = el("div", { class: "widget-body" }, el("p", { class: "text-muted" }, t("loading")));
+    const name = this.def ? title(this.def.title) : block.widget;
+    this.node = el("section", { class: `widget span-${Math.min(4, Math.max(1, block.width ?? 2))}`, "aria-label": name }, el("header", { class: "widget-head" }, el("h2", { class: "widget-title" }, name), this.toolsNode), this.body);
+    this.view = {
+      app,
+      def: this.def,
+      block,
+      state: this.state,
+      open: onOpen,
+      add: onNew,
+      tools: (...nodes) => this.toolsNode.append(...nodes),
+      onDestroy: (fn) => this.cleanups.push(fn),
+    };
+    const { store } = app;
+    const touched = (r) => !r.collection_id || this.colls.has(r.collection_id);
+    this.off = [store.on("record", (r) => touched(r) && this.soon()), store.on("record-gone", (r) => touched(r) && this.soon()), store.on("mine", () => this.soon())];
+    this.onShow = () => this.wake();
+    document.addEventListener("visibilitychange", this.onShow);
+    this.seen = new IntersectionObserver((list) => {
+      this.visible = list.some((e) => e.isIntersecting);
+      this.wake();
+    });
+    this.seen.observe(this.node);
+  }
+
+  get shown() {
+    return this.visible && document.visibilityState === "visible";
+  }
+
+  /** Something it shows may have changed. */
+  soon() {
+    this.dirty = true;
+    this.wake();
+  }
+
+  wake() {
+    if (!this.dirty || !this.shown || this.timer) return;
+    const wait = Math.max(0, this.last + MIN_GAP - Date.now());
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      if (this.shown) this.load();
+    }, wait);
+  }
+
+  async load() {
+    const seq = ++this.seq;
+    this.dirty = false;
+    this.last = Date.now();
+    if (!this.def) return this.say(t("widget_unknown"));
+    let kind;
+    let data;
+    try {
+      kind = await kindModule(this.app.store, this.def.widget_kind);
+      data = kind.load ? await kind.load(this.view) : await api.get(this.app.store.path(`/pages/${this.page.id}/blocks/${this.n}/data`));
+    } catch (e) {
+      if (seq !== this.seq) return;
+      return this.say(e.status === 403 ? t("widget_denied") : errorText(e));
+    }
+    if (seq !== this.seq || this.gone) return;
+    this.clean();
+    fill(this.toolsNode);
+    fill(this.body, kind.draw(this.view, data));
+  }
+
+  say(text) {
+    this.clean();
+    fill(this.toolsNode);
+    fill(this.body, el("p", { class: "text-muted widget-error" }, text));
+  }
+
+  /** What the last drawing set up (an observer of its size) ends. */
+  clean() {
+    for (const fn of this.cleanups.splice(0)) fn();
+  }
+
+  destroy() {
+    this.gone = true;
+    clearTimeout(this.timer);
+    this.off.forEach((f) => f());
+    document.removeEventListener("visibilitychange", this.onShow);
+    this.seen.disconnect();
+    this.clean();
+  }
+}

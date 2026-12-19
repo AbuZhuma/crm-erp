@@ -14,7 +14,7 @@ use crate::db::pages::{self, Page};
 use crate::db::{new_id, sections};
 use crate::error::ApiError;
 use crate::locks::Kind;
-use crate::views::Block;
+use crate::views::PageBlock;
 
 pub const MAX_PAGES: usize = 50;
 
@@ -24,7 +24,7 @@ pub struct CreateInput {
     pub name: String,
     pub position: Option<i64>,
     #[serde(default)]
-    pub blocks: Vec<Block>,
+    pub blocks: Vec<PageBlock>,
 }
 
 #[derive(Deserialize)]
@@ -33,7 +33,7 @@ pub struct UpdateInput {
     pub revision: i64,
     pub name: Option<String>,
     pub position: Option<i64>,
-    pub blocks: Option<Vec<Block>>,
+    pub blocks: Option<Vec<PageBlock>>,
 }
 
 /// Pages of the sections the member sees.
@@ -105,7 +105,7 @@ pub fn create(
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     live_section(conn, env, &a, section_id)?;
     let name = clean_name(&input.name, "name")?;
-    blocks::check(conn, &env.reg, ws_id, section_id, &input.blocks)?;
+    blocks::check(conn, &env.reg, &a, section_id, &input.blocks, &[])?;
     insert(conn, j, &a, section_id, name, input.position, input.blocks)
 }
 
@@ -118,7 +118,7 @@ pub(super) fn insert(
     section_id: &str,
     name: String,
     position: Option<i64>,
-    blocks: Vec<Block>,
+    blocks: Vec<PageBlock>,
 ) -> Result<Page, ApiError> {
     let mut siblings = pages::ids_in_section(conn, section_id)?;
     if siblings.len() >= MAX_PAGES {
@@ -183,7 +183,7 @@ pub fn update(
     };
     let blocks = match input.blocks {
         Some(b) => {
-            blocks::check(conn, &env.reg, ws_id, &old.section_id, &b)?;
+            blocks::check(conn, &env.reg, &a, &old.section_id, &b, &old.blocks)?;
             b
         }
         None => old.blocks.clone(),

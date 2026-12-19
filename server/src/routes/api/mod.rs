@@ -13,6 +13,7 @@ mod live;
 mod locks;
 mod me;
 mod members;
+mod metrics;
 mod org;
 mod paths;
 mod processes;

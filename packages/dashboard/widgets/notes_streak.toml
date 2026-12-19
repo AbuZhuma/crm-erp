@@ -1,0 +1,11 @@
+id = "dashboard.notes_streak"
+kind = "core.number"
+title = { ru = "Дней подряд с заметками", en = "Days in a row with notes" }
+
+[[targets]]
+key = "notes"
+requires = ["notes.note"]
+
+[[series]]
+metric = "dashboard.notes_days"
+target = "notes"

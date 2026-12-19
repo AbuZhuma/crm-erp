@@ -199,6 +199,7 @@ fn first_of_page(
     readable: impl Fn(&str) -> bool,
 ) -> Result<Option<FirstRecords>, ApiError> {
     let found = page.blocks.iter().enumerate().find_map(|(n, b)| {
+        let b = b.view()?;
         let view = env.reg.views.get(&b.view)?;
         readable(&b.collection).then_some((n, b, view))
     });

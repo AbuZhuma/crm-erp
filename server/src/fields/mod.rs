@@ -22,6 +22,7 @@ mod time;
 pub use def::{name_ok, Choice, FieldDef, I18n, Options, Title};
 pub use member::ME;
 pub use money::currencies;
+pub use number::format_decimal;
 pub use reference::parse_id;
 #[allow(unused_imports)] // read by «Сегодня» (docs/023, part 6.3)
 pub use repeat::Repeat;

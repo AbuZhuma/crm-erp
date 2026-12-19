@@ -88,6 +88,9 @@ pub fn page(reg: &Registry, id: &str, t: &Strings) -> Option<Page> {
         "process" => super::process_page::process(reg, id, t, &mut p),
         "rule" => super::rule_page::rule(reg, id, t, &mut p),
         "action" => super::rule_page::action(reg, id, t, &mut p),
+        "widget_kind" => super::metric_page::widget_kind(reg, id, t, &mut p),
+        "metric" => super::metric_page::metric(reg, id, t, &mut p),
+        "widget" => super::metric_page::widget(reg, id, t, &mut p),
         _ => {
             let atoms = reg.roles[id].permissions.iter().map(|a| plain(a.clone()));
             push(&mut p.lists, t.wiki_permissions, atoms.collect());

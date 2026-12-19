@@ -1,0 +1,114 @@
+//! Which fields a metric may read and how: numbers to aggregate, dates to make a series
+//! in time, choices to make a series by option. The same rules check package files and
+//! the field series a block chooses.
+
+use super::def::{Agg, MetricDef};
+use crate::fields::Field;
+use crate::views::Fields;
+
+/// Every record has these; both are moments.
+pub const COMMON_DATES: &[&str] = &["created_at", "updated_at"];
+
+/// A number field: its stored integer and the scale that makes it a decimal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Numeric {
+    pub scale: u32,
+    pub money: bool,
+}
+
+pub fn numeric(f: &Field) -> Option<Numeric> {
+    let scale = f.def.options.scale;
+    match f.def.type_id.as_str() {
+        "core.integer" | "core.duration" => Some(Numeric {
+            scale: 0,
+            money: false,
+        }),
+        "core.decimal" => Some(Numeric {
+            scale: scale.unwrap_or(2),
+            money: false,
+        }),
+        "core.money" => Some(Numeric {
+            scale: scale.unwrap_or(2),
+            money: true,
+        }),
+        _ => None,
+    }
+}
+
+/// How a date is stored: a day as text, or a moment in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DateKind {
+    Day,
+    Moment,
+}
+
+pub fn date_kind(fields: &Fields, id: &str) -> Option<DateKind> {
+    if COMMON_DATES.contains(&id) {
+        return Some(DateKind::Moment);
+    }
+    match fields.get(id)?.def.type_id.as_str() {
+        "core.date" => Some(DateKind::Day),
+        "core.datetime" => Some(DateKind::Moment),
+        _ => None,
+    }
+}
+
+fn is_choice(fields: &Fields, id: &str) -> bool {
+    fields
+        .get(id)
+        .is_some_and(|f| f.def.type_id == "core.choice")
+}
+
+/// What is wrong with a metric over these fields; empty: nothing.
+pub fn problems(m: &MetricDef, fields: &Fields) -> Vec<String> {
+    let mut out = Vec::new();
+    let op = m.value.op;
+    match (&m.value.field, op.needs_field()) {
+        (None, true) => out.push(format!("value: `{op:?}` needs a field").to_lowercase()),
+        (Some(_), false) => out.push("value: count and streak take no field".into()),
+        (Some(id), true) => match fields.get(id) {
+            None => out.push(format!("value: no field `{id}`")),
+            Some(f) if numeric(f).is_none() => {
+                out.push(format!("value: `{id}` is not a number or money field"))
+            }
+            Some(_) => {}
+        },
+        (None, false) => {}
+    }
+    match &m.by {
+        Some(by) => match (date_kind(fields, &by.field), by.period) {
+            (Some(_), None) => out.push(format!("by: `{}` is a date; add a period", by.field)),
+            (None, Some(_)) => out.push(format!("by: `{}` is not a date field", by.field)),
+            (None, None) if !is_choice(fields, &by.field) => out.push(format!(
+                "by: `{}` is neither a date nor a choice field",
+                by.field
+            )),
+            _ => {}
+        },
+        None if op == Agg::Streak => out.push("streak: give `by` with a date field".into()),
+        None => {}
+    }
+    if op == Agg::Streak && m.by.as_ref().is_some_and(|b| b.period.is_none()) {
+        out.push("streak: `by` must be a date".into());
+    }
+    if let Some(sign) = &m.sign {
+        if op != Agg::Sum {
+            out.push("sign: only for `sum`".into());
+        }
+        match fields.get(&sign.field) {
+            Some(f) if f.def.type_id == "core.choice" => {
+                let known = f.def.options.options.as_deref().unwrap_or_default();
+                for o in &sign.minus {
+                    if !known.iter().any(|x| &x.id == o) {
+                        out.push(format!("sign: `{}` has no option `{o}`", sign.field));
+                    }
+                }
+            }
+            _ => out.push(format!("sign: `{}` is not a choice field", sign.field)),
+        }
+    }
+    if let Err(e) = fields.check_filters(&m.filters) {
+        out.push(format!("where: {e}"));
+    }
+    out
+}

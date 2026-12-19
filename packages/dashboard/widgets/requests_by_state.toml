@@ -1,0 +1,12 @@
+id = "dashboard.requests_by_state"
+kind = "core.chart"
+chart = "bar"
+title = { ru = "Заявки по состояниям", en = "Requests by state" }
+
+[[targets]]
+key = "requests"
+requires = ["requests.request"]
+
+[[series]]
+metric = "dashboard.request_states"
+target = "requests"

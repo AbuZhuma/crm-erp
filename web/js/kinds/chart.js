@@ -1,0 +1,73 @@
+// A widget of lines or bars (docs/023): one to four series over the same periods or
+// options, goal lines dashed. With several series a legend names them; "Table" shows the
+// same numbers as a table, for whoever reads them better that way.
+
+import { el } from "../core/dom.js";
+import { t, title } from "../core/i18n.js";
+import { formatDecimal } from "../core/format.js";
+import { Chart } from "../ui/chart.js";
+import { errorLine, optionLabel, periodLabel, seriesOf, valueText } from "./common.js";
+
+const MAX = 4;
+
+function labelsOf(w, s) {
+  const by = s.metric?.by;
+  const { lang } = w.app.ctx;
+  return s.points.map((p) => {
+    if (s.period) return periodLabel(p.x, s.period, lang);
+    if (by) return optionLabel(w.app.store, s.collection, by.field, p.x);
+    return title(w.def.title);
+  });
+}
+
+/** Tick values: round numbers, grouped as the language groups them. */
+const tickFormat = (lang) => {
+  const f = new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 });
+  return (v) => f.format(v);
+};
+
+function table(labels, series, lang) {
+  const text = (l) => (typeof l === "object" ? l.full : l);
+  return el(
+    "div",
+    { class: "widget-table" },
+    el(
+      "table",
+      { class: "plain-table" },
+      el("thead", {}, el("tr", {}, el("th", {}, ""), series.map((s) => el("th", { class: "num" }, s.name)))),
+      el("tbody", {}, labels.map((l, i) => el("tr", {}, el("th", { scope: "row" }, text(l)), series.map((s) => el("td", { class: "num" }, valueText(s.points[i]?.v ?? null, s, lang)))))),
+    ),
+  );
+}
+
+export function draw(w, data) {
+  const all = seriesOf(w, data);
+  const broken = all.filter((s) => s.error);
+  const shown = all.filter((s) => !s.error).slice(0, MAX);
+  const { lang } = w.app.ctx;
+  if (!shown.length) return el("div", {}, broken.map(errorLine));
+  const labels = labelsOf(w, shown[0]);
+  const series = shown.map((s) => ({
+    name: s.name,
+    values: s.points.map((p) => (p.v === null ? null : Number(p.v))),
+    texts: s.points.map((p) => (p.v === null ? "" : valueText(p.v, s, lang))),
+  }));
+  const lines = (data.lines ?? []).map((l) => ({ value: Number(l.value), title: `${title(l.title)}: ${formatDecimal(l.value, lang)}` }));
+  const chart = new Chart({ labels, series, lines, bar: w.def.chart === "bar", format: tickFormat(lang), label: title(w.def.title) });
+  w.onDestroy(() => chart.destroy());
+  const legend = series.length > 1 ? el("ul", { class: "chart-legend" }, series.map((s, k) => el("li", {}, el("span", { class: `chart-key chart-series-${k + 1}` }), s.name))) : null;
+  const body = el("div", { class: "widget-chart" }, legend, chart.node);
+  const asTable = table(labels, shown, lang);
+  asTable.hidden = !w.state.table;
+  body.hidden = Boolean(w.state.table);
+  const toggle = el("button", { type: "button", class: "btn btn-ghost btn-small widget-toggle", "aria-pressed": String(Boolean(w.state.table)) }, t("widget_table"));
+  toggle.addEventListener("click", () => {
+    const on = asTable.hidden;
+    w.state.table = on;
+    asTable.hidden = !on;
+    body.hidden = on;
+    toggle.setAttribute("aria-pressed", String(on));
+  });
+  w.tools(toggle);
+  return el("div", {}, body, asTable, broken.map(errorLine));
+}

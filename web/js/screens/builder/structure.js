@@ -10,6 +10,7 @@ import { createForm } from "./ops.js";
 import { statusBadge } from "./rules.js";
 import { tabs } from "../../ui/tabs.js";
 import { later } from "./later.js";
+import { detailTitle } from "./catalog.js";
 
 function same(a, b) {
   return Boolean(a && b) && a.kind === b.kind && a.id === b.id && (a.n ?? null) === (b.n ?? null);
@@ -57,7 +58,7 @@ export function drawStructure(b) {
   const pages = store.pagesIn(b.id);
   const pageRows = pages.flatMap((p) => [
     row(b, { kind: "page", id: p.id }, p.name, t("blocks_n", { n: p.blocks.length })),
-    ...p.blocks.map((blk, n) => row(b, { kind: "block", id: p.id, n }, store.collections.get(blk.collection)?.name ?? blk.collection, title(store.views.get(blk.view)?.title), 1)),
+    ...p.blocks.map((blk, n) => (blk.widget ? row(b, { kind: "block", id: p.id, n }, detailTitle(store, blk.widget), t("kind_widget"), 1) : row(b, { kind: "block", id: p.id, n }, store.collections.get(blk.collection)?.name ?? blk.collection, title(store.views.get(blk.view)?.title), 1))),
   ]);
   return [
     head(b),

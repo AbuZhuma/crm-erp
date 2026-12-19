@@ -97,6 +97,7 @@ pub struct FormFile {
 pub struct TemplateFile {
     pub id: String,
     pub title: I18n,
+    #[serde(default)]
     pub collections: Vec<TemplateCollection>,
     #[serde(default)]
     pub pages: Vec<TemplatePage>,
@@ -143,6 +144,7 @@ pub struct TemplateAction {
 #[serde(deny_unknown_fields)]
 pub struct TemplatePage {
     pub name: I18n,
+    #[serde(default)]
     pub blocks: Vec<Block>,
 }
 
@@ -265,4 +267,39 @@ pub struct ActionFile {
 pub struct RuleTargetFile {
     pub key: String,
     pub requires: Vec<String>,
+}
+
+/// `metrics/*.toml` (docs/023).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MetricFile {
+    pub id: String,
+    pub title: I18n,
+    pub requires: Vec<String>,
+    pub value: crate::metrics::def::ValueSpec,
+    #[serde(default)]
+    pub by: Option<crate::metrics::def::By>,
+    #[serde(default, rename = "where")]
+    pub filters: Vec<Filter>,
+    #[serde(default)]
+    pub sign: Option<crate::metrics::def::Sign>,
+}
+
+/// `widgets/*.toml` (docs/023).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WidgetFile {
+    pub id: String,
+    pub kind: String,
+    pub title: I18n,
+    #[serde(default)]
+    pub targets: Vec<RuleTargetFile>,
+    #[serde(default)]
+    pub series: Vec<crate::metrics::widget::SeriesDef>,
+    #[serde(default)]
+    pub lines: Vec<crate::metrics::widget::Line>,
+    #[serde(default)]
+    pub source: Option<crate::metrics::widget::Source>,
+    #[serde(default)]
+    pub chart: crate::metrics::widget::ChartStyle,
 }

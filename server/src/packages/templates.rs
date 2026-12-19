@@ -25,8 +25,12 @@ impl Loader {
         let f: TemplateFile = read_toml(path)?;
         Self::expect_id(&f.id, id)?;
         self.check_i18n(path, "title", &f.title);
-        if f.collections.is_empty() || f.collections.len() > MAX_TEMPLATE_COLLECTIONS {
-            return Err(format!("collections: 1 to {MAX_TEMPLATE_COLLECTIONS}"));
+        // A section of widgets has no tables of its own, only pages (docs/023).
+        if f.collections.len() > MAX_TEMPLATE_COLLECTIONS {
+            return Err(format!("at most {MAX_TEMPLATE_COLLECTIONS} collections"));
+        }
+        if f.collections.is_empty() && f.pages.is_empty() {
+            return Err("a template without collections needs a page".into());
         }
         if f.pages.len() > MAX_TEMPLATE_PAGES {
             return Err(format!("at most {MAX_TEMPLATE_PAGES} pages"));
@@ -42,8 +46,8 @@ impl Loader {
         }
         for (n, p) in f.pages.iter().enumerate() {
             self.check_i18n(path, &format!("page {}: name", n + 1), &p.name);
-            if p.blocks.is_empty() || p.blocks.len() > MAX_BLOCKS {
-                return Err(format!("page {}: blocks 1 to {MAX_BLOCKS}", n + 1));
+            if p.blocks.len() > MAX_BLOCKS {
+                return Err(format!("page {}: at most {MAX_BLOCKS} blocks", n + 1));
             }
         }
         self.reg.templates.insert(

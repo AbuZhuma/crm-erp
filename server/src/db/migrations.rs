@@ -268,6 +268,8 @@ const MIGRATIONS: &[&str] = &[
     // 7: actions attached to collections, with the tables their targets are bound to
     // (docs/023).
     "ALTER TABLE collections ADD COLUMN actions TEXT NOT NULL DEFAULT '[]';",
+    // 8: the last change of a collection, which counted metrics are kept by (docs/023).
+    "CREATE INDEX changes_collection ON changes(collection_id, seq) WHERE collection_id IS NOT NULL;",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

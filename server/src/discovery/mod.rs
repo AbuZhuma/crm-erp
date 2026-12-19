@@ -7,6 +7,7 @@
 
 mod actions;
 mod builder;
+mod metrics;
 mod objects;
 mod people;
 mod platform;
@@ -263,6 +264,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     builder::add(&mut doc);
     steps::add(&mut doc);
     actions::add(&mut doc);
+    metrics::add(&mut doc);
     rules::add(&mut doc);
     people::add(&mut doc);
     for more in [
@@ -270,6 +272,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
         builder::schemas(),
         steps::schemas(),
         actions::schemas(),
+        metrics::schemas(),
         rules::schemas(),
     ] {
         if let (Some(all), Json::Object(more)) =

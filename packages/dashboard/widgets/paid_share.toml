@@ -1,0 +1,15 @@
+id = "dashboard.paid_share"
+kind = "core.progress"
+title = { ru = "Оплачено заявок", en = "Requests paid" }
+
+[[targets]]
+key = "requests"
+requires = ["requests.request"]
+
+[[series]]
+metric = "dashboard.requests_paid"
+target = "requests"
+
+[[series]]
+metric = "dashboard.requests_total"
+target = "requests"

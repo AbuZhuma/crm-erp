@@ -1,0 +1,13 @@
+id = "dashboard.requests_due"
+kind = "core.countdown"
+title = { ru = "Сроки заявок", en = "Request deadlines" }
+
+[[targets]]
+key = "requests"
+requires = ["requests.request"]
+
+[source]
+target = "requests"
+date = "due"
+where = [{ field = "status", op = "ne", value = "paid" }]
+limit = 3

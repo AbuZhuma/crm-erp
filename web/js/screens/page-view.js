@@ -1,12 +1,14 @@
 // A page of a section: its blocks one under another, each a view over a collection of the
 // section with the block's settings over the view's own. The block a person last worked
 // in is the active one: "N" makes a record there, and its form shows records of its
-// collection in the panel.
+// collection in the panel. Widget blocks one after another share a grid of four columns,
+// each as wide as its block says (docs/023).
 
 import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { CollectionView } from "./collection-view.js";
 import { sortParam } from "./table-state.js";
+import { WidgetBlock } from "./widget-block.js";
 
 export class PageView {
   /** `onOpen(row, block)` and `onNew(block)`; a block is `{ n, collId, form }`. */
@@ -15,11 +17,12 @@ export class PageView {
     this.page = page;
     this.id = page.id;
     this.blocks = [];
+    this.widgets = [];
     this.active = null;
     this.node = el("div", { class: "page-blocks" });
-    page.blocks.forEach((b, n) => this.add(b, n, onOpen, onNew));
-    this.node.classList.toggle("is-single", this.blocks.length === 1);
-    if (!this.blocks.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
+    page.blocks.forEach((b, n) => (b.widget ? this.addWidget(b, n, onOpen, onNew) : this.add(b, n, onOpen, onNew)));
+    this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length);
+    if (!this.blocks.length && !this.widgets.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
   }
 
   /** A block whose view or collection the person cannot see is left out quietly. */
@@ -45,6 +48,16 @@ export class PageView {
     this.blocks.push(block);
   }
 
+  /** A widget; its records open in the panel like those of a table on the page. */
+  addWidget(b, n, onOpen, onNew) {
+    const pick = (collId) => (this.active = { n, collId, form: null });
+    const w = new WidgetBlock(this.app, this.page, n, b, { onOpen: (row, collId) => (pick(collId), onOpen(row, this.active)), onNew: (collId) => (pick(collId), onNew(this.active)) });
+    let grid = this.node.lastElementChild;
+    if (!grid?.classList.contains("widget-grid")) this.node.append((grid = el("div", { class: "widget-grid" })));
+    grid.append(w.node);
+    this.widgets.push(w);
+  }
+
   /** The block records of a collection are shown from: the active one if it fits. */
   blockFor(collId) {
     if (this.active?.collId === collId) return this.active;
@@ -61,10 +74,11 @@ export class PageView {
   }
 
   focus() {
-    (this.active ?? this.blocks[0])?.view.focus();
+    (this.active?.view ? this.active : this.blocks[0])?.view.focus();
   }
 
   destroy() {
     for (const b of this.blocks) b.view.destroy();
+    for (const w of this.widgets) w.destroy();
   }
 }

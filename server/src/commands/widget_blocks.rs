@@ -1,0 +1,102 @@
+//! Checks of a widget block (docs/023): the widget exists, its targets are bound to
+//! tables of the workspace that fit, its own goals, period and range make sense, and the
+//! field series it may choose reads fields its table has.
+
+use chrono::NaiveDate;
+use rusqlite::Connection;
+
+use super::access::Access;
+use super::blocks::bad;
+use super::rules::check_targets;
+use crate::db::collections;
+use crate::error::ApiError;
+use crate::metrics::buckets;
+use crate::metrics::def::{MetricDef, Period, FIELD_SERIES};
+use crate::metrics::fields::problems;
+use crate::metrics::widget::{WidgetBlock, WidgetDef, MAX_WIDTH};
+use crate::packages::Registry;
+
+pub fn parse_day(s: &str) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
+}
+
+/// Does the widget show a series in time, so a period and a range apply to it?
+pub fn in_time(reg: &Registry, w: &WidgetDef) -> bool {
+    w.series.iter().any(|s| {
+        s.metric == FIELD_SERIES
+            || reg
+                .metrics
+                .get(&s.metric)
+                .is_some_and(|m| m.period().is_some())
+    })
+}
+
+pub fn check(
+    conn: &Connection,
+    reg: &Registry,
+    a: &Access,
+    n: usize,
+    b: &WidgetBlock,
+) -> Result<(), ApiError> {
+    let at = |what: &str| format!("blocks.{n}.{what}");
+    let w = reg
+        .widgets
+        .get(&b.widget)
+        .ok_or_else(|| bad(at("widget"), format!("no widget `{}`", b.widget)))?;
+    check_targets(conn, reg, a, &w.targets, &b.targets, false)?;
+    if !(1..=MAX_WIDTH).contains(&b.width) {
+        return Err(bad(at("width"), format!("1 to {MAX_WIDTH} columns")));
+    }
+    if b.lines.len() > w.lines.len() {
+        return Err(bad(
+            at("lines"),
+            format!("the widget has {} goal lines", w.lines.len()),
+        ));
+    }
+    if let Some(v) = b.lines.iter().find(|v| !crate::packages::decimal_ok(v)) {
+        return Err(bad(at("lines"), format!("`{v}` is not a number")));
+    }
+    let timed = in_time(reg, w);
+    if !timed && (b.period.is_some() || b.from.is_some() || b.to.is_some()) {
+        return Err(bad(at("period"), "the widget shows no series in time"));
+    }
+    let day = |s: &Option<String>, what: &str| -> Result<Option<NaiveDate>, ApiError> {
+        s.as_deref()
+            .map(|v| parse_day(v).ok_or_else(|| bad(at(what), "a date like 2026-12-31")))
+            .transpose()
+    };
+    if let (Some(from), Some(to)) = (day(&b.from, "from")?, day(&b.to, "to")?) {
+        buckets::list(from, to, b.period.unwrap_or(Period::Day)).map_err(|m| bad(at("to"), m))?;
+    }
+    match (w.uses_field_series(), &b.field) {
+        (true, None) => Err(bad(
+            at("field"),
+            "choose the field, the date and how to count",
+        )),
+        (false, Some(_)) => Err(bad(at("field"), "the widget does not count a chosen field")),
+        (true, Some(fs)) => {
+            let key = &w
+                .series
+                .iter()
+                .find(|s| s.metric == FIELD_SERIES)
+                .map(|s| s.target.clone());
+            let coll_id = key
+                .as_ref()
+                .and_then(|k| b.targets.get(k))
+                .cloned()
+                .unwrap_or_default();
+            let coll = collections::get(conn, &a.ws.id, &coll_id)?
+                .ok_or_else(|| ApiError::not_found("collection"))?;
+            // Metrics read the schema's columns; own fields of a table live elsewhere.
+            let fields = reg
+                .fields_of(&coll.schema_id)
+                .ok_or_else(|| anyhow::anyhow!("unknown schema {}", coll.schema_id))?;
+            let m = MetricDef::field_series(fs, b.period.unwrap_or(Period::Day));
+            match problems(&m, &fields).into_iter().next() {
+                Some(e) => Err(bad(at("field"), e)),
+                None => Ok(()),
+            }
+        }
+        (false, None) => Ok(()),
+    }
+}

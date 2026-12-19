@@ -1,0 +1,11 @@
+id = "dashboard.notes_week"
+kind = "core.number"
+title = { ru = "Заметок за неделю", en = "Notes this week" }
+
+[[targets]]
+key = "notes"
+requires = ["notes.note"]
+
+[[series]]
+metric = "dashboard.notes_weekly"
+target = "notes"

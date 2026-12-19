@@ -57,9 +57,9 @@ pub fn schemas() -> Json {
     json!({
         "Block": { "type": "object", "description": "A view over a collection of the section. `columns`, `sort` and `filters` replace the view's own; `form`: a package form or an own form of the collection.",
             "properties": { "view": s(), "collection": s(), "form": s(), "columns": strings(), "sort": sort, "filters": { "type": "array", "items": filter } }, "required": ["view", "collection"] },
-        "Page": { "type": "object", "properties": { "id": s(), "section_id": s(), "name": s(), "position": int(), "blocks": arr("Block"), "revision": int(), "created_at": time(), "archived_at": time_null() }, "required": ["id", "section_id", "name", "blocks", "revision"] },
-        "PageInput": { "type": "object", "properties": { "name": s(), "position": int(), "blocks": arr("Block") }, "required": ["name"] },
-        "PageUpdate": { "type": "object", "properties": { "revision": int(), "name": s(), "position": int(), "blocks": arr("Block") }, "required": ["revision"] },
+        "Page": { "type": "object", "properties": { "id": s(), "section_id": s(), "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } }, "revision": int(), "created_at": time(), "archived_at": time_null() }, "required": ["id", "section_id", "name", "blocks", "revision"] },
+        "PageInput": { "type": "object", "properties": { "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } } }, "required": ["name"] },
+        "PageUpdate": { "type": "object", "properties": { "revision": int(), "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } } }, "required": ["revision"] },
         "FormGroup": group,
         "Form": { "type": "object", "properties": { "id": s(), "collection_id": s(), "name": s(), "groups": arr("FormGroup"), "revision": int(), "created_at": time(), "archived_at": time_null() }, "required": ["id", "collection_id", "name", "groups", "revision"] },
         "FormInput": { "type": "object", "properties": { "name": s(), "groups": arr("FormGroup") }, "required": ["name", "groups"] },
@@ -67,7 +67,7 @@ pub fn schemas() -> Json {
         "FromTemplate": { "type": "object", "properties": { "template": s(), "name": s(), "parent_id": { "type": ["string", "null"] }, "position": int() }, "required": ["template"] },
         "TemplateResult": { "type": "object", "properties": { "section": reference("Section"), "collections": arr("Collection"), "pages": arr("Page") }, "required": ["section", "collections", "pages"] },
         "Compatible": { "type": "object", "properties": {
-            "id": s(), "kind": { "enum": ["schema", "view", "form", "process", "action", "rule", "template"] }, "fits": { "type": "boolean" },
+            "id": s(), "kind": { "enum": ["schema", "view", "form", "process", "action", "widget", "rule", "template"] }, "fits": { "type": "boolean" },
             "collections": strings(),
             "missing": { "type": "array", "items": { "type": "object", "properties": { "needs": s(), "given_by": strings() }, "required": ["needs", "given_by"] } },
         }, "required": ["id", "kind", "fits"] },

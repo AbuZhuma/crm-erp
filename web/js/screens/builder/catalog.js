@@ -11,11 +11,15 @@ import { attachProcess } from "./ops.js";
 import { enableRule } from "./rules.js";
 import { attachAction } from "./actions.js";
 
-const KINDS = ["schema", "view", "form", "process", "action", "rule", "template"];
+const KINDS = ["schema", "view", "widget", "form", "process", "action", "rule", "template"];
 
-/** The title of any detail the client knows: schema, interface, view, form, process, action, rule, template. */
+/** The title of any detail the client knows: schema, interface, view, form, process, action, rule, widget, metric, template; `*` is any table. */
 export function detailTitle(store, id) {
-  const d = store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.actionDefs.get(id) ?? store.ruleDefs.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
+  if (id === "*") return t("widget_any_table");
+  const { catalog } = store;
+  const d =
+    catalog.widgets.find((w) => w.id === id) ??
+    catalog.metrics.find((m) => m.id === id) ?? store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.actionDefs.get(id) ?? store.ruleDefs.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
   return title(d?.title) || id;
 }
 
@@ -71,6 +75,7 @@ function action(b, i) {
   const button = (label, run, disabled = false, hint = null) => el("button", { type: "button", class: "btn btn-small", disabled, title: hint, onclick: run }, label);
   if (i.kind === "schema") return button(`+ ${t("collection")}`, () => createCollection(app, b.id, { schema: i.id, onMade: (c) => b.select({ kind: "collection", id: c.id }) }));
   if (i.kind === "view") return button(`+ ${t("cat_to_page")}`, () => b.addView(i));
+  if (i.kind === "widget") return button(`+ ${t("cat_to_page")}`, async () => (await import("./widgets.js")).addWidget(b, i.id));
   if (i.kind === "template") return button(`+ ${t("section")}`, () => createSection(app, null, { template: i.id }));
   if (i.kind === "process") return processAction(b, i, button);
   if (i.kind === "action") return actionAction(b, i, button);

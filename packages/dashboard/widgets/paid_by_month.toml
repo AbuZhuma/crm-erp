@@ -1,0 +1,15 @@
+id = "dashboard.paid_by_month"
+kind = "core.chart"
+title = { ru = "Оплачено по месяцам", en = "Paid by month" }
+
+[[targets]]
+key = "payments"
+requires = ["requests.payment"]
+
+[[series]]
+metric = "dashboard.payments_by_month"
+target = "payments"
+
+[[lines]]
+value = "50000"
+title = { ru = "Бюджет месяца", en = "Monthly budget" }

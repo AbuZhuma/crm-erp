@@ -39,6 +39,8 @@ pub struct AppState {
     pub access: Arc<crate::access::Cache>,
     /// Edit locks (docs/019).
     pub locks: Arc<crate::locks::Table>,
+    /// Counted metrics (docs/023).
+    pub metrics: Arc<crate::metrics::cache::Cache>,
     pub limiter: Arc<Limiter>,
     /// HTTP client for calls to the account service.
     pub http: reqwest::Client,
@@ -59,7 +61,8 @@ impl AppState {
         let events = Arc::new(Bus::new());
         let access: Arc<crate::access::Cache> = Arc::default();
         let locks: Arc<crate::locks::Table> = Arc::default();
-        let env = env_of(&config, &registry, &access, &locks);
+        let metrics: Arc<crate::metrics::cache::Cache> = Arc::default();
+        let env = env_of(&config, &registry, &access, &locks, &metrics);
         let live = crate::live::Live::new(db.clone(), env.clone(), events.clone());
         let rules = crate::rules::Runner::start(db.clone(), env.clone(), events.clone());
         let jobs = crate::jobs::Runner::start(db.clone(), env, events.clone());
@@ -72,6 +75,7 @@ impl AppState {
             live,
             access,
             locks,
+            metrics,
             limiter,
             http,
             rules,
@@ -82,7 +86,13 @@ impl AppState {
 
 impl AppState {
     pub fn env(&self) -> crate::commands::Env {
-        env_of(&self.config, &self.registry, &self.access, &self.locks)
+        env_of(
+            &self.config,
+            &self.registry,
+            &self.access,
+            &self.locks,
+            &self.metrics,
+        )
     }
 }
 
@@ -91,11 +101,13 @@ fn env_of(
     registry: &Arc<Registry>,
     access: &Arc<crate::access::Cache>,
     locks: &Arc<crate::locks::Table>,
+    metrics: &Arc<crate::metrics::cache::Cache>,
 ) -> crate::commands::Env {
     crate::commands::Env {
         reg: registry.clone(),
         access: access.clone(),
         locks: locks.clone(),
+        metrics: metrics.clone(),
         max_own_workspaces: config.max_own_workspaces,
         default_timezone: config.default_timezone.name().to_string(),
     }

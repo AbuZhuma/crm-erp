@@ -25,6 +25,8 @@ mod leaving;
 pub mod list;
 pub mod locks;
 pub mod members;
+mod metric_query;
+pub mod metrics;
 pub mod mine;
 pub mod pages;
 pub mod positions;
@@ -42,6 +44,8 @@ pub mod timers;
 pub mod transitions;
 pub mod user_fields;
 mod values;
+mod widget_blocks;
+pub mod widget_data;
 pub mod workspaces;
 
 use axum::http::{header, HeaderValue, StatusCode};
@@ -70,6 +74,8 @@ pub struct Env {
     pub access: Arc<crate::access::Cache>,
     /// Edit locks (docs/019).
     pub locks: Arc<crate::locks::Table>,
+    /// Counted metrics (docs/023).
+    pub metrics: Arc<crate::metrics::cache::Cache>,
     /// Active workspaces one user may own.
     pub max_own_workspaces: i64,
     /// For accounts first seen through an invitation.

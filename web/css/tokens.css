@@ -36,6 +36,13 @@
   --c-info: #0a5aa8;
   --c-info-bg: #eaf3fc;
 
+  /* chart series, in this order: checked apart for color-blind sight; a series keeps its slot */
+  --c-series-1: #257de0;
+  --c-series-2: #f47230;
+  --c-series-3: #00b894;
+  --c-series-4: #f2a600;
+  --c-goal: #5b6f82;
+
   /* type */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

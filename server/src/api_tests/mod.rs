@@ -10,6 +10,7 @@ mod limits;
 mod live;
 mod locks;
 mod members;
+mod metrics;
 mod offline;
 mod perf;
 mod perf_access;

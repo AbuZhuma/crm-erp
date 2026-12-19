@@ -1,0 +1,5 @@
+id = "dashboard.notes_days"
+title = { ru = "Дней подряд с заметками", en = "Days in a row with notes" }
+requires = ["notes.note"]
+value = { op = "streak" }
+by = { field = "created_at", period = "day" }

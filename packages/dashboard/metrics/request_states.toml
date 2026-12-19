@@ -1,0 +1,5 @@
+id = "dashboard.request_states"
+title = { ru = "Заявки по состояниям", en = "Requests by state" }
+requires = ["requests.request"]
+value = { op = "count" }
+by = { field = "status" }

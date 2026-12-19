@@ -1,0 +1,6 @@
+id = "dashboard.panel"
+title = { ru = "Панель", en = "Dashboard" }
+
+# No tables of its own: one page to put widgets on, bound to tables of other sections.
+[[pages]]
+name = { ru = "Панель", en = "Dashboard" }

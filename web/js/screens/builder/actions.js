@@ -13,8 +13,8 @@ import { toast } from "../../ui/toast.js";
 import { detailTitle } from "./catalog.js";
 import { wikiLink } from "./props.js";
 
-/** The dialog binding the action's tables; resolves to the targets, or null. */
-function targetsDialog(b, def) {
+/** The dialog binding the tables of an action or a widget; resolves to the targets, or null. */
+export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm = t("action_attach") } = {}) {
   const { store } = b;
   const all = [...store.collections.values()];
   const selects = def.targets.map((tg) => {
@@ -28,11 +28,11 @@ function targetsDialog(b, def) {
   const error = el("p", { class: "field-error", role: "alert" });
   return openDialog({
     title: title(def.title),
-    body: el("div", { class: "form" }, el("p", { class: "text-muted" }, t("action_targets_hint")), selects.map((s) => s.node), error),
+    body: el("div", { class: "form" }, el("p", { class: "text-muted" }, hint), selects.map((s) => s.node), error),
     actions: [
       { label: t("cancel") },
       {
-        label: t("action_attach"),
+        label: confirm,
         primary: true,
         run: () => {
           const targets = Object.fromEntries(selects.map((s) => [s.key, s.select.value]));

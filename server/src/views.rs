@@ -63,6 +63,41 @@ pub struct Block {
     pub filters: Option<Vec<Filter>>,
 }
 
+/// A block of a page: a view over a collection, or a widget (docs/023). A widget block
+/// is told by its `widget` key; pages saved before widgets read as views.
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(untagged)]
+pub enum PageBlock {
+    View(Block),
+    Widget(crate::metrics::widget::WidgetBlock),
+}
+
+impl<'de> Deserialize<'de> for PageBlock {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let raw = serde_json::Value::deserialize(d)?;
+        // Picked by the key, so an error names what is wrong in the block it is.
+        if raw.get("widget").is_some() {
+            serde_json::from_value(raw)
+                .map(PageBlock::Widget)
+                .map_err(D::Error::custom)
+        } else {
+            serde_json::from_value(raw)
+                .map(PageBlock::View)
+                .map_err(D::Error::custom)
+        }
+    }
+}
+
+impl PageBlock {
+    pub fn view(&self) -> Option<&Block> {
+        match self {
+            PageBlock::View(b) => Some(b),
+            PageBlock::Widget(_) => None,
+        }
+    }
+}
+
 /// A group of a form: a title and fields laid out in 1 to 3 columns.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]

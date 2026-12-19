@@ -1,0 +1,11 @@
+id = "core.field_chart"
+kind = "core.chart"
+title = { ru = "График поля", en = "Field chart" }
+
+[[targets]]
+key = "table"
+requires = ["*"]
+
+[[series]]
+metric = "core.field_series"
+target = "table"

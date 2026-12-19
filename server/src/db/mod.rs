@@ -14,6 +14,7 @@ pub mod forms;
 pub mod grants;
 pub mod jobs;
 pub mod members;
+pub mod metrics;
 mod migrations;
 pub mod pages;
 pub mod positions;
@@ -68,6 +69,28 @@ fn configure(conn: &Connection) -> rusqlite::Result<()> {
             let hay: Option<String> = ctx.get(0)?;
             let needle: String = ctx.get(1)?;
             Ok(hay.is_some_and(|h| h.to_lowercase().contains(&needle.to_lowercase())))
+        },
+    )?;
+    // `crm_bucket(date or moment, period, tz)`: the first day of the period, for series
+    // of metrics (docs/023).
+    conn.create_scalar_function(
+        "crm_bucket",
+        3,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            use rusqlite::types::ValueRef;
+            let period: String = ctx.get(1)?;
+            let tz: String = ctx.get(2)?;
+            Ok(match ctx.get_raw(0) {
+                ValueRef::Text(t) => {
+                    let day = std::str::from_utf8(t).ok();
+                    crate::metrics::buckets::sql_bucket(day, None, &period, &tz)
+                }
+                ValueRef::Integer(ms) => {
+                    crate::metrics::buckets::sql_bucket(None, Some(ms), &period, &tz)
+                }
+                _ => None,
+            })
         },
     )?;
     extra::register(conn)

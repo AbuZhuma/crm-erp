@@ -185,6 +185,17 @@ strings! {
     wiki_button_record,
     wiki_button_collection,
     wiki_input,
+    wiki_kind_widget_kind,
+    wiki_group_widget_kind,
+    wiki_kind_metric,
+    wiki_group_metric,
+    wiki_kind_widget,
+    wiki_group_widget,
+    wiki_value,
+    wiki_series_by,
+    wiki_sign,
+    wiki_goals,
+    wiki_source,
 }
 
 impl Strings {

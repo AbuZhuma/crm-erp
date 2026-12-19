@@ -7,6 +7,9 @@ use std::sync::Arc;
 
 use super::manifest::{InterfaceField, TemplateCollection, TemplatePage, TemplateRule};
 use crate::fields::{loose, Field, I18n};
+use crate::metrics::def::MetricDef;
+use crate::metrics::widget::WidgetDef;
+use crate::metrics::ANY;
 use crate::process::action::ActionDef;
 use crate::process::rule::Rule;
 use crate::process::Process;
@@ -25,6 +28,8 @@ pub struct Registry {
     pub processes: BTreeMap<String, Process>,
     pub rules: BTreeMap<String, Rule>,
     pub actions: BTreeMap<String, ActionDef>,
+    pub metrics: BTreeMap<String, MetricDef>,
+    pub widgets: BTreeMap<String, WidgetDef>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -121,9 +126,10 @@ impl Schema {
         self.fields.iter().find(|f| f.id() == id)
     }
 
-    /// A reference with this target accepts records of this schema.
+    /// A reference with this target accepts records of this schema. [`ANY`] is every
+    /// schema; only widget targets may name it.
     pub fn fits(&self, target: &str) -> bool {
-        self.id == target || self.implements.iter().any(|i| i == target)
+        self.id == target || target == ANY || self.implements.iter().any(|i| i == target)
     }
 }
 
@@ -180,6 +186,12 @@ impl Registry {
         }
         if let Some(r) = self.rules.get(detail_id) {
             return Some(&r.title);
+        }
+        if let Some(m) = self.metrics.get(detail_id) {
+            return Some(&m.title);
+        }
+        if let Some(w) = self.widgets.get(detail_id) {
+            return Some(&w.title);
         }
         self.datasets.get(detail_id).map(|d| &d.title)
     }

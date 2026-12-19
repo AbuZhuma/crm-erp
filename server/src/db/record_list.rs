@@ -100,7 +100,7 @@ pub fn order_sql(sort: Option<&str>, desc: bool) -> String {
 }
 
 /// ` AND <filter>` for each filter, binding their values after `values`.
-fn filters_sql(filters: &[Filter], values: &mut Vec<Sql>) -> String {
+pub fn filters_sql(filters: &[Filter], values: &mut Vec<Sql>) -> String {
     let mut sql = String::new();
     for f in filters {
         let c = f.target.sql(values);

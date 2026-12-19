@@ -8,7 +8,6 @@ import { t, title } from "../../core/i18n.js";
 import { confirmDialog } from "../../ui/dialog.js";
 import { collectionMenu } from "../collection-dialogs.js";
 import { nameDialog } from "../workspace-dialogs.js";
-import { blockProps } from "./block-props.js";
 import { later } from "./later.js";
 import { newForm } from "./structure.js";
 import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
@@ -25,7 +24,8 @@ export function drawProps(b) {
   if (s.kind === "rule") return [head, ruleProps(b, b.store.rules.get(s.id))];
   const page = b.store.pages.get(s.id);
   if (s.kind === "page") return [head, pageProps(b, page)];
-  return [head, blockProps(b, page, s.n)];
+  if (page.blocks[s.n]?.widget) return [head, later(b, "widgets", () => import("./widgets.js"), (m) => m.widgetProps(b, page, s.n))];
+  return [head, later(b, "blocks", () => import("./block-props.js"), (m) => m.blockProps(b, page, s.n))];
 }
 
 export { actionList };

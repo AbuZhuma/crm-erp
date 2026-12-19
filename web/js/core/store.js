@@ -173,10 +173,10 @@ export class Store {
     });
   }
 
-  /** Does a collection of schema `schemaId` satisfy `target` (a schema or interface)? */
+  /** Does a collection of schema `schemaId` satisfy `target` (a schema or interface; `*` is any)? */
   fits(schemaId, target) {
     const s = this.schemas.get(schemaId);
-    return Boolean(s) && (s.id === target || s.implements.includes(target));
+    return Boolean(s) && (target === "*" || s.id === target || s.implements.includes(target));
   }
 
   /* Pages and forms -------------------------------------------------------------- */

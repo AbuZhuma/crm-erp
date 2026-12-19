@@ -20,6 +20,8 @@ impl Loader {
         self.check_processes();
         self.check_rules();
         self.check_actions();
+        self.check_metrics();
+        self.check_widgets();
         self.check_templates();
         self.check_template_rules();
         self.check_roles();

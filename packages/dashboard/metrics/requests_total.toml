@@ -1,0 +1,5 @@
+id = "dashboard.requests_total"
+title = { ru = "Всего заявок", en = "All requests" }
+requires = ["requests.request"]
+value = { op = "count" }
+where = [{ field = "status", op = "ne", value = "cancelled" }]

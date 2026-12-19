@@ -1,0 +1,149 @@
+//! Widgets: a kind (code) and a file (settings), like views. A widget shows metrics of its
+//! targets (number, chart, progress) or records of one target (countdown, list). On a
+//! page it is a block that binds its targets to tables and may change its goals, period
+//! and range.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use super::def::{FieldSeries, Period};
+use crate::fields::I18n;
+use crate::process::rule::RuleTarget;
+use crate::views::{Filter, Sort};
+
+/// Kinds of widgets the code can draw, each with its module under `web/js/kinds/`, loaded
+/// the first time a page shows one.
+pub const WIDGET_KINDS: &[(&str, &str)] = &[
+    ("core.number", "number"),
+    ("core.chart", "chart"),
+    ("core.progress", "progress"),
+    ("core.countdown", "countdown"),
+    ("core.list", "list"),
+];
+
+pub fn kind_module(kind: &str) -> Option<String> {
+    WIDGET_KINDS
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .map(|(_, m)| format!("js/kinds/{m}.js"))
+}
+
+/// Kinds that show metrics; the others show records of their `source`.
+pub fn shows_metrics(kind: &str) -> bool {
+    matches!(kind, "core.number" | "core.chart" | "core.progress")
+}
+
+pub const MAX_SERIES: usize = 4;
+pub const MAX_LINES: usize = 4;
+pub const MAX_WIDTH: u8 = 4;
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SeriesDef {
+    pub metric: String,
+    pub target: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<I18n>,
+}
+
+/// A goal line on a chart; a block may set its own value.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Line {
+    pub value: String,
+    pub title: I18n,
+}
+
+/// Records of one target, for a countdown or a list.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub target: String,
+    /// The date a countdown counts to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+    /// Columns of a list; a countdown shows the record's title.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub columns: Vec<String>,
+    #[serde(rename = "where", default, skip_serializing_if = "Vec::is_empty")]
+    pub filters: Vec<Filter>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort: Option<Sort>,
+    #[serde(default = "five")]
+    pub limit: u32,
+}
+
+fn five() -> u32 {
+    5
+}
+
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ChartStyle {
+    #[default]
+    Line,
+    Bar,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct WidgetDef {
+    pub id: String,
+    pub package: String,
+    pub title: I18n,
+    /// The file's `kind`; named apart from the catalog's `kind` of every detail, like a
+    /// view's `view_kind`.
+    #[serde(rename = "widget_kind")]
+    pub kind: String,
+    pub targets: Vec<RuleTarget>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub series: Vec<SeriesDef>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
+    pub chart: ChartStyle,
+}
+
+impl WidgetDef {
+    pub fn target(&self, key: &str) -> Option<&RuleTarget> {
+        self.targets.iter().find(|t| t.key == key)
+    }
+
+    /// Does a series count the field series a block chooses?
+    pub fn uses_field_series(&self) -> bool {
+        self.series
+            .iter()
+            .any(|s| s.metric == super::def::FIELD_SERIES)
+    }
+}
+
+fn two() -> u8 {
+    2
+}
+
+/// A widget on a page.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WidgetBlock {
+    pub widget: String,
+    /// Target key → collection ID, anywhere in the workspace.
+    pub targets: BTreeMap<String, String>,
+    /// Columns of the widget grid it takes, 1 to 4.
+    #[serde(default = "two")]
+    pub width: u8,
+    /// Own values of the widget's goal lines, in their order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<String>,
+    /// Own period of series in time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<Period>,
+    /// Own range of dates, `YYYY-MM-DD`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    /// What the field series counts, for widgets that use it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<FieldSeries>,
+}

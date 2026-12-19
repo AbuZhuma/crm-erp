@@ -13,7 +13,6 @@ use super::registry::{table_name, Dataset, Interface, Package, Registry, Schema}
 use crate::fields::{name_ok, Field, FieldDef, I18n};
 
 /// Kinds of details planned in docs/004 that later stages will load.
-const LATER_KINDS: &[&str] = &["metrics", "widgets"];
 const MAX_FIELDS: usize = 200;
 const PACKAGE_ID_MAX: usize = 20;
 
@@ -145,15 +144,12 @@ impl Loader {
                 "package.toml" => {}
                 "src" if path.is_dir() => {}
                 "interfaces" | "schemas" | "datasets" | "roles" | "views" | "forms"
-                | "templates" | "processes" | "rules" | "actions"
+                | "templates" | "processes" | "rules" | "actions" | "metrics" | "widgets"
                     if path.is_dir() =>
                 {
                     self.load_kind(&name, &kind, &path)
                 }
                 "wiki" if path.is_dir() => self.load_wiki(&name, &path),
-                k if LATER_KINDS.contains(&k) => {
-                    self.error(&path, "this kind of detail is not supported yet")
-                }
                 _ => self.error(&path, "unknown file or folder in a package"),
             }
         }
@@ -201,6 +197,8 @@ impl Loader {
                 "processes" => self.load_process(package, &id, &path),
                 "rules" => self.load_rule(package, &id, &path),
                 "actions" => self.load_action(package, &id, &path),
+                "metrics" => self.load_metric(package, &id, &path),
+                "widgets" => self.load_widget(package, &id, &path),
                 _ => self.load_dataset(package, &id, &path),
             };
             if let Err(e) = result {

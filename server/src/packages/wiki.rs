@@ -8,6 +8,7 @@ use std::path::Path;
 use super::loader::{sorted_entries, Loader};
 use super::registry::package_of;
 use crate::fields::{I18n, TYPES};
+use crate::metrics::widget::WIDGET_KINDS;
 use crate::views::VIEW_KINDS;
 
 impl Loader {
@@ -77,10 +78,13 @@ impl Loader {
         needed.extend(self.reg.processes.keys().cloned());
         needed.extend(self.reg.rules.keys().cloned());
         needed.extend(self.reg.actions.keys().cloned());
+        needed.extend(self.reg.metrics.keys().cloned());
+        needed.extend(self.reg.widgets.keys().cloned());
         let code_kinds = TYPES
             .iter()
             .map(|(id, _)| *id)
-            .chain(VIEW_KINDS.iter().copied());
+            .chain(VIEW_KINDS.iter().copied())
+            .chain(WIDGET_KINDS.iter().map(|(id, _)| *id));
         for id in code_kinds {
             if self.reg.packages.contains_key(package_of(id)) {
                 needed.push(id.to_string());

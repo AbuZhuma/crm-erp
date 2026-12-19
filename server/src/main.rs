@@ -17,6 +17,7 @@ mod i18n;
 mod jobs;
 mod live;
 mod locks;
+mod metrics;
 mod packages;
 mod process;
 mod ratelimit;

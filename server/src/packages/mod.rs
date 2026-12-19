@@ -8,6 +8,7 @@ mod actions;
 mod display;
 mod loader;
 mod manifest;
+mod metrics;
 mod process_checks;
 mod processes;
 pub mod registry;
@@ -16,9 +17,11 @@ mod rule_checks;
 mod rules;
 mod templates;
 mod validate;
+mod widgets;
 mod wiki;
 
 pub use registry::{Registry, Schema};
+pub use widgets::decimal_ok;
 
 use std::path::Path;
 
@@ -49,6 +52,8 @@ pub fn load(dir: &Path) -> Result<Registry, LoadError> {
 mod tests;
 #[cfg(test)]
 mod tests_display;
+#[cfg(test)]
+mod tests_metrics;
 #[cfg(test)]
 mod tests_processes;
 #[cfg(test)]

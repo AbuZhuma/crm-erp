@@ -1,0 +1,5 @@
+id = "dashboard.requests_paid"
+title = { ru = "Оплаченные заявки", en = "Paid requests" }
+requires = ["requests.request"]
+value = { op = "count" }
+where = [{ field = "status", op = "eq", value = "paid" }]

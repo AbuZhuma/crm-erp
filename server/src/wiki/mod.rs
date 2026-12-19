@@ -4,6 +4,7 @@
 
 mod detail;
 mod markdown;
+mod metric_page;
 mod process_page;
 mod rule_page;
 
@@ -11,6 +12,7 @@ pub use detail::page;
 
 use crate::fields::{I18n, TYPES};
 use crate::i18n::Strings;
+use crate::metrics::widget::WIDGET_KINDS;
 use crate::packages::registry::package_of;
 use crate::packages::Registry;
 use crate::views::VIEW_KINDS;
@@ -97,7 +99,7 @@ pub fn plain(text: impl Into<String>) -> Link {
 }
 
 /// Kinds of details in the order pages list them: (label of one, label of the group).
-pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 12] {
+pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 15] {
     [
         (
             "field_type",
@@ -105,6 +107,11 @@ pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 12] {
             t.wiki_group_field_type,
         ),
         ("view_kind", t.wiki_kind_view_kind, t.wiki_group_view_kind),
+        (
+            "widget_kind",
+            t.wiki_kind_widget_kind,
+            t.wiki_group_widget_kind,
+        ),
         ("interface", t.wiki_kind_interface, t.wiki_group_interface),
         ("schema", t.wiki_kind_schema, t.wiki_group_schema),
         ("dataset", t.wiki_kind_dataset, t.wiki_group_dataset),
@@ -114,6 +121,8 @@ pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 12] {
         ("process", t.wiki_kind_process, t.wiki_group_process),
         ("rule", t.wiki_kind_rule, t.wiki_group_rule),
         ("action", t.wiki_kind_action, t.wiki_group_action),
+        ("metric", t.wiki_kind_metric, t.wiki_group_metric),
+        ("widget", t.wiki_kind_widget, t.wiki_group_widget),
         ("role", t.wiki_kind_role, t.wiki_group_role),
     ]
 }
@@ -123,6 +132,7 @@ fn ids_of(reg: &Registry, kind: &str) -> Vec<String> {
     match kind {
         "field_type" => TYPES.iter().map(|(id, _)| id.to_string()).collect(),
         "view_kind" => VIEW_KINDS.iter().map(|id| id.to_string()).collect(),
+        "widget_kind" => WIDGET_KINDS.iter().map(|(id, _)| id.to_string()).collect(),
         "interface" => reg.interfaces.keys().cloned().collect(),
         "schema" => reg.schemas.keys().cloned().collect(),
         "dataset" => reg.datasets.keys().cloned().collect(),
@@ -132,6 +142,8 @@ fn ids_of(reg: &Registry, kind: &str) -> Vec<String> {
         "process" => reg.processes.keys().cloned().collect(),
         "rule" => reg.rules.keys().cloned().collect(),
         "action" => reg.actions.keys().cloned().collect(),
+        "metric" => reg.metrics.keys().cloned().collect(),
+        "widget" => reg.widgets.keys().cloned().collect(),
         _ => reg.roles.keys().cloned().collect(),
     }
 }
@@ -144,6 +156,7 @@ pub fn kind_of(reg: &Registry, id: &str) -> Option<&'static str> {
     [
         "field_type",
         "view_kind",
+        "widget_kind",
         "interface",
         "schema",
         "dataset",
@@ -153,6 +166,8 @@ pub fn kind_of(reg: &Registry, id: &str) -> Option<&'static str> {
         "process",
         "rule",
         "action",
+        "metric",
+        "widget",
         "role",
     ]
     .into_iter()

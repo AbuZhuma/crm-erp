@@ -5,7 +5,7 @@ use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::Serialize;
 
-use crate::views::Block;
+use crate::views::PageBlock;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Page {
@@ -15,7 +15,7 @@ pub struct Page {
     pub section_id: String,
     pub name: String,
     pub position: i64,
-    pub blocks: Vec<Block>,
+    pub blocks: Vec<PageBlock>,
     pub revision: i64,
     #[serde(serialize_with = "super::ts::serialize")]
     pub created_at: i64,
@@ -114,7 +114,7 @@ pub fn set_positions(conn: &Connection, ids: &[String]) -> Result<()> {
     Ok(())
 }
 
-pub fn update(conn: &Connection, id: &str, name: &str, blocks: &[Block]) -> Result<()> {
+pub fn update(conn: &Connection, id: &str, name: &str, blocks: &[PageBlock]) -> Result<()> {
     conn.execute(
         "UPDATE pages SET name = ?2, blocks = ?3, revision = revision + 1 WHERE id = ?1",
         params![id, name, serde_json::to_string(blocks)?],

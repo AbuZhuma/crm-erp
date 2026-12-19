@@ -121,6 +121,11 @@ pub fn list(
     for x in reg.actions.values() {
         out.push(showing(reg, &x.id, "action", &x.requires, &here));
     }
+    // A widget's targets may be anywhere in the workspace, like a rule's.
+    for w in reg.widgets.values() {
+        let needs = w.targets.iter().map(|t| t.requires.clone()).collect();
+        out.push(needing(reg, &w.id, "widget", needs, &all));
+    }
     for r in reg.rules.values() {
         let needs = r.targets.iter().map(|t| t.requires.clone()).collect();
         out.push(needing(reg, &r.id, "rule", needs, &all));

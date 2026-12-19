@@ -1,0 +1,14 @@
+id = "dashboard.my_requests"
+kind = "core.list"
+title = { ru = "Мои заявки", en = "My requests" }
+
+[[targets]]
+key = "requests"
+requires = ["requests.request"]
+
+[source]
+target = "requests"
+columns = ["title", "amount", "status"]
+where = [{ field = "assignee", op = "eq", value = "me" }]
+sort = { field = "updated_at", dir = "desc" }
+limit = 5

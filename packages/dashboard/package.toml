@@ -1,0 +1,5 @@
+id = "dashboard"
+version = "1.0.0"
+title = { ru = "Панель", en = "Dashboard" }
+description = { ru = "Раздел с виджетами: числа, графики, сроки и списки по таблицам пространства.", en = "A section of widgets: numbers, charts, dates and lists over the workspace's tables." }
+depends = ["core", "notes", "requests"]

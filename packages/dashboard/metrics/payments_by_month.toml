@@ -1,0 +1,5 @@
+id = "dashboard.payments_by_month"
+title = { ru = "Оплачено по месяцам", en = "Paid by month" }
+requires = ["requests.payment"]
+value = { op = "sum", field = "amount" }
+by = { field = "paid_on", period = "month" }

@@ -25,7 +25,7 @@ export class SectionScreen {
     this.keys = (e) => this.key(e);
     document.addEventListener("keydown", this.keys);
     app.panel.onClose = () => {
-      app.router.setQuery({ record: null });
+      app.router.setQuery({ record: null, ...(this.pageId ? { c: null } : {}) });
       this.view?.markOpen(null);
       this.view?.focus();
     };
@@ -102,7 +102,9 @@ export class SectionScreen {
     this.pageId = page.id;
     // A changed page (new revision) is drawn again; the same one keeps its tables.
     if (this.view?.page !== page) this.show(new PageView(this.app, page, { onOpen: (row, b) => this.openRecord(row.id, b.collId), onNew: (b) => this.newRecord(b.collId) }));
-    this.current = this.view.active?.collId ?? this.view.blocks[0]?.collId ?? null;
+    // A record a widget opened may be of a table no block shows: `c` says which.
+    const asked = query.get("record") && query.get("c");
+    this.current = (asked && this.store.collections.has(asked) ? asked : null) ?? this.view.active?.collId ?? this.view.blocks[0]?.collId ?? null;
   }
 
   showCollection(query) {
@@ -146,7 +148,7 @@ export class SectionScreen {
 
   openRecord(id, collId) {
     this.current = collId;
-    this.app.router.setQuery({ record: id });
+    this.app.router.setQuery({ record: id, ...(this.pageId ? { c: collId } : {}) });
     this.view?.markOpen(id);
     this.app.panel.open(collId, id);
   }

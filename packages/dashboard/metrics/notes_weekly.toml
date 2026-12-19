@@ -1,0 +1,5 @@
+id = "dashboard.notes_weekly"
+title = { ru = "Заметок за неделю", en = "Notes a week" }
+requires = ["notes.note"]
+value = { op = "count" }
+by = { field = "created_at", period = "week" }
