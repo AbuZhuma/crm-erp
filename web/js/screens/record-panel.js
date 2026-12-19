@@ -115,6 +115,7 @@ export class RecordPanel {
     if (r.deleted_at && this.can("records.restore")) items.push({ label: t("restore"), run: () => restoreRecords(this.app, [r]) });
     if (!r.deleted_at && this.can("records.reassign")) items.push({ label: t("reassign"), run: () => reassignRecords(this.app, [r]) });
     if (!r.deleted_at && this.can("records.delete")) items.push({ label: t("delete"), danger: true, run: () => deleteRecords(this.app, [r]) });
+    items.push({ label: t("explain_record_short"), run: () => this.app.router.go(`/w/${this.app.store.ws.id}/access/explain?record=${r.id}`) });
     return items.length ? menuButton(t("actions"), () => items) : null;
   }
 

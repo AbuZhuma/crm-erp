@@ -42,12 +42,22 @@ export class Shell {
     walk(null);
     this.tree.render(items, this.current());
     const canTop = store.canWorkspace("section.configure") && !store.archived;
-    const trashActive = location.pathname.endsWith("/trash");
+    const here = (path) => location.pathname === `${base}${path}` || location.pathname.startsWith(`${base}${path}/`);
+    const link = (path, label) => el("a", { class: `sidebar-item${here(path) ? " is-active" : ""}`, href: `${base}${path}`, "aria-current": here(path) ? "page" : null }, label);
     fill(
       this.sidebar,
       el("div", { class: "sidebar-head" }, el("span", {}, t("sections")), canTop ? el("button", { type: "button", class: "btn btn-ghost btn-icon", title: t("section_new"), "aria-label": t("section_new"), onclick: () => createSection(this.app, null) }, "+") : null),
       items.length ? this.tree.node : el("p", { class: "sidebar-empty text-muted" }, t("no_sections")),
-      el("div", { class: "sidebar-foot" }, el("a", { class: `sidebar-item${trashActive ? " is-active" : ""}`, href: `${base}/trash` }, t("trash"))),
+      el(
+        "div",
+        { class: "sidebar-foot" },
+        link("/people", t("members")),
+        link("/positions", t("positions")),
+        link("/roles", t("roles")),
+        link("/access", t("access")),
+        link("/journal", t("journal")),
+        link("/trash", t("trash")),
+      ),
     );
   }
 

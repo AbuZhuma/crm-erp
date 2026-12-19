@@ -11,7 +11,7 @@ import { formatDateTime, formatInteger } from "../core/format.js";
 import { formatValue, typeOf } from "../fields/index.js";
 import { DataTable } from "../ui/table/table.js";
 import { CardGrid } from "../ui/cards.js";
-import { menuButton } from "../ui/menu.js";
+import { menuButton, openMenu } from "../ui/menu.js";
 import { toast } from "../ui/toast.js";
 import { META, isDefault, loadState, nextSort, resetState, saveState } from "./table-state.js";
 import { askFilter, filterChips, fixedChips, listParams } from "./filters.js";
@@ -51,6 +51,7 @@ export class CollectionView {
             onSort: (id) => this.sortBy(id),
             onResize: (id, width) => this.resize(id, width),
             onSelect: (ids) => this.drawSelection(ids),
+            onHeaderMenu: (col, anchor) => col.field && openMenu(anchor, [{ label: t("explain_field"), run: () => this.explainField(col.field) }]),
           });
     this.search = el("input", { class: "input cv-search", type: "search", placeholder: t("search"), "aria-label": t("search"), oninput: debounce(() => this.setState({ q: this.search.value }), 300) });
     this.chips = el("div", { class: "cv-chips" });
@@ -267,6 +268,12 @@ export class CollectionView {
     if (r.deleted_at) return this.table.removeRows([r.id]);
     if (this.table.rows.some((x) => x.id === r.id)) this.table.updateRow(r);
     else this.table.prependRow(r);
+  }
+
+  /** Why the person may or may not change a field here (right click on its header). */
+  explainField(field) {
+    const scope = `field:${this.id}:${field.id}`;
+    this.app.router.go(`/w/${this.store.ws.id}/access/explain?permission=field.write&scope=${encodeURIComponent(scope)}`);
   }
 
   /** The record shown in the panel is marked in the table. */

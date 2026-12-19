@@ -1,0 +1,94 @@
+/* People and access: members, positions, roles, access tables, "why" and the journal.
+   One layout for lists (bar on top, table below) and one for tree + detail (split). */
+
+.people { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.people-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s3);
+  padding: 0 var(--s5);
+  background: var(--c-panel);
+  border-bottom: 1px solid var(--c-border);
+}
+.people-bar .tabs { margin-bottom: -1px; }
+.people-bar > .input { width: 240px; margin: var(--s2) 0 var(--s2) auto; }
+.people-filters { display: flex; gap: var(--s2); padding: var(--s2) 0; margin-left: auto; }
+.people-filters:empty { display: none; }
+.people-filters .select { min-width: 220px; }
+.people-list { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4) var(--s5); }
+.people-table { border: 1px solid var(--c-border); }
+.member-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
+.member-name { font-weight: 600; }
+.member-id { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.plain-list { margin: 0; padding-left: var(--s5); }
+
+/* Statuses and effects ------------------------------------------------------------------------ */
+
+.badge-owner, .badge-status-active, .badge-allow { color: var(--c-success); background: var(--c-success-bg); }
+.badge-status-invited { color: var(--c-info); background: var(--c-info-bg); }
+.badge-status-expired, .badge-status-declined, .badge-status-revoked, .badge-status-left, .badge-status-removed { color: var(--c-text-muted); }
+.badge-deny { color: var(--c-error); background: var(--c-error-bg); }
+
+/* Tree or list on the left, the chosen item on the right ----------------------------------------- */
+
+.split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); flex: 1; min-height: 0; gap: 1px; background: var(--c-border); }
+.split-list, .split-detail { min-height: 0; overflow-y: auto; padding: var(--s3) var(--s4); background: var(--c-panel); }
+.split-detail { padding: var(--s4) var(--s5); }
+.split-group + .split-group { margin-top: var(--s4); }
+.split-items { list-style: none; margin: 0; padding: 0; }
+.split-item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  width: 100%;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.split-item:hover { background: var(--c-hover); }
+.split-item:focus-visible { outline: none; box-shadow: var(--focus); }
+.split-item.is-selected { background: var(--c-selected); font-weight: 600; }
+.split-archived { margin-top: var(--s4); color: var(--c-text-muted); }
+.split-archived summary { cursor: pointer; padding: var(--s1) var(--s2); }
+.split-archived-row { display: flex; align-items: center; justify-content: space-between; padding: var(--s1) var(--s2); }
+.depth-1 { padding-left: calc(var(--s2) + 16px); }
+.depth-2 { padding-left: calc(var(--s2) + 32px); }
+.depth-3 { padding-left: calc(var(--s2) + 48px); }
+.depth-4, .depth-5, .depth-6 { padding-left: calc(var(--s2) + 64px); }
+.check-list .check-row { padding: 2px 0; }
+.check-list { max-height: 280px; overflow-y: auto; }
+
+/* Atoms of a role ------------------------------------------------------------------------------- */
+
+.atom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s3); }
+.atom-group { margin: 0; padding: var(--s2) var(--s3); border: 1px solid var(--c-border); border-radius: var(--radius); }
+.atom-group .check-row { padding: 2px 0; }
+.atom-id { margin-left: auto; font-size: var(--fs-sm); }
+
+/* Why there is access ------------------------------------------------------------------------- */
+
+.explain-form { padding: var(--s3) var(--s5) 0; background: var(--c-panel); border-bottom: 1px solid var(--c-border); }
+.explain-fields { display: flex; flex-wrap: wrap; gap: var(--s4); padding: var(--s3) 0; }
+.explain-fields .select { min-width: 260px; }
+.explain-answer { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+.explain-verdict { margin: 0; padding: var(--s2) var(--s3); border-left: 4px solid; border-radius: var(--radius); font-weight: 600; }
+.explain-verdict.is-yes { color: var(--c-success); background: var(--c-success-bg); }
+.explain-verdict.is-no { color: var(--c-error); background: var(--c-error-bg); }
+
+/* Journal --------------------------------------------------------------------------------------- */
+
+.journal { list-style: none; margin: 0; padding: 0; }
+.journal-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); padding: var(--s2) var(--s3); border-left: 2px solid var(--c-border); }
+.journal-item + .journal-item { margin-top: 2px; }
+.journal-create, .journal-invite, .journal-accept { border-left-color: var(--c-success); }
+.journal-delete, .journal-archive, .journal-remove, .journal-revoke { border-left-color: var(--c-error); }
+.journal-at { min-width: 140px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.journal-who { font-weight: 600; }
+.journal-keys { flex-basis: 100%; padding-left: calc(140px + var(--s3)); font-size: var(--fs-sm); }
+.journal-more { padding: var(--s3) 0; }

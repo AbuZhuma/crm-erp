@@ -12,6 +12,12 @@ import { overviewScreen } from "./screens/overview.js";
 import { SectionScreen } from "./screens/section.js";
 import { BuilderScreen } from "./screens/builder/builder.js";
 import { trashScreen } from "./screens/trash.js";
+import { MembersScreen } from "./screens/people/members.js";
+import { PositionsScreen } from "./screens/people/positions.js";
+import { RolesScreen } from "./screens/people/roles.js";
+import { AccessScreen } from "./screens/people/access.js";
+import { ExplainScreen } from "./screens/people/explain.js";
+import { JournalScreen } from "./screens/people/journal.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
 
@@ -59,6 +65,12 @@ app.router = new Router(
     ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
     ["/w/:ws/s/:section/build", (p, q) => show(BuilderScreen, p, q)],
     ["/w/:ws/trash", (p, q) => show(trashScreen, p, q)],
+    ["/w/:ws/people", (p, q) => show(MembersScreen, p, q)],
+    ["/w/:ws/positions", (p, q) => show(PositionsScreen, p, q)],
+    ["/w/:ws/roles", (p, q) => show(RolesScreen, p, q)],
+    ["/w/:ws/access", (p, q) => show(AccessScreen, p, q)],
+    ["/w/:ws/access/explain", (p, q) => show(ExplainScreen, p, q)],
+    ["/w/:ws/journal", (p, q) => show(JournalScreen, p, q)],
   ],
   ws,
   () => {

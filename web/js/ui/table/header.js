@@ -25,7 +25,12 @@ export function header(table) {
     const grip = el("span", { class: "dt-resize", "aria-hidden": "true", onpointerdown: (e) => startResize(e, table, col) });
     return el(
       "div",
-      { class: `dt-cell dt-head-cell${col.align === "end" ? " is-end" : ""}`, role: "columnheader", "aria-sort": ARIA_SORT[col.sort] ?? "none" },
+      {
+        class: `dt-cell dt-head-cell${col.align === "end" ? " is-end" : ""}`,
+        role: "columnheader",
+        "aria-sort": ARIA_SORT[col.sort] ?? "none",
+        oncontextmenu: table.opts.onHeaderMenu && ((e) => (e.preventDefault(), table.opts.onHeaderMenu(col, e.currentTarget))),
+      },
       inner,
       grip,
     );
