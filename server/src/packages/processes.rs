@@ -32,7 +32,7 @@ fn edit_of(v: toml::Value) -> Result<Edit, String> {
     }
 }
 
-fn unique<'a>(what: &str, ids: impl Iterator<Item = &'a String>) -> Result<(), String> {
+pub(super) fn unique<'a>(what: &str, ids: impl Iterator<Item = &'a String>) -> Result<(), String> {
     let mut seen = BTreeSet::new();
     for id in ids {
         if !name_ok(id) {

@@ -18,3 +18,13 @@
 
 .history-comment { margin: var(--s1) 0 0; padding-left: var(--s2); border-left: 2px solid var(--c-border); white-space: pre-wrap; overflow-wrap: anywhere; }
 .history-transition { border-left-color: var(--c-accent); }
+
+/* Rules in the builder (docs/021) ---------------------------------------------------- */
+
+.rule-run-list { margin: 0; padding: 0; list-style: none; }
+.rule-run { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); padding: var(--s1) 0; border-bottom: 1px solid var(--c-border); font-size: var(--fs-sm); }
+.rule-run-status { font-weight: 600; }
+.rule-run-failed .rule-run-status { color: var(--c-error); }
+.rule-run-waiting .rule-run-status { color: var(--c-info); }
+.rule-run-skipped .rule-run-status { color: var(--c-text-muted); }
+.rule-run-why { flex-basis: 100%; color: var(--c-text-muted); }

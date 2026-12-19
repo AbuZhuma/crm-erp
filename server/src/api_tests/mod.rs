@@ -3,6 +3,7 @@
 mod access;
 mod builder;
 mod fields;
+mod jobs;
 mod limits;
 mod live;
 mod locks;
@@ -14,5 +15,6 @@ mod pipeline;
 mod processes;
 mod records;
 mod rights;
+mod rules;
 mod structure;
 mod ui;

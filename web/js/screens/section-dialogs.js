@@ -42,6 +42,7 @@ export async function createSection(app, parentId, { template = null } = {}) {
         s = made.section;
         made.collections.forEach((c) => store.collections.set(c.id, c));
         made.pages.forEach((p) => store.pages.set(p.id, p));
+        (made.rules ?? []).forEach((r) => store.putRule(r));
       } else {
         s = await api.post(store.path("/sections"), { name: typed, parent_id: parentId });
       }

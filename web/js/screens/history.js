@@ -9,8 +9,7 @@ import { errorText } from "../core/errors.js";
 import { formatDateTime } from "../core/format.js";
 import { formatValue, typeOf } from "../fields/index.js";
 import { processDef } from "../core/processes.js";
-
-const VIA = { api: "via_api" };
+import { viaBadge } from "./via.js";
 
 /** A value as text; a reference fills in its title when it arrives. */
 function valueNode(field, v, ctx) {
@@ -61,7 +60,7 @@ function entry(app, change, fields) {
       el("span", { class: "history-op" }, step ? t("history_step", { step: title(step.title) }) : t(`op_record_${change.op}`)),
       el("span", { class: "history-who" }, store.memberName(change.actor)),
       el("time", { class: "history-at text-muted", datetime: change.at }, formatDateTime(change.at, ctx.lang, ctx.tz)),
-      VIA[change.via] ? el("span", { class: "badge" }, t(VIA[change.via])) : null,
+      viaBadge(store, change),
       started,
     ),
     details.length ? el("ul", { class: "history-diff" }, details) : null,

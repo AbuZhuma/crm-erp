@@ -16,6 +16,7 @@ mod org;
 mod paths;
 mod processes;
 mod records;
+mod rules;
 mod structure;
 mod workspaces;
 

@@ -1,0 +1,11 @@
+id = "notes.daily"
+title = { ru = "Заметка дня", en = "Note of the day" }
+schedule = { every = "day", at = "09:00" }
+
+[[targets]]
+key = "notes"
+requires = ["notes.note"]
+
+[[do]]
+create = "notes"
+fields = { title = "Заметка на {today}", day = "@today", status = "open" }

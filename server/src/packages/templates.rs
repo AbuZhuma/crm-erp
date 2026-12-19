@@ -8,6 +8,8 @@ use super::loader::{read_toml, Loader};
 use super::manifest::TemplateFile;
 use super::registry::{package_of, Template};
 use crate::fields::name_ok;
+use crate::packages::Registry;
+use crate::process::rule::Rule;
 use crate::views::MAX_BLOCKS;
 
 const MAX_TEMPLATE_COLLECTIONS: usize = 20;
@@ -52,6 +54,7 @@ impl Loader {
                 title: f.title,
                 collections: f.collections,
                 pages: f.pages,
+                rules: f.rules,
             },
         );
         Ok(())
@@ -59,7 +62,13 @@ impl Loader {
 
     /// Detail `id` exists and package `from` may use it. `Err(None)`: the detail's file
     /// could not be read, which is already reported, so the check stops quietly.
-    fn uses(&self, from: &str, id: &str, exists: bool, what: &str) -> Result<(), Option<String>> {
+    pub(super) fn uses(
+        &self,
+        from: &str,
+        id: &str,
+        exists: bool,
+        what: &str,
+    ) -> Result<(), Option<String>> {
         if !exists && self.broken.contains(id) {
             Err(None)
         } else if !exists {
@@ -168,4 +177,58 @@ impl Loader {
             self.fail(&id, m);
         }
     }
+}
+
+impl Loader {
+    /// Rules a template turns on: each target bound to a collection of the template that
+    /// fits it.
+    pub(super) fn check_template_rules(&mut self) {
+        let mut problems = Vec::new();
+        for t in self.reg.templates.values() {
+            for tr in &t.rules {
+                let at = format!("rule `{}`", tr.rule);
+                let rule = self.reg.rules.get(&tr.rule);
+                match self.uses(&t.package, &tr.rule, rule.is_some(), "rule") {
+                    Err(Some(m)) => problems.push((t.id.clone(), m)),
+                    Err(None) => {}
+                    Ok(()) => {
+                        let Some(rule) = rule else { continue };
+                        for m in template_targets(&self.reg, t, rule, &tr.targets) {
+                            problems.push((t.id.clone(), format!("{at}: {m}")));
+                        }
+                    }
+                }
+            }
+        }
+        for (id, m) in problems {
+            self.fail(&id, m);
+        }
+    }
+}
+
+fn template_targets(
+    reg: &Registry,
+    t: &Template,
+    rule: &Rule,
+    bound: &std::collections::BTreeMap<String, String>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for target in &rule.targets {
+        let Some(key) = bound.get(&target.key) else {
+            out.push(format!("target `{}` is not bound", target.key));
+            continue;
+        };
+        match t.collections.iter().find(|c| &c.key == key) {
+            None => out.push(format!("unknown collection key `{key}`")),
+            Some(c) if !reg.fits(&c.schema, &target.requires) => out.push(format!(
+                "target `{}` needs `{}`; `{key}` is `{}`",
+                target.key, target.requires, c.schema
+            )),
+            Some(_) => {}
+        }
+    }
+    if let Some(extra) = bound.keys().find(|k| rule.target(k).is_none()) {
+        out.push(format!("the rule has no target `{extra}`"));
+    }
+    out
 }

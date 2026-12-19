@@ -94,6 +94,10 @@
   line-height: 20px;
 }
 
+.badge-ok { color: var(--c-success); background: var(--c-success-bg); }
+.badge-danger { color: var(--c-error); background: var(--c-error-bg); }
+.badge-auto { color: var(--c-info); background: var(--c-info-bg); }
+
 /* Plain table: short lists in dialogs, the trash and the wiki --------------------------------------------- */
 
 .table { width: 100%; border-collapse: collapse; background: var(--c-panel); }

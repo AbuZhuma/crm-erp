@@ -1,0 +1,18 @@
+id = "requests.paid"
+title = { ru = "Оплата закрывает заявку", en = "Payment closes the request" }
+
+[on]
+event = "record.created"
+target = "payments"
+
+[[targets]]
+key = "payments"
+requires = ["requests.payment"]
+
+[[targets]]
+key = "requests"
+requires = ["requests.request"]
+
+[[do]]
+transition = { process = "requests.approval", id = "pay" }
+record = "@record.request"

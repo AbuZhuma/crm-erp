@@ -100,6 +100,17 @@ pub struct TemplateFile {
     pub collections: Vec<TemplateCollection>,
     #[serde(default)]
     pub pages: Vec<TemplatePage>,
+    /// Rules turned on when the template is applied, with targets bound to its collections.
+    #[serde(default)]
+    pub rules: Vec<TemplateRule>,
+}
+
+#[derive(Deserialize, serde::Serialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct TemplateRule {
+    pub rule: String,
+    /// Target key of the rule → key of a collection of the template.
+    pub targets: std::collections::BTreeMap<String, String>,
 }
 
 /// A collection a template makes; blocks name it by `key`.
@@ -173,4 +184,50 @@ pub struct TransitionFile {
     pub comment: Option<String>,
     /// Taken by itself after the record stayed this long in its state: `30d`, `12h`, `45m`.
     pub after: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuleFile {
+    pub id: String,
+    pub title: I18n,
+    /// When something happens to a record; or else `schedule`.
+    pub on: Option<OnFile>,
+    pub schedule: Option<ScheduleFile>,
+    #[serde(default)]
+    pub targets: Vec<RuleTargetFile>,
+    /// The steps, read one by one: each is `create`, `update` or `transition`.
+    #[serde(default, rename = "do")]
+    pub actions: Vec<toml::Table>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnFile {
+    pub event: String,
+    pub target: String,
+    #[serde(default)]
+    pub changed: Vec<String>,
+    #[serde(default, rename = "where")]
+    pub filters: Vec<Filter>,
+    pub process: Option<String>,
+    pub transition: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScheduleFile {
+    pub every: String,
+    pub at: String,
+    #[serde(default)]
+    pub days: Vec<String>,
+    pub day: Option<u32>,
+    pub interval: Option<u32>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuleTargetFile {
+    pub key: String,
+    pub requires: Vec<String>,
 }

@@ -142,6 +142,7 @@ pub fn detach(
         .collect();
     collections::set_processes(conn, &c.id, &list)?;
     journal_setup(conn, j, &a, &c, &list, "process_detach", process)?;
+    super::timers::detached(conn, &c.id, process)?;
     super::collections::find(conn, &a, &c.id)
 }
 
@@ -208,6 +209,7 @@ fn start_empty(
         };
         let meta = json!({ "process": p.id, "started": true });
         j.record_with(conn, &a.ws.id, &a.member_id, entry, Some(meta))?;
+        super::timers::entered(conn, t, &id, p, &p.initial, j.now)?;
     }
     Ok(())
 }

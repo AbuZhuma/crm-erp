@@ -88,6 +88,7 @@ pub fn insert(
             extra,
         },
     )?;
+    super::timers::created(conn, reg, t, &id, j.now)?;
     let mut after = json!({ "fields": strip_nulls(v.fields) });
     if !v.extra.is_empty() {
         after["extra"] = Json::Object(v.extra);

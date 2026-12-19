@@ -5,6 +5,7 @@
 mod detail;
 mod markdown;
 mod process_page;
+mod rule_page;
 
 pub use detail::page;
 
@@ -94,7 +95,7 @@ pub fn plain(text: impl Into<String>) -> Link {
 }
 
 /// Kinds of details in the order pages list them: (label of one, label of the group).
-pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 10] {
+pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 11] {
     [
         (
             "field_type",
@@ -109,6 +110,7 @@ pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 10] {
         ("form", t.wiki_kind_form, t.wiki_group_form),
         ("template", t.wiki_kind_template, t.wiki_group_template),
         ("process", t.wiki_kind_process, t.wiki_group_process),
+        ("rule", t.wiki_kind_rule, t.wiki_group_rule),
         ("role", t.wiki_kind_role, t.wiki_group_role),
     ]
 }
@@ -125,6 +127,7 @@ fn ids_of(reg: &Registry, kind: &str) -> Vec<String> {
         "form" => reg.forms.keys().cloned().collect(),
         "template" => reg.templates.keys().cloned().collect(),
         "process" => reg.processes.keys().cloned().collect(),
+        "rule" => reg.rules.keys().cloned().collect(),
         _ => reg.roles.keys().cloned().collect(),
     }
 }
@@ -144,6 +147,7 @@ pub fn kind_of(reg: &Registry, id: &str) -> Option<&'static str> {
         "form",
         "template",
         "process",
+        "rule",
         "role",
     ]
     .into_iter()

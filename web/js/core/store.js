@@ -25,6 +25,9 @@ export class Store {
     this.views = new Map(catalog.views.map((v) => [v.id, v]));
     this.packageForms = new Map(catalog.forms.map((f) => [f.id, f]));
     this.templates = new Map(catalog.templates.map((t) => [t.id, t]));
+    this.ruleDefs = new Map((catalog.rules ?? []).map((r) => [r.id, r]));
+    /** Rules turned on in sections, read when a screen first asks (docs/021). */
+    this.rules = null;
     useCatalog(catalog);
     this.listeners = new Map();
     /** Live edit locks seen in this workspace, by `entity:id` (docs/019). */
@@ -32,7 +35,7 @@ export class Store {
   }
 
   /*
-   * Events: "sections", "collections", "pages", "forms", "members", "mine", "workspace",
+   * Events: "sections", "collections", "pages", "forms", "members", "mine", "workspace", "rules",
    * "record" and "record-gone" (with `info` when the change came in real time:
    * `{ live: true, op, actor }`), "live" (the connection's state).
    */
@@ -221,6 +224,32 @@ export class Store {
     const all = await api.get(this.path("/collections"));
     this.collections = new Map(all.filter((c) => !c.archived_at).map((c) => [c.id, c]));
     this.emit("collections");
+  }
+
+  /* Rules ---------------------------------------------------------------------- */
+
+  /** Rules of the sections this member sees; read once, then kept fresh by live changes. */
+  async loadRules() {
+    if (!this.rules) await this.reloadRules(true);
+    return this.rules;
+  }
+
+  /** Read again, if some screen read them already; `force` reads in any case. */
+  async reloadRules(force = false) {
+    if (!this.rules && !force) return;
+    const all = await api.get(this.path("/rules"));
+    this.rules = new Map(all.map((r) => [r.id, r]));
+    this.emit("rules");
+  }
+
+  putRule(r) {
+    if (!this.rules) return;
+    this.rules.set(r.id, r);
+    this.emit("rules", r);
+  }
+
+  rulesIn(sectionId) {
+    return [...(this.rules?.values() ?? [])].filter((r) => r.section_id === sectionId);
   }
 
   /* Edit locks ------------------------------------------------------------------- */

@@ -42,6 +42,10 @@ pub struct AppState {
     pub limiter: Arc<Limiter>,
     /// HTTP client for calls to the account service.
     pub http: reqwest::Client,
+    /// Runs rules after the changes that set them off (docs/021).
+    pub rules: Arc<crate::rules::Runner>,
+    /// Scheduled rules, timed steps, retries.
+    pub jobs: Arc<crate::jobs::Runner>,
 }
 
 impl AppState {
@@ -56,7 +60,9 @@ impl AppState {
         let access: Arc<crate::access::Cache> = Arc::default();
         let locks: Arc<crate::locks::Table> = Arc::default();
         let env = env_of(&config, &registry, &access, &locks);
-        let live = crate::live::Live::new(db.clone(), env, events.clone());
+        let live = crate::live::Live::new(db.clone(), env.clone(), events.clone());
+        let rules = crate::rules::Runner::start(db.clone(), env.clone(), events.clone());
+        let jobs = crate::jobs::Runner::start(db.clone(), env, events.clone());
         Ok(AppState {
             config: Arc::new(config),
             db,
@@ -68,6 +74,8 @@ impl AppState {
             locks,
             limiter,
             http,
+            rules,
+            jobs,
         })
     }
 }

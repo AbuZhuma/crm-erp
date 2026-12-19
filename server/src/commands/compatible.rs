@@ -117,6 +117,10 @@ pub fn list(
     for p in reg.processes.values() {
         out.push(showing(reg, &p.id, "process", &p.requires, &here));
     }
+    for r in reg.rules.values() {
+        let needs = r.targets.iter().map(|t| t.requires.clone()).collect();
+        out.push(needing(reg, &r.id, "rule", needs, &all));
+    }
     for t in reg.templates.values() {
         out.push(needing(
             reg,

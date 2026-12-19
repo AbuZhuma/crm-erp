@@ -14,12 +14,14 @@ mod error;
 mod events;
 mod fields;
 mod i18n;
+mod jobs;
 mod live;
 mod locks;
 mod packages;
 mod process;
 mod ratelimit;
 mod routes;
+mod rules;
 #[cfg(test)]
 mod testkit;
 mod views;

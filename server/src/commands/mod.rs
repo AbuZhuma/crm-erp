@@ -14,6 +14,7 @@ pub mod access;
 mod blocks;
 pub mod collections;
 pub mod compatible;
+mod entries;
 pub mod feed;
 pub mod forms;
 pub mod grants;
@@ -30,10 +31,12 @@ pub mod read;
 mod record_state;
 pub mod records;
 pub mod roles;
+pub mod rules;
 pub mod sections;
 mod states;
 pub mod step_checks;
 pub mod templates;
+pub mod timers;
 pub mod transitions;
 pub mod user_fields;
 mod values;
@@ -41,12 +44,13 @@ pub mod workspaces;
 
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::IntoResponse;
-use rusqlite::{Connection, Transaction};
+use rusqlite::Transaction;
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::Value as Json;
 use std::sync::Arc;
 
-use crate::db::{self, changes::Change, now_ms, users::User};
+pub use entries::{Entry, Journal};
+
+use crate::db::{self, now_ms, users::User};
 use crate::error::{ApiError, ApiResult};
 use crate::events::Event;
 use crate::packages::Registry;
@@ -86,6 +90,10 @@ pub enum Via {
     Ui,
     /// An API token.
     Api,
+    /// A rule, as the member who turned it on (docs/021).
+    Rule,
+    /// A timed step of a process, as the member who attached the process.
+    Timer,
 }
 
 impl Via {
@@ -93,6 +101,8 @@ impl Via {
         match self {
             Via::Ui => "ui",
             Via::Api => "api",
+            Via::Rule => "rule",
+            Via::Timer => "timer",
         }
     }
 }
@@ -101,72 +111,6 @@ impl Via {
 pub struct CommandKey {
     pub id: String,
     pub request_hash: String,
-}
-
-/// One journal entry of a command.
-pub struct Entry<'a> {
-    pub entity: &'static str,
-    pub entity_id: &'a str,
-    pub collection_id: Option<&'a str>,
-    pub op: &'static str,
-    pub before: Option<Json>,
-    pub after: Option<Json>,
-}
-
-/// What a command writes to the journal; becomes events after commit.
-pub struct Journal {
-    via: Via,
-    command_id: Option<String>,
-    pub now: i64,
-    events: Vec<Event>,
-}
-
-impl Journal {
-    pub fn record(
-        &mut self,
-        conn: &Connection,
-        workspace_id: &str,
-        member_id: &str,
-        e: Entry,
-    ) -> anyhow::Result<i64> {
-        self.record_with(conn, workspace_id, member_id, e, None)
-    }
-
-    /// An entry with details beyond before and after (`changes.meta`).
-    pub fn record_with(
-        &mut self,
-        conn: &Connection,
-        workspace_id: &str,
-        member_id: &str,
-        e: Entry,
-        meta: Option<Json>,
-    ) -> anyhow::Result<i64> {
-        let seq = db::workspaces::next_seq(conn, workspace_id)?;
-        let change = Change {
-            seq,
-            entity: e.entity,
-            entity_id: e.entity_id.to_string(),
-            collection_id: e.collection_id.map(str::to_string),
-            op: e.op,
-            before: e.before,
-            after: e.after,
-            actor: member_id.to_string(),
-            via: self.via.name(),
-            command_id: self.command_id.clone(),
-            at: self.now,
-            meta,
-        };
-        db::changes::append(conn, workspace_id, &change)?;
-        self.events.push(Event {
-            workspace_id: workspace_id.to_string(),
-            seq,
-            entity: change.entity,
-            entity_id: change.entity_id,
-            collection_id: change.collection_id,
-            op: change.op,
-        });
-        Ok(seq)
-    }
 }
 
 struct Outcome {
@@ -213,12 +157,8 @@ where
                     });
                 }
             }
-            let mut journal = Journal {
-                via: caller.via,
-                command_id: key.as_ref().map(|k| k.id.clone()),
-                now,
-                events: Vec::new(),
-            };
+            let mut journal =
+                Journal::for_command(caller.via, key.as_ref().map(|k| k.id.clone()), now);
             let value = f(tx, &mut journal, &caller)?;
             let body = serde_json::to_string(&value)?;
             if let Some(k) = &key {
@@ -232,7 +172,7 @@ where
             Ok(Outcome {
                 status: status.as_u16(),
                 body,
-                events: journal.events,
+                events: journal.take_events(),
                 replay: false,
             })
         })

@@ -1,5 +1,5 @@
 // The middle column of the builder: the section's collections, each with its own forms,
-// and its pages, each with its blocks. A click chooses an item; its settings open on the
+// its pages, each with its blocks, and the rules turned on in it. A click chooses an item; its settings open on the
 // right.
 
 import { el } from "../../core/dom.js";
@@ -7,6 +7,7 @@ import { t, title } from "../../core/i18n.js";
 import { createCollection } from "../collection-dialogs.js";
 import { nameDialog } from "../workspace-dialogs.js";
 import { createForm } from "./ops.js";
+import { statusBadge } from "./rules.js";
 
 function same(a, b) {
   return Boolean(a && b) && a.kind === b.kind && a.id === b.id && (a.n ?? null) === (b.n ?? null);
@@ -49,7 +50,15 @@ export function drawStructure(b) {
     el("h2", { class: "builder-head" }, t("structure")),
     group(t("collections"), addButton(t("collection"), () => createCollection(app, b.id, { onMade: (c) => b.select({ kind: "collection", id: c.id }) })), collRows, t("section_empty")),
     group(t("pages"), addButton(t("page"), () => b.addPage()), pageRows, t("pages_none")),
+    group(t("rules"), null, ruleRows(b), store.rules ? t("rules_none") : t("loading")),
   ];
+}
+
+/** Rules of the section, by title; each with whether it is on. */
+function ruleRows(b) {
+  const { store } = b;
+  const named = store.rulesIn(b.id).map((r) => ({ r, name: title(store.ruleDefs.get(r.rule)?.title) || r.rule }));
+  return named.sort((x, y) => x.name.localeCompare(y.name)).map(({ r, name }) => row(b, { kind: "rule", id: r.id }, name, statusBadge(r)));
 }
 
 /** A new own form of a collection, chosen right away. */

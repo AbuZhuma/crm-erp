@@ -21,6 +21,15 @@ const KNOWN = {
   transition_blocked: "err_step_blocked",
   wrong_state: "err_wrong_state",
   comment_required: "err_comment_required",
+  rule_exists: "err_rule_exists",
+  targets_mismatch: "err_targets_mismatch",
+  target_does_not_fit: "err_target_does_not_fit",
+  invalid_timezone: "err_invalid_timezone",
+  member_gone: "err_member_gone",
+  no_record: "err_no_record",
+  not_in_target: "err_not_in_target",
+  loop: "err_rule_loop",
+  chain_too_long: "err_chain_too_long",
 };
 
 export function errorText(err) {

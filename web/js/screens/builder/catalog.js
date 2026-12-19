@@ -8,12 +8,13 @@ import { createCollection } from "../collection-dialogs.js";
 import { createSection } from "../section-dialogs.js";
 import { processDef } from "../../core/processes.js";
 import { attachProcess } from "./ops.js";
+import { enableRule } from "./rules.js";
 
-const KINDS = ["schema", "view", "form", "process", "template"];
+const KINDS = ["schema", "view", "form", "process", "rule", "template"];
 
-/** The title of any detail the client knows: schema, interface, view, form, process, template. */
+/** The title of any detail the client knows: schema, interface, view, form, process, rule, template. */
 export function detailTitle(store, id) {
-  const d = store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
+  const d = store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.ruleDefs.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
   return title(d?.title) || id;
 }
 
@@ -71,6 +72,7 @@ function action(b, i) {
   if (i.kind === "view") return button(`+ ${t("cat_to_page")}`, () => b.addView(i));
   if (i.kind === "template") return button(`+ ${t("section")}`, () => createSection(app, null, { template: i.id }));
   if (i.kind === "process") return processAction(b, i, button);
+  if (i.kind === "rule") return ruleAction(b, i, button);
   // A package form goes to the chosen block, if the block's collection fits it.
   const page = b.page();
   const block = b.sel?.kind === "block" && page ? page.blocks[b.sel.n] : null;
@@ -83,4 +85,11 @@ function processAction(b, i, button) {
   const c = b.sel?.kind === "collection" ? b.store.collections.get(b.sel.id) : null;
   const fits = Boolean(c) && i.collections.includes(c.id) && !c.processes.some((a) => a.process === i.id);
   return button(t("process_attach"), () => attachProcess(b.store, c, i.id), !fits, fits ? null : t("cat_attach_hint"));
+}
+
+/** A rule is turned on once per section; when it is there, the button chooses it. */
+function ruleAction(b, i, button) {
+  const row = b.store.rulesIn(b.id).find((r) => r.rule === i.id);
+  if (row) return button(t("rule_show"), () => b.select({ kind: "rule", id: row.id }));
+  return button(t("rule_enable"), () => enableRule(b, i.id), !b.store.rules);
 }

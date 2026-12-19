@@ -15,12 +15,13 @@ import { drawStructure } from "./structure.js";
 import { drawProps } from "./props.js";
 import { createPage, setBlock } from "./ops.js";
 import { BuilderLock } from "./lock.js";
+import { toast } from "../../ui/toast.js";
 
 export class BuilderScreen {
   constructor(app, params) {
     this.app = app;
     this.id = params.section;
-    /** What is chosen: `{ kind: "collection" | "form" | "page" | "block", id, n? }`. */
+    /** What is chosen: `{ kind: "collection" | "form" | "page" | "block" | "rule", id, n? }`. */
     this.sel = null;
     this.items = null;
     this.catalogState = { q: "", all: false };
@@ -37,7 +38,9 @@ export class BuilderScreen {
       store.on("pages", redraw),
       store.on("forms", redraw),
       store.on("mine", redraw),
+      store.on("rules", redraw),
     ];
+    store.loadRules().catch((e) => toast(errorText(e), { kind: "error" }));
     this.update();
     this.refresh();
     this.lock = new BuilderLock(this);
@@ -86,6 +89,7 @@ export class BuilderScreen {
     const { store } = this;
     if (sel.kind === "collection") return store.collections.get(sel.id)?.section_id === this.id;
     if (sel.kind === "form") return store.forms.has(sel.id);
+    if (sel.kind === "rule") return store.rules?.get(sel.id)?.section_id === this.id;
     const page = store.pages.get(sel.id);
     if (page?.section_id !== this.id) return false;
     return sel.kind === "page" || sel.n < page.blocks.length;

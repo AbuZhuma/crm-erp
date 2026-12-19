@@ -60,6 +60,11 @@ fn intern(s: String) -> &'static str {
         "transition",
         "process_attach",
         "process_detach",
+        "rule",
+        "rule_enable",
+        "rule_update",
+        "rule_disable",
+        "timer",
         "positions",
         "ui",
         "api",
@@ -120,6 +125,17 @@ pub fn since(conn: &Connection, workspace_id: &str, since: i64, limit: i64) -> R
     ))?;
     let rows = stmt.query_map(params![workspace_id, since, limit], from_row)?;
     Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// One change by its number.
+pub fn get(conn: &Connection, workspace_id: &str, seq: i64) -> Result<Option<Change>> {
+    use rusqlite::OptionalExtension;
+    Ok(conn
+        .prepare_cached(&format!(
+            "SELECT {COLS} FROM changes WHERE workspace_id = ?1 AND seq = ?2"
+        ))?
+        .query_row(params![workspace_id, seq], from_row)
+        .optional()?)
 }
 
 /// Everything that happened to one entity, oldest first.

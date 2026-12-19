@@ -35,3 +35,7 @@ name = { ru = "Платежи", en = "Payments" }
 [[pages.blocks]]
 view = "requests.payments"
 collection = "payments"
+
+[[rules]]
+rule = "requests.paid"
+targets = { payments = "payments", requests = "requests" }

@@ -29,9 +29,9 @@ pub struct Available {
     pub reasons: Vec<Json>,
 }
 
-/// The step's `when` as list filters over the schema table.
-fn conditions(t: &Target, step: &Transition) -> Result<Vec<Filter>, ApiError> {
-    step.when
+/// View filters (a step's `when`, a rule's `where`) as list filters over the schema table.
+pub fn conditions(t: &Target, filters: &[crate::views::Filter]) -> Result<Vec<Filter>, ApiError> {
+    filters
         .iter()
         .map(|w| {
             let field = t
@@ -77,7 +77,7 @@ pub(super) fn blockers(
         .map(|f| json!({ "reason": "needs", "field": f }))
         .collect();
     if !step.when.is_empty()
-        && !record_list::matches(conn, &t.schema, &r.id, &conditions(t, step)?)?
+        && !record_list::matches(conn, &t.schema, &r.id, &conditions(t, &step.when)?)?
     {
         out.push(json!({ "reason": "when" }));
     }

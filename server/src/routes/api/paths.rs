@@ -6,7 +6,7 @@ use axum::{
 };
 
 use super::{
-    access, builder, catalog, discovery, live, locks, me, members, org, processes, records,
+    access, builder, catalog, discovery, live, locks, me, members, org, processes, records, rules,
     structure, workspaces,
 };
 use crate::error::ApiError;
@@ -215,6 +215,11 @@ pub fn router() -> Router<AppState> {
             &format!("{ws}/collections/{{id}}/processes/{{process}}"),
             delete(processes::detach),
         )
+        .route(&format!("{ws}/rules"), get(rules::list))
+        .route(&format!("{ws}/sections/{{id}}/rules"), post(rules::enable))
+        .route(&format!("{ws}/rules/{{id}}"), patch(rules::update))
+        .route(&format!("{ws}/rules/{{id}}/runs"), get(rules::runs))
+        .route("/dev/clock", post(rules::shift_clock))
         .route("/catalog", get(catalog::list))
         .route("/catalog/{id}", get(catalog::detail))
         .route("/discovery", get(discovery::openapi))

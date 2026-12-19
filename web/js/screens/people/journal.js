@@ -5,14 +5,15 @@
 
 import * as api from "../../core/api.js";
 import { el, fill } from "../../core/dom.js";
-import { t } from "../../core/i18n.js";
+import { t, title } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
 import { formatDateTime } from "../../core/format.js";
 import { Select } from "../../ui/select.js";
 import { atomLabel } from "./org.js";
+import { viaBadge } from "../via.js";
 
 const WINDOW = 300;
-const ENTITIES = ["record", "section", "collection", "page", "form", "member", "position", "role", "assignment", "grant", "visibility_rule", "workspace"];
+const ENTITIES = ["record", "section", "collection", "page", "form", "member", "position", "role", "assignment", "grant", "visibility_rule", "rule", "workspace"];
 
 export class JournalScreen {
   constructor(app) {
@@ -88,7 +89,7 @@ export class JournalScreen {
       el("span", { class: "journal-who" }, this.store.memberName(c.actor)),
       el("span", { class: "journal-what" }, `${t(`jop_${c.op}`)} · ${t(`ent_${c.entity}`)}`),
       this.subject(c),
-      c.via === "api" ? el("span", { class: "badge" }, t("via_api")) : null,
+      viaBadge(this.store, c),
       this.changed(c),
     );
   }
@@ -120,6 +121,10 @@ export class JournalScreen {
     if (c.entity === "form") return el("span", {}, v.name ?? store.forms.get(c.entity_id)?.name ?? "");
     if (c.entity === "member") return el("span", {}, v.user?.username ?? store.memberName(c.entity_id));
     if (c.entity === "grant") return el("span", {}, atomLabel(v.permission ?? ""));
+    if (c.entity === "rule") {
+      const name = title(store.ruleDefs.get(c.meta?.rule)?.title) || c.meta?.rule || "";
+      return store.sections.has(c.meta?.section) ? link(`${base}/s/${c.meta.section}/build`, name) : el("span", {}, name);
+    }
     return el("span", {}, v.name ?? "");
   }
 

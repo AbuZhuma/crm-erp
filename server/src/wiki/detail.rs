@@ -85,6 +85,7 @@ pub fn page(reg: &Registry, id: &str, t: &Strings) -> Option<Page> {
         "form" => form(reg, id, t, &mut p),
         "template" => template(reg, id, t, &mut p),
         "process" => super::process_page::process(reg, id, t, &mut p),
+        "rule" => super::rule_page::rule(reg, id, t, &mut p),
         _ => {
             let atoms = reg.roles[id].permissions.iter().map(|a| plain(a.clone()));
             push(&mut p.lists, t.wiki_permissions, atoms.collect());

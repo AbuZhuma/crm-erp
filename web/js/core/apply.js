@@ -1,6 +1,6 @@
 // Changes that came in real time, put into the store. Records arrive whole, as the
 // person sees them now, and go straight to the screens. Structure (sections, tables,
-// pages, forms, people) is read again: it changes rarely, and a move or an archive
+// pages, forms, people, rules) is read again: it changes rarely, and a move or an archive
 // touches more than the one entry says.
 //
 // `sort` is pure, so it is tested with `node --test`; `apply` does the reading.
@@ -15,7 +15,7 @@ const PEOPLE = new Set(["member", "position", "role", "assignment", "grant", "vi
  * is not read again for them; records still go through, the newer revision wins.
  */
 export function sort(msg, pageSection = () => null) {
-  const out = { records: [], lost: msg.lost ?? [], sections: false, collections: false, members: false, workspace: false, pages: new Set(), pageIds: new Set(), forms: new Set() };
+  const out = { records: [], lost: msg.lost ?? [], sections: false, collections: false, members: false, workspace: false, rules: false, pages: new Set(), pageIds: new Set(), forms: new Set() };
   const seen = new Set();
   for (const c of msg.items) {
     if (c.entity === "record") {
@@ -32,6 +32,7 @@ export function sort(msg, pageSection = () => null) {
     if (c.entity === "section") out.sections = true;
     else if (c.entity === "collection") out.collections = true;
     else if (c.entity === "workspace") out.workspace = true;
+    else if (c.entity === "rule") out.rules = true;
     else if (c.entity === "form" && c.collection_id) out.forms.add(c.collection_id);
     else if (c.entity === "page") {
       const sec = pageSection(c.entity_id);
@@ -52,6 +53,7 @@ export async function apply(store, msg) {
   if (todo.collections) jobs.push(store.reloadCollections());
   if (todo.members) jobs.push(store.reloadMembers());
   if (todo.workspace) jobs.push(store.reloadWorkspace());
+  if (todo.rules) jobs.push(store.reloadRules());
   for (const id of todo.forms) jobs.push(store.reloadForms(id));
   for (const sec of todo.pages) jobs.push(store.reloadPages(sec));
   for (const id of todo.pageIds) jobs.push(newPage(store, id));

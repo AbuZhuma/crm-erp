@@ -231,7 +231,7 @@ fn wiki_is_complete_and_has_no_orphans() {
 #[test]
 fn later_kinds_and_strays() {
     let f = Fixture::new("later");
-    f.write("a/rules/flow.toml", "id = \"a.flow\"");
+    f.write("a/metrics/flow.toml", "id = \"a.flow\"");
     f.expect("not supported yet");
     let g = Fixture::new("stray");
     g.write("a/notes.txt", "x");

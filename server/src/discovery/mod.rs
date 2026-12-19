@@ -9,6 +9,7 @@ mod builder;
 mod objects;
 mod people;
 mod platform;
+mod rules;
 mod steps;
 
 use serde_json::{json, Map, Value as Json};
@@ -259,8 +260,14 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     platform::add(&mut doc);
     builder::add(&mut doc);
     steps::add(&mut doc);
+    rules::add(&mut doc);
     people::add(&mut doc);
-    for more in [people::schemas(), builder::schemas(), steps::schemas()] {
+    for more in [
+        people::schemas(),
+        builder::schemas(),
+        steps::schemas(),
+        rules::schemas(),
+    ] {
         if let (Some(all), Json::Object(more)) =
             (doc["components"]["schemas"].as_object_mut(), more)
         {

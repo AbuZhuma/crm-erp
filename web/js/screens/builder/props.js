@@ -1,5 +1,6 @@
-// The right column of the builder: the settings of the chosen collection, own form, page
-// or block. Blocks and forms have their own modules; collections and pages are here.
+// The right column of the builder: the settings of the chosen collection, own form, page,
+// block or rule. Blocks, forms and rules have their own modules; collections and pages
+// are here.
 
 import { el } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
@@ -11,6 +12,7 @@ import { formProps } from "./form-editor.js";
 import { newForm } from "./structure.js";
 import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
 import { processDef } from "../../core/processes.js";
+import { ruleProps } from "./rules.js";
 
 export function drawProps(b) {
   const s = b.sel;
@@ -18,6 +20,7 @@ export function drawProps(b) {
   if (!s) return [head, el("p", { class: "text-muted" }, t("props_none"))];
   if (s.kind === "collection") return [head, collectionProps(b, b.store.collections.get(s.id))];
   if (s.kind === "form") return [head, formProps(b, b.store.forms.get(s.id))];
+  if (s.kind === "rule") return [head, ruleProps(b, b.store.rules.get(s.id))];
   const page = b.store.pages.get(s.id);
   if (s.kind === "page") return [head, pageProps(b, page)];
   return [head, blockProps(b, page, s.n)];

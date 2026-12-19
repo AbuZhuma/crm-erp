@@ -128,10 +128,11 @@ pub fn build(reg: &Registry) -> Json {
         .map(|t| template_json(reg, t))
         .collect();
     let processes: Vec<Json> = reg.processes.values().map(process_json).collect();
+    let rules: Vec<Json> = reg.rules.values().map(|r| with_kind(r, "rule")).collect();
     json!({
         "packages": packages, "field_types": field_types, "view_kinds": view_kinds,
         "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles,
-        "views": views, "forms": forms, "templates": templates, "processes": processes,
+        "views": views, "forms": forms, "templates": templates, "processes": processes, "rules": rules,
         "permissions": atoms_json(reg), "currencies": currencies(),
     })
 }
@@ -162,6 +163,7 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
             .chain(reg.forms.keys())
             .chain(reg.templates.keys())
             .chain(reg.processes.keys())
+            .chain(reg.rules.keys())
             .filter(|d| package_of(d) == id)
             .collect();
         json!({ "id": p.id, "kind": "package", "version": p.version, "title": p.title, "description": p.description, "depends": p.depends, "details": details })
@@ -186,6 +188,8 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
         template_json(reg, t)
     } else if let Some(p) = reg.processes.get(id) {
         process_json(p)
+    } else if let Some(r) = reg.rules.get(id) {
+        with_kind(r, "rule")
     } else if TYPES.iter().any(|(t, _)| *t == id) {
         json!({ "id": id, "kind": "field_type", "package": package_of(id) })
     } else if VIEW_KINDS.contains(&id) {

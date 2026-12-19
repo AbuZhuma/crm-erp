@@ -173,6 +173,11 @@ strings! {
     wiki_read_only,
     wiki_edit_only,
     wiki_timed,
+    wiki_kind_rule,
+    wiki_group_rule,
+    wiki_when,
+    wiki_targets,
+    wiki_actions,
 }
 
 impl Strings {

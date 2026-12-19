@@ -11,6 +11,8 @@ mod process_checks;
 mod processes;
 pub mod registry;
 mod roles;
+mod rule_checks;
+mod rules;
 mod templates;
 mod validate;
 mod wiki;
@@ -48,3 +50,5 @@ mod tests;
 mod tests_display;
 #[cfg(test)]
 mod tests_processes;
+#[cfg(test)]
+mod tests_rules;

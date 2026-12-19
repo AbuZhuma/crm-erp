@@ -106,6 +106,11 @@ impl Context {
                         })
                 }
                 "section" => a.sees_section(&c.entity_id),
+                "rule" => c
+                    .meta
+                    .as_ref()
+                    .and_then(|m| m["section"].as_str())
+                    .is_some_and(|s| a.sees_section(s)),
                 "assignment" | "grant" | "visibility_rule" => manage,
                 _ => true,
             };

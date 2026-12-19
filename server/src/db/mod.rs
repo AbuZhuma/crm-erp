@@ -12,6 +12,7 @@ pub mod commands;
 pub mod extra;
 pub mod forms;
 pub mod grants;
+pub mod jobs;
 pub mod members;
 mod migrations;
 pub mod pages;
@@ -21,6 +22,7 @@ mod query_cases;
 pub mod record_list;
 pub mod records;
 pub mod roles;
+pub mod rules;
 pub mod schema_sync;
 pub mod sections;
 pub mod sessions;
@@ -160,9 +162,18 @@ impl Db {
     }
 }
 
+/// How far the clock was moved forward: only ever by hand, with `DEV=1` (see `shift_clock`).
+static CLOCK_SHIFT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
 /// Current time as stored in the database: milliseconds since the Unix epoch, UTC.
 pub fn now_ms() -> i64 {
-    chrono::Utc::now().timestamp_millis()
+    chrono::Utc::now().timestamp_millis() + CLOCK_SHIFT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Move the server's clock forward, to see timed steps and schedules run without waiting.
+/// The route that calls it exists only with `DEV=1`.
+pub fn shift_clock(by_ms: i64) {
+    CLOCK_SHIFT.fetch_add(by_ms.max(0), std::sync::atomic::Ordering::Relaxed);
 }
 
 /// A new ID for any entity: UUIDv7, ordered by creation time.

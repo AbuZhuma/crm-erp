@@ -223,6 +223,48 @@ const MIGRATIONS: &[&str] = &[
     // 5: processes attached to collections, and details of a change (docs/021).
     "ALTER TABLE collections ADD COLUMN processes TEXT NOT NULL DEFAULT '[]';
      ALTER TABLE changes ADD COLUMN meta TEXT;",
+    // 6: rules turned on in sections, their last runs, the queue of timed jobs, and how
+    // far the rule runner has read each journal (docs/021).
+    "CREATE TABLE rules (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         section_id TEXT NOT NULL REFERENCES sections(id),
+         rule TEXT NOT NULL,                   -- package rule, e.g. requests.paid
+         targets TEXT NOT NULL,                -- JSON {target key: collection ID}
+         timezone TEXT NOT NULL,               -- IANA name: schedules and @today
+         enabled INTEGER NOT NULL,             -- 0 or 1
+         enabled_by TEXT NOT NULL,             -- member it acts as: who turned it on last
+         enabled_at INTEGER NOT NULL,
+         start_seq INTEGER NOT NULL,           -- changes up to this one came before it
+         stopped TEXT,                         -- JSON {code, message}: why it stopped itself
+         revision INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         UNIQUE (section_id, rule)
+     ) STRICT;
+     CREATE INDEX rules_workspace ON rules(workspace_id);
+     CREATE TABLE rule_runs (
+         id INTEGER PRIMARY KEY,
+         rule_id TEXT NOT NULL REFERENCES rules(id),
+         at INTEGER NOT NULL,
+         cause_seq INTEGER,                    -- the change that set it off; none on schedule
+         status TEXT NOT NULL,                 -- done, failed, waiting, skipped
+         code TEXT,
+         message TEXT,
+         made TEXT NOT NULL DEFAULT '[]'       -- JSON seqs of the changes it made
+     ) STRICT;
+     CREATE INDEX rule_runs_rule ON rule_runs(rule_id, id);
+     CREATE TABLE jobs (
+         id INTEGER PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         kind TEXT NOT NULL,                   -- schedule, step, retry
+         key TEXT NOT NULL UNIQUE,             -- what it is for: one job per key
+         due_at INTEGER NOT NULL,
+         payload TEXT NOT NULL,                -- JSON
+         attempts INTEGER NOT NULL DEFAULT 0,
+         created_at INTEGER NOT NULL
+     ) STRICT;
+     CREATE INDEX jobs_due ON jobs(due_at);
+     ALTER TABLE workspaces ADD COLUMN rules_seq INTEGER NOT NULL DEFAULT 0;",
 ];
 
 pub fn run(conn: &mut Connection) -> Result<()> {

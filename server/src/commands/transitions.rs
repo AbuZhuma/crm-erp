@@ -116,6 +116,39 @@ pub fn take(
     Ok(shown(&a, &t, reread(conn, &t, id)?))
 }
 
+/// A timed step when its time comes (docs/021): as the member who attached the process,
+/// without the step's permission, which the process file gives. `Ok(false)`: nothing to
+/// do any more (the record left the state, is deleted, does not meet the step).
+pub fn take_timed(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &Caller,
+    (ws, id): (&str, &str),
+    (process, transition, state): (&str, &str, &str),
+) -> Result<bool, ApiError> {
+    let a = access::workspace(conn, env, caller, ws, Need::Write)?;
+    let (t, old) = super::records::find_any(conn, &env.reg, ws, id)?;
+    let Some(p) = leading(&env.reg, &t).into_iter().find(|p| p.id == process) else {
+        return Ok(false);
+    };
+    let Some(step) = p.transition(transition).filter(|s| s.is_timed()) else {
+        return Ok(false);
+    };
+    let here = old.fields.get(&p.field).and_then(Json::as_str);
+    if old.deleted_at.is_some() || here != Some(state) {
+        return Ok(false);
+    }
+    super::locks::check(env, &a, Kind::Record, id)?;
+    writable(&t)?;
+    if !blockers(conn, &t, &old, p, step)?.is_empty() {
+        return Ok(false);
+    }
+    let tz = caller.user.timezone.parse().unwrap_or(chrono_tz::UTC);
+    apply(conn, j, &a, &t, &old, (p, step), None, tz)?;
+    Ok(true)
+}
+
 /// The value a step writes: `@today` and `@now` in the actor's time zone.
 fn resolve(value: &Json, now: i64, tz: chrono_tz::Tz) -> Json {
     match value.as_str() {
@@ -196,5 +229,6 @@ pub(super) fn apply(
         meta["comment"] = json!(c);
     }
     j.record_with(conn, &a.ws.id, &a.member_id, entry, Some(meta))?;
+    super::timers::entered(conn, t, &old.id, p, &step.to, j.now)?;
     Ok(())
 }

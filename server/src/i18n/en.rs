@@ -130,6 +130,11 @@ pub static STRINGS: Strings = Strings {
     wiki_read_only: "read only",
     wiki_edit_only: "may change",
     wiki_timed: "by itself after",
+    wiki_kind_rule: "Rule",
+    wiki_group_rule: "Rules",
+    wiki_when: "When",
+    wiki_targets: "Targets",
+    wiki_actions: "What it does",
     months: [
         "January",
         "February",

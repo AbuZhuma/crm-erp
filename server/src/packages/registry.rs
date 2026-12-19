@@ -5,8 +5,9 @@ use serde_json::{Map, Value as Json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use super::manifest::{InterfaceField, TemplateCollection, TemplatePage};
+use super::manifest::{InterfaceField, TemplateCollection, TemplatePage, TemplateRule};
 use crate::fields::{loose, Field, I18n};
+use crate::process::rule::Rule;
 use crate::process::Process;
 use crate::views::{Fields, Filter, Group, Sort};
 
@@ -21,6 +22,7 @@ pub struct Registry {
     pub forms: BTreeMap<String, Form>,
     pub templates: BTreeMap<String, Template>,
     pub processes: BTreeMap<String, Process>,
+    pub rules: BTreeMap<String, Rule>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -99,6 +101,7 @@ pub struct Template {
     pub title: I18n,
     pub collections: Vec<TemplateCollection>,
     pub pages: Vec<TemplatePage>,
+    pub rules: Vec<TemplateRule>,
 }
 
 /// `notes.note` → `d_notes__note`. Names never contain `__`, so the mapping is one to one.
@@ -169,6 +172,9 @@ impl Registry {
         }
         if let Some(p) = self.processes.get(detail_id) {
             return Some(&p.title);
+        }
+        if let Some(r) = self.rules.get(detail_id) {
+            return Some(&r.title);
         }
         self.datasets.get(detail_id).map(|d| &d.title)
     }

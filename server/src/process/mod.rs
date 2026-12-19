@@ -5,6 +5,10 @@
 //! This module is plain data and rules without the database: what a state allows, what a
 //! step needs. Package files are read into it by `packages/processes.rs`; commands use it.
 
+pub mod rule;
+pub mod schedule;
+pub mod values;
+
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value as Json};
 
@@ -192,3 +196,5 @@ pub fn parse_after(s: &str) -> Result<i64, String> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_rules;

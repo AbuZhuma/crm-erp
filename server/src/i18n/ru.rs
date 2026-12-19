@@ -131,6 +131,11 @@ pub static STRINGS: Strings = Strings {
     wiki_read_only: "только чтение",
     wiki_edit_only: "меняются",
     wiki_timed: "сам через",
+    wiki_kind_rule: "Правило",
+    wiki_group_rule: "Правила",
+    wiki_when: "Когда",
+    wiki_targets: "Цели",
+    wiki_actions: "Что делает",
     months: [
         "января",
         "февраля",

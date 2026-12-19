@@ -32,6 +32,7 @@ pub struct Made {
     pub section: Section,
     pub collections: Vec<Collection>,
     pub pages: Vec<Page>,
+    pub rules: Vec<crate::db::rules::RuleRow>,
 }
 
 pub fn apply(
@@ -88,9 +89,32 @@ pub fn apply(
         let name = clean_name(p.name.get(lang), "name")?;
         made_pages.push(pages::insert(conn, j, &a, &section.id, name, None, blocks)?);
     }
+    let mut rules = Vec::new();
+    for tr in &t.rules {
+        let input = super::rules::EnableInput {
+            rule: tr.rule.clone(),
+            targets: tr
+                .targets
+                .iter()
+                .map(|(k, c)| (k.clone(), keys[c.as_str()].clone()))
+                .collect(),
+            timezone: None,
+        };
+        let tz = (caller.user.timezone.as_str(), true);
+        rules.push(super::rules::enable_checked(
+            conn,
+            j,
+            reg,
+            &a,
+            &section.id,
+            input,
+            tz,
+        )?);
+    }
     Ok(Made {
         section,
         collections,
         pages: made_pages,
+        rules,
     })
 }
