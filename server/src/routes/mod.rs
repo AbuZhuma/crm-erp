@@ -21,6 +21,16 @@ pub fn render<T: Template>(status: StatusCode, page: T) -> AppResult {
     Ok((status, Html(page.render()?)).into_response())
 }
 
+/// Marks a page with whom it was made for: the service worker keeps pages for working
+/// offline per person (`web/js/offline/sw.js`), so one person never gets another's.
+pub fn personal(page: AppResult, user: &User) -> AppResult {
+    let mut resp = page?;
+    if let Ok(v) = axum::http::HeaderValue::from_str(&user.public_id) {
+        resp.headers_mut().insert("x-crm-user", v);
+    }
+    Ok(resp)
+}
+
 /// What the application shell (top bar, side panel) needs on every signed-in page.
 pub struct Shell {
     pub user: User,

@@ -246,7 +246,7 @@ impl Hub {
         match got {
             Ok((reader, Some(msgs), locks)) => {
                 let hello = serde_json::json!({
-                    "type": "subscribed", "workspace": self.ws, "seq": pos, "mine": reader.mine(), "locks": locks,
+                    "type": "subscribed", "workspace": self.ws, "seq": pos, "mine": reader.mine(), "sight": reader.sight(), "locks": locks,
                 });
                 let sent = msgs
                     .into_iter()

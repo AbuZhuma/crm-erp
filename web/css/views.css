@@ -31,6 +31,9 @@
 .card:hover { border-color: var(--c-border-strong); }
 .card:focus-visible { outline: none; box-shadow: var(--focus); }
 .card.is-open { border-color: var(--c-accent); background: var(--c-selected); }
+.card.is-locked { color: var(--c-text-muted); background: var(--c-page); border-left: 3px solid var(--c-warning); }
+.card.is-pending { border-left: 3px solid var(--c-info); font-style: italic; }
+.card.is-misfit { color: var(--c-text-muted); }
 .card-head { display: flex; align-items: flex-start; gap: var(--s2); }
 .card-title { flex: 1; min-width: 0; font-size: var(--fs); font-weight: 600; overflow-wrap: anywhere; }
 .card-badge:empty { display: none; }

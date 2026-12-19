@@ -1,6 +1,8 @@
 // Calls to `/api/v1`, the same API external clients use. Every change carries an
 // `Idempotency-Key`, so a retry after a dropped connection never makes a duplicate.
 
+import { noteServerDate } from "../offline/ids.js";
+
 const BASE = "/api/v1";
 
 /** An answer that is not 2xx: the server's `{code, message, field, details}`. */
@@ -29,6 +31,7 @@ async function send(method, path, body, key) {
   } catch {
     throw new ApiError(0, null);
   }
+  noteServerDate(resp.headers.get("Date"));
   const text = await resp.text();
   const data = text ? JSON.parse(text) : null;
   if (!resp.ok) throw new ApiError(resp.status, data);
@@ -49,9 +52,11 @@ export function isOwn(key) {
   return Boolean(key) && own.has(key);
 }
 
-/** A command: POST, PATCH or DELETE. A network failure is retried once with the same key. */
-export async function command(method, path, body = {}) {
-  const key = crypto.randomUUID();
+/**
+ * A command: POST, PATCH or DELETE. A network failure is retried once with the same key.
+ * `key` is given when a change waiting on the device is sent (again).
+ */
+export async function command(method, path, body = {}, key = crypto.randomUUID()) {
   own.add(key);
   if (own.size > OWN_MAX) own.delete(own.values().next().value);
   try {

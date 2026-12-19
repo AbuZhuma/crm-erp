@@ -16,6 +16,8 @@ pub mod members;
 mod migrations;
 pub mod pages;
 pub mod positions;
+#[cfg(test)]
+mod query_cases;
 pub mod record_list;
 pub mod records;
 pub mod roles;

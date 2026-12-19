@@ -12,7 +12,7 @@ use crate::db::sections::Section;
 use crate::db::workspaces::Workspace;
 use crate::error::AppResult;
 use crate::i18n::Locale;
-use crate::routes::{pages, render, Shell};
+use crate::routes::{pages, personal, render, Shell};
 use crate::AppState;
 use askama::Template;
 use axum::{
@@ -98,6 +98,7 @@ async fn show(
         .as_ref()
         .and_then(|id| boot.sections.iter().find(|s| &s.id == id))
         .map_or_else(|| boot.workspace.name.clone(), |s| s.name.clone());
+    let who = user.clone();
     let page = WorkspaceTpl {
         shell: Shell::new(user, "workspace", uri.path()).in_workspace(&boot.workspace),
         tree: tree(&boot.sections),
@@ -107,7 +108,7 @@ async fn show(
         title,
         t,
     };
-    render(StatusCode::OK, page)
+    personal(render(StatusCode::OK, page), &who)
 }
 
 /// `?<key>=<value>` from the query string; IDs need no decoding.

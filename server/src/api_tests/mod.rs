@@ -7,6 +7,7 @@ mod limits;
 mod live;
 mod locks;
 mod members;
+mod offline;
 mod perf;
 mod perf_access;
 mod pipeline;

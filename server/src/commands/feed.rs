@@ -38,6 +38,22 @@ impl Reader {
     pub fn mine(&self) -> &Json {
         &self.mine
     }
+
+    /// A short mark of what the reader may see: their rights and whose records they see.
+    /// Offline clients keep it with their copies; a different mark on the next visit
+    /// means the copies may hold what is no longer theirs, so they are fetched again.
+    pub fn sight(&self) -> String {
+        sight_of(&self.mine, &self.sees)
+    }
+}
+
+fn sight_of(mine: &Json, sees: &Option<String>) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(mine.to_string().as_bytes());
+    h.update(b"\0");
+    h.update(sees.as_deref().unwrap_or("*").as_bytes());
+    hex::encode(&h.finalize()[..8])
 }
 
 /// Entries after a number, read once for every reader.
@@ -162,7 +178,11 @@ pub fn deliver(
         let sees = a.owners_filter();
         r.access_version = a.ws.access_version;
         if now != r.mine || sees != r.sees {
-            out.push(json!({ "type": "rights", "workspace": ws, "mine": now }).to_string());
+            let sight = sight_of(&now, &sees);
+            out.push(
+                json!({ "type": "rights", "workspace": ws, "mine": now, "sight": sight })
+                    .to_string(),
+            );
             r.mine = now;
             r.sees = sees;
         }

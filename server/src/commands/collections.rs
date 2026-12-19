@@ -170,6 +170,7 @@ pub(super) fn insert(
     for d in new.datasets {
         for rec in &reg.datasets[d].records {
             let input = RecordInput {
+                id: None,
                 fields: rec.clone(),
                 extra: Map::new(),
             };

@@ -133,7 +133,10 @@ fn collection_api(
     let mut fields = object_of(&schema_fields, lang);
     let mut create = json!({
         "type": "object", "additionalProperties": false,
-        "properties": { "fields": reference(&format!("Fields.{key}")), "extra": reference(&format!("Extra.{key}")) },
+        "properties": {
+            "id": { "type": "string", "format": "uuid", "description": "Optional: a UUIDv7 made by the client (to work offline). Its time may be at most a day ahead; an ID in use is 409 id_taken." },
+            "fields": reference(&format!("Fields.{key}")), "extra": reference(&format!("Extra.{key}")),
+        },
         "example": { "fields": example_of(&schema_fields) },
     });
     if !required.is_empty() {

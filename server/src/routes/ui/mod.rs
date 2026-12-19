@@ -4,6 +4,7 @@
 pub mod assets;
 mod boot;
 pub mod home;
+pub mod worker;
 pub mod workspace;
 
 use axum::body::to_bytes;

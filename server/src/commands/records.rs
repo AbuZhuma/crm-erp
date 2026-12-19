@@ -24,6 +24,10 @@ pub use super::record_state::{delete, reassign, restore, OwnerInput, RevisionInp
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateInput {
+    /// Chosen by a client that works offline (docs/019): a UUIDv7 made on the device, so
+    /// the record has its ID before the server has seen it.
+    #[serde(default)]
+    pub id: Option<String>,
     #[serde(default)]
     pub fields: Map<String, Json>,
     #[serde(default)]
@@ -65,7 +69,10 @@ pub fn insert(
     input: &CreateInput,
 ) -> Result<Record, ApiError> {
     let v = values::for_create(conn, reg, &a.ws.id, t, &input.fields, &input.extra)?;
-    let id = new_id();
+    let id = match &input.id {
+        Some(raw) => client_id(conn, raw, j.now)?,
+        None => new_id(),
+    };
     let extra = Json::Object(v.extra.clone()).to_string();
     records::insert(
         conn,
@@ -98,6 +105,32 @@ pub fn insert(
         },
     )?;
     reread(conn, t, &id)
+}
+
+/// How far ahead of the server's clock the time inside a client's ID may be.
+const CLIENT_CLOCK_AHEAD_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// A record ID made by a client: a UUIDv7 in its usual lowercase form, not from the
+/// future (a device clock may be off, but not by more than a day), not used yet.
+fn client_id(conn: &Connection, raw: &str, now: i64) -> Result<String, ApiError> {
+    let invalid = |m: &str| ApiError::bad_request("invalid_id", m.to_string()).field("id");
+    let id = uuid::Uuid::parse_str(raw)
+        .ok()
+        .filter(|u| u.get_version_num() == 7 && u.to_string() == raw)
+        .ok_or_else(|| invalid("expected a UUIDv7 like 01890a5d-ac96-774b-bcce-b302099a8057"))?;
+    let at = id.get_timestamp().map_or(0, |t| {
+        let (secs, nanos) = t.to_unix();
+        secs as i64 * 1000 + i64::from(nanos / 1_000_000)
+    });
+    if at > now + CLIENT_CLOCK_AHEAD_MS {
+        return Err(invalid("the time in the ID is more than a day ahead"));
+    }
+    if records::locate(conn, raw)?.is_some() {
+        return Err(
+            ApiError::conflict("id_taken", "A record with this ID already exists.").field("id"),
+        );
+    }
+    Ok(raw.to_string())
 }
 
 fn strip_nulls(mut m: Map<String, Json>) -> Json {

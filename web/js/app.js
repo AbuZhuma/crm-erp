@@ -20,7 +20,9 @@ import { ExplainScreen } from "./screens/people/explain.js";
 import { JournalScreen } from "./screens/people/journal.js";
 import { Live } from "./core/live.js";
 import { Locks } from "./core/locks.js";
-import { liveHooks, liveStatus } from "./screens/live-status.js";
+import { guardSignOut, liveHooks, liveStatus, offerUpdate } from "./screens/live-status.js";
+import { openDb, startOffline } from "./offline/start.js";
+import { registerWorker } from "./offline/register.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
 
@@ -29,8 +31,9 @@ async function catalog() {
   return resp.json();
 }
 
-const [, cat] = await Promise.all([i18n.load(boot.version, boot.lang), catalog()]);
+const [, cat, db] = await Promise.all([i18n.load(boot.version, boot.lang), catalog(), openDb(boot)]);
 const store = new Store(boot, cat);
+const { copies, outbox } = await startOffline(store, db);
 
 const app = {
   store,
@@ -45,6 +48,8 @@ const app = {
   },
 };
 
+app.copies = copies;
+app.outbox = outbox;
 app.locks = new Locks(store);
 addEventListener("pagehide", () => app.locks.leaveAll());
 app.panel = new RecordPanel(app, document.getElementById("detail"));
@@ -90,6 +95,12 @@ app.router = new Router(
 app.router.run();
 
 // Real time starts after the first screen, so it never delays it.
-app.live = new Live(store, liveHooks(app));
-liveStatus(store, app.live);
+app.live = new Live(store, liveHooks(app), { copies, outbox });
+liveStatus(app);
 app.live.start();
+guardSignOut(app);
+registerWorker({
+  version: boot.version,
+  offer: (update) => offerUpdate(update),
+  warm: store.workspaces.map((w) => `/w/${w.id}`),
+}).then((worker) => (app.worker = worker));

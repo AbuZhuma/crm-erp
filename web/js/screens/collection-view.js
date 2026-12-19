@@ -19,6 +19,7 @@ import { openColumns } from "./columns.js";
 import { editCell } from "./cell-edit.js";
 import { deleteRecords, reassignRecords } from "./record-actions.js";
 import { LiveRows } from "./collection-live.js";
+import { localPage, rowMarks } from "./collection-local.js";
 
 const PAGE = 100;
 
@@ -42,7 +43,7 @@ export class CollectionView {
     this.seq = 0;
     this.cursor = null;
     const label = app.store.collections.get(collId)?.name;
-    const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => `${row.id === this.openId ? "is-open" : ""}${app.store.lockedByOther("record", row.id) ? " is-locked" : ""}` };
+    const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => rowMarks(this, row) };
     this.table =
       kind === "core.cards"
         ? new CardGrid(shared)
@@ -67,9 +68,11 @@ export class CollectionView {
       store.on("collections", (c) => (!c || c.id === this.id) && store.collections.has(this.id) && this.rebuild()),
       store.on("mine", () => this.rebuild()),
       store.on("rights", () => this.load()),
+      store.on("outbox", () => this.table.draw()),
     ];
     this.rebuild();
     this.load();
+    app.copies?.keep(collId);
   }
 
   get store() {
@@ -229,8 +232,10 @@ export class CollectionView {
       try {
         page = await api.get(this.store.path(`/collections/${this.id}/records`), [...this.params(), ["limit", String(PAGE)]]);
       } catch (e) {
-        if (seq === this.seq) this.table.setRows([], false, errorText(e));
-        return;
+        // Without a connection the copy on the device answers, if there is one.
+        page = e.status === 0 ? await localPage(this) : null;
+        if (seq !== this.seq) return;
+        if (!page) return this.table.setRows([], false, e.status === 0 ? t("offline_not_kept") : errorText(e));
       }
     }
     if (seq !== this.seq) return;
@@ -266,8 +271,9 @@ export class CollectionView {
     try {
       const r = await api.get(this.store.path(`/collections/${this.id}/records`), [...this.params(), ["limit", "1"], ["count", "true"]]);
       if (seq === this.seq) this.count.textContent = t("records_n", { n: formatInteger(r.count, this.app.ctx.lang) });
-    } catch {
-      // The count is a hint; the table works without it.
+    } catch (e) {
+      // The count is a hint. Without a connection, the rows shown are all there are.
+      if (e.status === 0 && !this.cursor && seq === this.seq) this.count.textContent = t("records_n", { n: formatInteger(this.table.rows.length, this.app.ctx.lang) });
     }
   }
 

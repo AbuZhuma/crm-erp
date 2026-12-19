@@ -101,3 +101,6 @@ button.dt-head-button:hover { color: var(--c-text); }
 }
 /* Someone else is editing the record (docs/019) */
 .dt-rows .dt-row.is-locked { color: var(--c-text-muted); background: var(--c-page); box-shadow: inset 3px 0 0 var(--c-warning); }
+/* Own change not sent yet; a row that no longer passes the filters (docs/019) */
+.dt-rows .dt-row.is-pending { box-shadow: inset 3px 0 0 var(--c-info); font-style: italic; }
+.dt-rows .dt-row.is-misfit { color: var(--c-text-muted); text-decoration: line-through; text-decoration-color: var(--c-border-strong); }

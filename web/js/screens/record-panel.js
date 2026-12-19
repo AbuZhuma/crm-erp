@@ -49,6 +49,7 @@ export class RecordPanel {
     if (!this.isOpen) return true;
     if (ask && this.dirty && !(await confirmDialog(t("unsaved_title"), t("unsaved_text"), { confirm: t("discard"), danger: true }))) return false;
     this.lock.release();
+    this.loading = null;
     this.node.hidden = true;
     fill(this.node);
     document.getElementById("shell").classList.remove("has-detail");
@@ -59,20 +60,28 @@ export class RecordPanel {
   }
 
   async open(collId, id) {
-    if (this.record?.id === id && this.isOpen) return;
+    // Opened again while it loads (the row, then the address): once is enough.
+    if ((this.record?.id === id || this.loading === id) && this.isOpen) return;
     if (this.dirty && !(await this.close())) return;
     this.lock.release();
     this.collId = collId;
     this.tab = "data";
     this.show();
     fill(this.node, el("p", { class: "detail-loading text-muted" }, t("loading")));
+    this.loading = id;
     try {
-      this.record = await api.get(this.app.store.path(`/records/${id}`));
-      this.collId = this.record.collection_id;
+      // Without a connection the copy on this device, if the record is kept there.
+      const r = await api.get(this.app.store.path(`/records/${id}`)).catch(async (e) => (e.status === 0 && (await this.app.copies?.get(id))) || Promise.reject(e));
+      if (this.loading !== id) return;
+      this.record = r;
+      this.collId = r.collection_id;
       this.draw();
     } catch (e) {
+      if (this.loading !== id) return;
       this.record = null;
       fill(this.node, this.head(t("record")), el("p", { class: "message message-error detail-body" }, errorText(e)));
+    } finally {
+      if (this.loading === id) this.loading = null;
     }
   }
 
@@ -86,6 +95,7 @@ export class RecordPanel {
   async openNew(collId) {
     if (this.dirty && !(await this.close())) return;
     this.lock.release();
+    this.loading = null;
     this.collId = collId;
     this.record = null;
     this.tab = "data";
@@ -166,6 +176,7 @@ export class RecordPanel {
     const other = this.lock.other();
     this.lock.shown = other;
     if (other) this.notice.append(this.lock.note(other));
+    if (r?.pending) this.notice.append(el("p", { class: "message message-info" }, t("record_not_sent")));
     const writable = r ? this.can("records.update") && !r.deleted_at && !other : this.can("records.create");
     const fields = store.fieldsOf(this.collId).map((f) => (writable ? f : { ...f, write: false }));
     const save = el("button", { type: "submit", class: "btn btn-primary", disabled: Boolean(r) }, r ? t("save") : t("create"));

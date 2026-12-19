@@ -16,7 +16,7 @@ use crate::commands::{self, read, workspaces, Caller, Via};
 use crate::db::{ts, users::User};
 use crate::error::AppResult;
 use crate::i18n::Locale;
-use crate::routes::{render, Shell};
+use crate::routes::{personal, render, Shell};
 use crate::AppState;
 
 pub struct Row {
@@ -65,7 +65,8 @@ pub async fn show(
     Query(q): Query<HomeQuery>,
 ) -> AppResult {
     let code = q.error.as_deref().map(known_error);
-    page(&state, t, user, code, String::new()).await
+    let who = user.clone();
+    personal(page(&state, t, user, code, String::new()).await, &who)
 }
 
 /// Error codes come back through the address, so only known ones are shown.

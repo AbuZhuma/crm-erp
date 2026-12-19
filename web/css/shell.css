@@ -104,3 +104,9 @@ body.plain { display: grid; place-items: center; min-height: 100vh; padding: var
 .live-connecting .live-dot { background: var(--c-shell-wait); }
 .live-offline .live-dot { background: var(--c-shell-off); }
 .live-offline { color: var(--c-shell-text); }
+.live-area { display: inline-flex; align-items: center; gap: var(--s3); }
+/* "Not sent: N" and "New version · Update": small buttons on the dark bar */
+.live-unsent, .app-update { font: inherit; font-size: var(--fs-sm); color: var(--c-shell-text); background: none; border: 1px solid var(--c-shell-muted); border-radius: var(--radius); padding: 2px var(--s2); cursor: pointer; white-space: nowrap; }
+.live-unsent:hover, .app-update:hover { background: rgba(255, 255, 255, 0.12); }
+.live-unsent.is-stuck { border-color: var(--c-shell-wait); color: var(--c-shell-wait); }
+.app-update { border-color: var(--c-shell-ok); color: var(--c-shell-ok); }

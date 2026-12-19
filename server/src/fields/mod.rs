@@ -19,6 +19,8 @@ pub use def::{name_ok, Choice, FieldDef, I18n, Options, Title};
 pub use money::currencies;
 pub use reference::parse_id;
 pub use time::format_datetime;
+#[cfg(test)]
+pub use time::parse_datetime;
 
 use rusqlite::types::Value as Sql;
 use serde_json::Value as Json;

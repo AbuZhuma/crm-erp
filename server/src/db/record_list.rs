@@ -72,6 +72,33 @@ fn index_hint(q: &ListQuery, schema: &Schema) -> String {
     }
 }
 
+/// One filter over the SQL expression `c` and the bound value `v`. Offline clients
+/// filter the same way (`web/js/offline/local-query.js`); both are checked against the
+/// examples in `web/tests/query-cases.json`.
+pub fn op_sql(op: Op, c: &str, v: &str) -> String {
+    match op {
+        Op::Eq => format!("{c} = {v}"),
+        Op::Ne => format!("({c} IS NULL OR {c} <> {v})"),
+        Op::Lt => format!("{c} < {v}"),
+        Op::Lte => format!("{c} <= {v}"),
+        Op::Gt => format!("{c} > {v}"),
+        Op::Gte => format!("{c} >= {v}"),
+        Op::Empty => format!("{c} IS NULL"),
+        Op::NotEmpty => format!("{c} IS NOT NULL"),
+        Op::Contains => format!("crm_contains({c}, {v})"),
+    }
+}
+
+/// The order of a list: by the sorted expression (SQLite puts NULL first ascending),
+/// ties by ID; without one by ID, which is creation order.
+pub fn order_sql(sort: Option<&str>, desc: bool) -> String {
+    let dir = if desc { "DESC" } else { "ASC" };
+    match sort {
+        Some(c) => format!(" ORDER BY {c} {dir}, id {dir}"),
+        None => format!(" ORDER BY id {dir}"),
+    }
+}
+
 fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
     let mut sql = String::from(" WHERE collection_id = ?1");
     let mut values = vec![Sql::Text(q.collection_id.clone())];
@@ -95,17 +122,7 @@ fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
             .clone()
             .map(|v| push(&mut values, v))
             .unwrap_or_default();
-        sql += &match f.op {
-            Op::Eq => format!(" AND {c} = {v}"),
-            Op::Ne => format!(" AND ({c} IS NULL OR {c} <> {v})"),
-            Op::Lt => format!(" AND {c} < {v}"),
-            Op::Lte => format!(" AND {c} <= {v}"),
-            Op::Gt => format!(" AND {c} > {v}"),
-            Op::Gte => format!(" AND {c} >= {v}"),
-            Op::Empty => format!(" AND {c} IS NULL"),
-            Op::NotEmpty => format!(" AND {c} IS NOT NULL"),
-            Op::Contains => format!(" AND crm_contains({c}, {v})"),
-        };
+        sql += &format!(" AND {}", op_sql(f.op, &c, &v));
     }
     if let (true, Some((value, id))) = (with_cursor, &q.after) {
         let id = push(&mut values, Sql::Text(id.clone()));
@@ -135,11 +152,8 @@ fn conditions(q: &ListQuery, with_cursor: bool) -> (String, Vec<Sql>) {
 /// One page; `limit + 1` rows are read so the caller knows whether more follow.
 pub fn list(conn: &Connection, schema: &Schema, q: &ListQuery) -> Result<Vec<Record>> {
     let (cond, mut values) = conditions(q, true);
-    let dir = if q.desc { "DESC" } else { "ASC" };
-    let order = match &q.sort {
-        Some(t) => format!(" ORDER BY {} {dir}, id {dir}", t.sql(&mut values)),
-        None => format!(" ORDER BY id {dir}"),
-    };
+    let sort = q.sort.as_ref().map(|t| t.sql(&mut values));
+    let order = order_sql(sort.as_deref(), q.desc);
     values.push(Sql::Integer(q.limit as i64 + 1));
     let sql = format!(
         "{}{}{cond}{order} LIMIT ?{}",

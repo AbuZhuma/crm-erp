@@ -251,3 +251,4 @@ async fn a_record_handed_out_of_sight_is_lost_to_who_saw_it() {
 
 mod locks;
 mod perf;
+mod sight;

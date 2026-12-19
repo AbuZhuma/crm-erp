@@ -6,6 +6,11 @@
 // State for the screens, as the store event "live": "online", "connecting", "offline".
 // "rights" on the store: what the person may see changed (or may have, during a break),
 // so lists are read again.
+//
+// Offline copies (docs/019) follow the same messages. When the copies on this device are
+// older than the page, the subscription starts from the copies' number: what lies
+// between goes to the copies only ("quiet"), the screens already have it from the page.
+// Once online, changes waiting on the device are sent.
 
 import { apply } from "./apply.js";
 
@@ -26,11 +31,18 @@ export function backoff(n) {
 }
 
 export class Live {
-  /** `hooks`: `onGone()`, `onSignedOut()`, `onReset()`: what the app does then. */
-  constructor(store, hooks) {
+  /**
+   * `hooks`: `onGone()`, `onSignedOut()`, `onReset()`, `onOnline()`: what the app does
+   * then. `offline`: `{ copies, outbox }`, either may be null.
+   */
+  constructor(store, hooks, { copies = null, outbox = null } = {}) {
     this.store = store;
     this.hooks = hooks;
+    this.copies = copies;
+    this.outbox = outbox;
     this.seq = store.ws.last_seq;
+    /** Up to this number changes are for the copies only. */
+    this.quietUpTo = null;
     this.socket = null;
     this.tries = 0;
     this.state = "connecting";
@@ -41,7 +53,12 @@ export class Live {
     window.addEventListener("offline", () => this.set("offline"));
   }
 
-  start() {
+  async start() {
+    const kept = this.copies ? (await this.copies.space().catch(() => null))?.seq ?? 0 : 0;
+    if (kept > 0 && kept < this.seq) {
+      this.quietUpTo = this.seq;
+      this.seq = kept;
+    }
     this.connect();
   }
 
@@ -89,6 +106,29 @@ export class Live {
     this.send({ type: "subscribe", workspace: this.store.ws.id, since: this.seq });
   }
 
+  /** Changes for the screens: those after what the page already showed. */
+  show(msg) {
+    const quiet = this.quietUpTo;
+    const items = quiet ? msg.items.filter((c) => c.seq > quiet) : msg.items;
+    if (quiet && msg.to >= quiet) this.quietUpTo = null;
+    if (items.length || msg.lost?.length) return apply(this.store, { ...msg, items });
+  }
+
+  /**
+   * The copies are current up to `seq`. A `sight` other than the one they were made
+   * with means they may hold records no longer the person's: fetch them again.
+   */
+  async keptUpTo({ seq, sight }) {
+    if (!this.copies) return;
+    try {
+      const space = await this.copies.space();
+      if (sight && space.sight && space.sight !== sight) this.copies.renew();
+      await this.copies.setSpace({ ...(seq === undefined ? {} : { seq }), ...(sight ? { sight } : {}) });
+    } catch (e) {
+      console.warn("offline: copies", e);
+    }
+  }
+
   stop() {
     this.stopped = true;
     clearTimeout(this.retry);
@@ -110,13 +150,17 @@ export class Live {
       case "subscribed":
         this.waiting = false;
         this.seq = msg.seq;
+        this.quietUpTo = null;
         this.tries = 0;
         this.store.setMine(msg.mine);
         this.store.setLocks(msg.locks ?? []);
+        await this.keptUpTo({ seq: msg.seq, sight: msg.sight });
         this.set("online");
         // After a break, whose records are visible may have changed unseen.
         if (this.wasOnline) this.store.emit("rights");
         this.wasOnline = true;
+        this.outbox?.flush();
+        this.hooks.onOnline?.();
         return;
       case "changes":
         if (!continues(this.seq, msg)) {
@@ -125,15 +169,25 @@ export class Live {
           return;
         }
         this.seq = msg.to;
-        return apply(this.store, msg);
+        await this.copies?.apply(msg).catch((e) => console.warn("offline: copies", e));
+        return this.show(msg);
       case "lock":
         return this.store.noteLock(msg.lock, msg.held);
       case "rights":
         this.store.setMine(msg.mine);
+        await this.keptUpTo({ sight: msg.sight });
         return this.store.emit("rights");
       case "reset":
+        if (this.quietUpTo) {
+          // Only the copies were far behind: fetch them again, follow from the page's number.
+          this.seq = this.quietUpTo;
+          this.quietUpTo = null;
+          this.copies?.renew();
+          return this.subscribe();
+        }
         // Too much was missed to catch up: the screens read everything again.
         this.seq = msg.seq;
+        this.copies?.renew();
         this.subscribe();
         return this.hooks.onReset();
       case "gone":

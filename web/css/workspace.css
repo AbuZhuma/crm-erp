@@ -179,3 +179,18 @@
 .detail-notice:empty { display: none; }
 .detail-notice .message { margin: 0; }
 .lock-note { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+
+/* Conflict: both versions per field (conflict.js) */
+.conflict-table { width: 100%; border-collapse: collapse; font-size: var(--fs); }
+.conflict-table th, .conflict-table td { text-align: left; vertical-align: top; padding: var(--s2); border-bottom: 1px solid var(--c-border); }
+.conflict-table thead th { font-weight: 600; color: var(--c-text-muted); font-size: var(--fs-sm); }
+.conflict-choice { display: flex; gap: var(--s2); align-items: baseline; cursor: pointer; }
+.conflict-choice span { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Own changes waiting on this device (outbox-dialog.js) */
+.outbox-list { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.outbox-item { display: grid; grid-template-columns: 1fr auto; gap: var(--s1) var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--c-border); }
+.outbox-state { grid-column: 1; font-size: var(--fs-sm); color: var(--c-text-muted); }
+.outbox-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: var(--s2); align-items: center; }
+.outbox-conflict .outbox-state, .outbox-locked .outbox-state { color: var(--c-warning); }
+.outbox-rejected .outbox-state { color: var(--c-error); }

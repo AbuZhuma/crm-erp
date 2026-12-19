@@ -146,6 +146,7 @@ pub fn router(state: AppState) -> Router {
 
     Router::new()
         .merge(pages)
+        .route("/sw.js", get(routes::ui::worker::script))
         .nest("/api/v1", api)
         .nest(&format!("/ui/{}", crate::ASSET_VERSION), ui_assets)
         .route("/healthz", get(routes::pages::health))
