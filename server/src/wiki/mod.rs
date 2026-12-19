@@ -46,6 +46,8 @@ pub struct Page {
     pub body: String,
     pub fields: Vec<FieldRow>,
     pub lists: Vec<List>,
+    /// A process's scheme as JSON for `wiki-graph.js`: the process and its state options.
+    pub graph: Option<String>,
 }
 
 pub struct IndexPackage {

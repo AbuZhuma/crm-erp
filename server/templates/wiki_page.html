@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ page.title }} · {{ t.wiki_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/wiki.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/wiki.css">
+{%- if page.graph.is_some() %}
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/graph.css">
+<script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/wiki-graph.js"></script>
+{%- endif %}{% endblock %}
 {% block heading %}{{ page.title }}{% endblock %}
 {% block content %}
 <nav class="wiki-crumbs" aria-label="{{ t.wiki_title }}">
@@ -19,6 +23,10 @@
     </dl>
 {%- endif %}
     <div class="wiki-text">{{ page.body|safe }}</div>
+{%- if let Some(graph) = page.graph %}
+    <h2 class="wiki-list-title">{{ t.wiki_scheme }}</h2>
+    <div class="wiki-graph" id="wiki-graph" data-graph="{{ graph }}" data-version="{{ crate::ASSET_VERSION }}" data-label="{{ page.title }}"></div>
+{%- endif %}
 {%- if !page.fields.is_empty() %}
     <h2 class="wiki-list-title">{{ t.wiki_fields }}</h2>
     <table class="table">

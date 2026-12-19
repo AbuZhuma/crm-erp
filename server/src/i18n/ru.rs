@@ -136,6 +136,7 @@ pub static STRINGS: Strings = Strings {
     wiki_when: "Когда",
     wiki_targets: "Цели",
     wiki_actions: "Что делает",
+    wiki_scheme: "Схема",
     months: [
         "января",
         "февраля",

@@ -25,6 +25,8 @@ export class BuilderScreen {
     this.sel = null;
     this.items = null;
     this.catalogState = { q: "", all: false };
+    /** The middle column as a list or as a scheme with lines. */
+    this.structureMode = "list";
     // Records the server put into the page were picked for the section, not for here.
     app.store.first = null;
     this.catalog = el("aside", { class: "builder-col builder-catalog", "aria-label": t("catalog") });
@@ -78,6 +80,8 @@ export class BuilderScreen {
     // Read only while someone else sets the section up: seen, not touched.
     const busy = Boolean(this.lock?.other);
     for (const col of [this.catalog, this.structure, this.props]) col.inert = busy;
+    this.structure.classList.toggle("is-scheme", this.structureMode === "scheme");
+    this.structure.parentElement?.classList.toggle("is-scheme", this.structureMode === "scheme");
     fill(this.catalog, drawCatalog(this));
     fill(this.structure, drawStructure(this));
     fill(this.props, drawProps(this));

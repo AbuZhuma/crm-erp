@@ -6,6 +6,18 @@ use crate::i18n::Strings;
 use crate::packages::Registry;
 use crate::process::{Edit, Process};
 
+/// The scheme's data: the process as the catalog gives it and the options of its state
+/// field, so the page script draws it the way the workspace does.
+fn graph(reg: &Registry, p: &Process) -> Option<String> {
+    let options = reg
+        .schema(&p.requires)
+        .and_then(|s| s.field(&p.field))
+        .and_then(|f| f.def.options.options.clone())
+        .unwrap_or_default();
+    serde_json::to_string(&serde_json::json!({ "process": p, "field": { "options": options } }))
+        .ok()
+}
+
 /// A state or a step by the title its schema gives it, with the ID as the note.
 fn option(reg: &Registry, p: &Process, state: &str, lang: &str) -> String {
     reg.schema(&p.requires)
@@ -18,6 +30,7 @@ fn option(reg: &Registry, p: &Process, state: &str, lang: &str) -> String {
 pub fn process(reg: &Registry, id: &str, t: &Strings, p: &mut Page) {
     let lang = t.code;
     let pr = &reg.processes[id];
+    p.graph = graph(reg, pr);
     p.facts
         .push((t.wiki_requires, link(reg, &pr.requires, lang)));
     p.facts.push((

@@ -60,6 +60,7 @@ pub fn page(reg: &Registry, id: &str, t: &Strings) -> Option<Page> {
             .unwrap_or_default(),
         fields: Vec::new(),
         lists: Vec::new(),
+        graph: None,
     };
     match kind {
         "package" => package(reg, id, t, &mut p),

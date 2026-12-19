@@ -178,6 +178,7 @@ strings! {
     wiki_when,
     wiki_targets,
     wiki_actions,
+    wiki_scheme,
 }
 
 impl Strings {

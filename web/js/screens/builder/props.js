@@ -13,6 +13,7 @@ import { newForm } from "./structure.js";
 import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
 import { processDef } from "../../core/processes.js";
 import { ruleProps } from "./rules.js";
+import { openProcessScheme } from "../process-scheme.js";
 
 export function drawProps(b) {
   const s = b.sel;
@@ -68,7 +69,9 @@ function processList(b, c, schema) {
   };
   const line = (id, action) => {
     const p = processDef(id);
-    return el("li", { class: "props-process" }, wikiLink(id, p ? title(p.title) : id), action(p));
+    const field = schema?.fields.find((f) => f.id === p?.field);
+    const scheme = p ? el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => openProcessScheme(p, field) }, t("graph_scheme")) : null;
+    return el("li", { class: "props-process" }, wikiLink(id, p ? title(p.title) : id), scheme, action(p));
   };
   return [
     el("h4", { class: "props-sub" }, t("processes")),

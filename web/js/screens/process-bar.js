@@ -8,6 +8,7 @@ import { errorText } from "../core/errors.js";
 import { manualSteps, stateTitles, stepBlocker } from "../core/processes.js";
 import { toast } from "../ui/toast.js";
 import { takeStep } from "./process-actions.js";
+import { openProcessScheme } from "./process-scheme.js";
 
 function reasonText(blocker, fields) {
   if (blocker.key !== "step_needs") return t(blocker.key);
@@ -61,7 +62,8 @@ export function processBar(app, panel) {
       });
       return button;
     });
-    bars.push(el("section", { class: "process-bar", "aria-label": title(p.title) }, chain, buttons.length ? el("div", { class: "process-steps" }, buttons) : null));
+    const scheme = el("button", { type: "button", class: "btn btn-ghost btn-small process-scheme-open", title: t("graph_process"), onclick: () => openProcessScheme(p, field, current) }, t("graph_scheme"));
+    bars.push(el("section", { class: "process-bar", "aria-label": title(p.title) }, el("div", { class: "process-bar-head" }, chain, scheme), buttons.length ? el("div", { class: "process-steps" }, buttons) : null));
   }
   return bars.length ? el("div", { class: "process-bars" }, bars) : null;
 }

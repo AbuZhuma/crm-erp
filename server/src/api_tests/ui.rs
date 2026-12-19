@@ -217,6 +217,15 @@ async fn wiki_pages() {
         );
     }
     assert_eq!(a.page(Method::GET, "/wiki/nope.x").await.status, 404);
+    // A process carries its scheme for the page script; other pages load no script.
+    let process_page = a.page(Method::GET, "/wiki/requests.approval").await;
+    let process = html(&process_page);
+    assert!(process.contains("id=\"wiki-graph\"") && process.contains("js/wiki-graph.js"));
+    assert!(
+        process.contains("&#34;initial&#34;:&#34;draft&#34;"),
+        "{process}"
+    );
+    assert!(!text.contains("wiki-graph.js"));
     let anon = app.client(crate::testkit::Auth::None);
     assert_eq!(anon.page(Method::GET, "/wiki").await.status, 303);
 }

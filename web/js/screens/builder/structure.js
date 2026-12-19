@@ -8,6 +8,8 @@ import { createCollection } from "../collection-dialogs.js";
 import { nameDialog } from "../workspace-dialogs.js";
 import { createForm } from "./ops.js";
 import { statusBadge } from "./rules.js";
+import { drawScheme } from "./scheme.js";
+import { tabs } from "../../ui/tabs.js";
 
 function same(a, b) {
   return Boolean(a && b) && a.kind === b.kind && a.id === b.id && (a.n ?? null) === (b.n ?? null);
@@ -34,8 +36,19 @@ function group(heading, add, rows, empty) {
 
 const addButton = (label, run) => el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: run }, `+ ${label}`);
 
+/** The column's head: its title and the switch between the list and the scheme. */
+function head(b) {
+  const modes = [{ id: "list", label: t("graph_list") }, { id: "scheme", label: t("graph_scheme") }];
+  const pick = (id) => {
+    b.structureMode = id;
+    b.draw();
+  };
+  return el("div", { class: "builder-head-row" }, el("h2", { class: "builder-head" }, t("structure")), tabs(modes, b.structureMode, { label: t("structure"), onPick: pick }));
+}
+
 export function drawStructure(b) {
   const { app, store } = b;
+  if (b.structureMode === "scheme") return [head(b), drawScheme(b)];
   const collections = store.collectionsIn(b.id);
   const collRows = collections.flatMap((c) => [
     row(b, { kind: "collection", id: c.id }, c.name, title(store.schemaOf(c)?.title)),
@@ -47,7 +60,7 @@ export function drawStructure(b) {
     ...p.blocks.map((blk, n) => row(b, { kind: "block", id: p.id, n }, store.collections.get(blk.collection)?.name ?? blk.collection, title(store.views.get(blk.view)?.title), 1)),
   ]);
   return [
-    el("h2", { class: "builder-head" }, t("structure")),
+    head(b),
     group(t("collections"), addButton(t("collection"), () => createCollection(app, b.id, { onMade: (c) => b.select({ kind: "collection", id: c.id }) })), collRows, t("section_empty")),
     group(t("pages"), addButton(t("page"), () => b.addPage()), pageRows, t("pages_none")),
     group(t("rules"), null, ruleRows(b), store.rules ? t("rules_none") : t("loading")),
