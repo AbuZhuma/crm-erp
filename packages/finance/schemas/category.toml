@@ -1,0 +1,21 @@
+id = "finance.category"
+title = { ru = "Категория", en = "Category" }
+
+[[fields]]
+id = "name"
+type = "core.text"
+title = { ru = "Название", en = "Name" }
+required = true
+max_len = 200
+index = true
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+required = true
+index = true
+options = [
+  { id = "income", title = { ru = "Доход", en = "Income" } },
+  { id = "expense", title = { ru = "Расход", en = "Expense" } },
+]

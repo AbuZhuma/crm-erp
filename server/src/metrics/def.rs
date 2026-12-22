@@ -67,6 +67,15 @@ pub struct By {
     pub period: Option<Period>,
 }
 
+/// Only records of the current period of a date field, in the member's zone: "expenses
+/// by category this month".
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Within {
+    pub field: String,
+    pub period: Period,
+}
+
 /// A sum where records with these options of a choice field count negative.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -89,6 +98,8 @@ pub struct MetricDef {
     pub filters: Vec<Filter>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sign: Option<Sign>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub within: Option<Within>,
 }
 
 /// What a block chooses for the field series.
@@ -124,6 +135,7 @@ impl MetricDef {
             }),
             filters: Vec::new(),
             sign: None,
+            within: None,
         }
     }
 

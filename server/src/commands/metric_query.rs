@@ -47,30 +47,33 @@ pub(super) fn run(
     } else {
         num.map_or(0, |n| n.scale)
     };
+    // Bounds of a date field from `from` to the day before `end`: dates as they are,
+    // date-times from the start of a day in the member's zone.
+    let bounds = |field: &str, from: NaiveDate, end: NaiveDate| {
+        let col = column(field);
+        match date_kind(fields, field) {
+            Some(DateKind::Day) => (col, Sql::Text(from.to_string()), Sql::Text(end.to_string())),
+            _ => (
+                col,
+                Sql::Integer(day_start_ms(from, tz)),
+                Sql::Integer(day_start_ms(end, tz)),
+            ),
+        }
+    };
     let mut groups = Groups::One;
-    let mut sql_range = None;
+    let mut sql_range = def.within.as_ref().map(|w| {
+        let (from, to) = buckets::current(w.period, today);
+        bounds(&w.field, from, to + Days::new(1))
+    });
     let key = match (&def.by, range) {
         (Some(by), Some((from, to))) => {
             let period = by.period.unwrap_or(Period::Day);
             let days = buckets::list(from, to, period)
                 .map_err(|m| ApiError::bad_request("invalid_range", m))?;
-            let col = column(&by.field);
-            let end = to + Days::new(1);
-            sql_range = Some(match date_kind(fields, &by.field) {
-                Some(DateKind::Day) => (
-                    col.clone(),
-                    Sql::Text(days[0].to_string()),
-                    Sql::Text(end.to_string()),
-                ),
-                _ => (
-                    col.clone(),
-                    Sql::Integer(day_start_ms(days[0], tz)),
-                    Sql::Integer(day_start_ms(end, tz)),
-                ),
-            });
+            sql_range = Some(bounds(&by.field, days[0], to + Days::new(1)));
             groups = Groups::Time(days);
             Key::Bucket {
-                column: col,
+                column: column(&by.field),
                 period,
                 tz: tz.name().to_string(),
             }

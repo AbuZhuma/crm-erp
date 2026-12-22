@@ -146,7 +146,8 @@
 .detail-meta dt { color: var(--c-text-muted); }
 .detail-meta dd { margin: 0; overflow-wrap: anywhere; }
 
-.record-form .field .input:not(.input-number):not(.date-input):not(.time-input) { max-width: none; width: 100%; }
+/* Full width, except the parts of compound fields (the currency, the time zone). */
+.record-form .field .input:not(.input-number):not(.date-input):not(.time-input):not(.money-field .select):not(.datetime-field .select) { max-width: none; width: 100%; }
 .record-form .select { width: 100%; }
 .record-form .money-field .select, .record-form .datetime-field .select { width: 90px; }
 /* In a narrow column the amount gives way, so the currency stays inside the panel. */

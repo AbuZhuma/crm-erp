@@ -1,0 +1,12 @@
+id = "finance.balances"
+kind = "core.chart"
+chart = "bar"
+title = { ru = "Остатки по счетам", en = "Balances by account" }
+
+[[targets]]
+key = "transactions"
+requires = ["finance.transaction"]
+
+[[series]]
+metric = "finance.balance"
+target = "transactions"

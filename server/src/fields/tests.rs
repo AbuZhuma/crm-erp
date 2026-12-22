@@ -278,3 +278,18 @@ fn member_time_and_repeat_check_their_form() {
     assert_eq!(round(&r, json!("sometimes")), Err("invalid_value".into()));
     assert!(def_error("core.time", json!({"min": "08:00"})).contains("does not apply"));
 }
+
+#[test]
+fn money_may_have_a_least_amount() {
+    let m = field("core.money", json!({"min": "0.01"}));
+    assert!(round(&m, json!({"amount": "0.01", "currency": "KGS"})).is_ok());
+    assert_eq!(
+        round(&m, json!({"amount": "0", "currency": "KGS"})),
+        Err("too_small".into())
+    );
+    assert_eq!(
+        round(&m, json!({"amount": "-5", "currency": "USD"})),
+        Err("too_small".into())
+    );
+    assert!(def_error("core.money", json!({"min": 1.5})).contains("min"));
+}

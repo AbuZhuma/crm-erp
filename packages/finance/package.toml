@@ -1,0 +1,5 @@
+id = "finance"
+version = "1.0.0"
+title = { ru = "Финансы", en = "Finance" }
+description = { ru = "Счета, категории и операции с проведением; остатки, расходы по категориям, доходы и расходы по месяцам.", en = "Accounts, categories and transactions with posting; balances, expenses by category, income and expenses by month." }
+depends = ["core"]

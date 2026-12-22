@@ -4,7 +4,9 @@
 use rusqlite::types::Value as Sql;
 use serde_json::{json, Value as Json};
 
-use super::number::{decimal_value, format_decimal, parse_decimal, scale_option};
+use super::number::{
+    check_range, decimal_option, decimal_value, format_decimal, parse_decimal, scale_option,
+};
 use super::{Column, FieldError, FieldType, Op, Options, ORDERED_OPS};
 
 const MAX_MONEY_SCALE: u32 = 6;
@@ -42,11 +44,14 @@ struct Money {
     scale: u32,
     /// Allowed currencies; `None`: any ISO 4217 code.
     currencies: Option<Vec<String>>,
+    /// The least amount, in any currency: "0.01" for amounts whose sign is elsewhere.
+    min: Option<i64>,
 }
 
 pub fn money(o: &Options) -> Result<Box<dyn FieldType>, String> {
-    o.allow(&["scale", "currencies"])?;
+    o.allow(&["scale", "currencies", "min"])?;
     let scale = scale_option(o, 2)?;
+    let min = decimal_option(&o.min, "min", scale)?;
     if scale > MAX_MONEY_SCALE {
         return Err(format!("money scale must be 0..={MAX_MONEY_SCALE}"));
     }
@@ -61,6 +66,7 @@ pub fn money(o: &Options) -> Result<Box<dyn FieldType>, String> {
     Ok(Box::new(Money {
         scale,
         currencies: o.currencies.clone(),
+        min,
     }))
 }
 
@@ -82,6 +88,7 @@ impl FieldType for Money {
             .get("amount")
             .ok_or_else(|| FieldError::invalid("`amount` is missing"))?;
         let amount = decimal_value(amount, self.scale)?;
+        check_range(amount, self.min, None, |v| format_decimal(v, self.scale))?;
         let currency = match (map.get("currency"), &self.currencies) {
             (Some(Json::String(c)), _) => c.clone(),
             (None, Some(list)) if list.len() == 1 => list[0].clone(),
@@ -123,12 +130,16 @@ impl FieldType for Money {
             None => json!({"type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217"}),
         };
         let example_currency = self.currencies.as_ref().map_or("KGS", |l| l[0].as_str());
+        let mut amount = json!({"type": "string", "description": format!("{} digits after the point", self.scale)});
+        if let Some(min) = self.min {
+            amount["x-minimum"] = json!(format_decimal(min, self.scale));
+        }
         json!({
             "type": "object",
             "additionalProperties": false,
             "required": ["amount"],
             "properties": {
-                "amount": {"type": "string", "description": format!("{} digits after the point", self.scale)},
+                "amount": amount,
                 "currency": currency,
             },
             "example": {"amount": format_decimal(1250 * 10i64.pow(self.scale) / 100, self.scale), "currency": example_currency},

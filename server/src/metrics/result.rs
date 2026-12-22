@@ -83,14 +83,19 @@ fn empty(agg: Agg, scale: u32) -> Option<String> {
     }
 }
 
-/// Keys of the largest groups, not counting records that point nowhere.
-fn largest(rows: &[Row]) -> Vec<Option<String>> {
-    let mut sizes: Vec<(&str, i64)> = Vec::new();
+/// Keys of the largest groups, not counting records that point nowhere: by the number
+/// of records for a count, by the value (all currencies together) otherwise.
+fn largest(rows: &[Row], agg: Agg) -> Vec<Option<String>> {
+    let mut sizes: Vec<(&str, i128)> = Vec::new();
     for r in rows {
         let Some(k) = r.key.as_deref() else { continue };
+        let size = match agg {
+            Agg::Count => i128::from(r.n),
+            _ => i128::from(r.value.unwrap_or(0)).abs(),
+        };
         match sizes.iter_mut().find(|(x, _)| *x == k) {
-            Some((_, n)) => *n += r.n,
-            None => sizes.push((k, r.n)),
+            Some((_, n)) => *n += size,
+            None => sizes.push((k, size)),
         }
     }
     sizes.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
@@ -112,7 +117,7 @@ pub fn shape(rows: &[Row], s: &Shape) -> Vec<Series> {
         Groups::One => vec![None],
         Groups::Time(days) => days.iter().map(|d| Some(d.to_string())).collect(),
         Groups::Options(list) => list.iter().cloned().map(Some).collect(),
-        Groups::Records => largest(rows),
+        Groups::Records => largest(rows, s.agg),
     };
     currencies
         .into_iter()
@@ -202,6 +207,25 @@ mod tests {
             },
         );
         assert_eq!(out[0].points[0].v, None);
+    }
+
+    #[test]
+    fn sums_go_from_the_largest_value() {
+        let rows = [
+            row(Some("food"), Some("KGS"), Some(12_050), 5),
+            row(Some("rent"), Some("KGS"), Some(3_000_000), 1),
+        ];
+        let by = Shape {
+            agg: Agg::Sum,
+            scale: 2,
+            groups: Groups::Records,
+        };
+        let xs: Vec<_> = shape(&rows, &by)[0]
+            .points
+            .iter()
+            .map(|p| p.x.clone().unwrap())
+            .collect();
+        assert_eq!(xs, ["rent", "food"]);
     }
 
     #[test]

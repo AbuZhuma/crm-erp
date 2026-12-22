@@ -5,6 +5,7 @@ mod actions;
 mod builder;
 mod field_types;
 mod fields;
+mod finance;
 mod jobs;
 mod limits;
 mod live;

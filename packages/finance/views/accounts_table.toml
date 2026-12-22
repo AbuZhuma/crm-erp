@@ -1,0 +1,6 @@
+id = "finance.accounts_table"
+title = { ru = "Таблица счетов", en = "Accounts table" }
+kind = "core.table"
+requires = ["finance.account"]
+columns = ["name", "currency", "number", "notes"]
+sort = { field = "name", dir = "asc" }

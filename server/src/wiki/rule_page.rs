@@ -14,6 +14,7 @@ pub(super) fn record(r: &RecordRef) -> String {
         RecordRef::Trigger => "@record".to_string(),
         RecordRef::Field(f) => format!("@record.{f}"),
         RecordRef::Input(f) => format!("@input.{f}"),
+        RecordRef::Created(n) => format!("@created.{n}"),
     }
 }
 

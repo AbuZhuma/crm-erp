@@ -1,0 +1,10 @@
+id = "finance.expense_by_category"
+title = { ru = "Расходы по категориям за месяц", en = "Expenses by category this month" }
+requires = ["finance.transaction"]
+value = { op = "sum", field = "amount" }
+by = { field = "category" }
+within = { field = "date", period = "month" }
+where = [
+  { field = "state", op = "eq", value = "posted" },
+  { field = "kind", op = "eq", value = "expense" },
+]

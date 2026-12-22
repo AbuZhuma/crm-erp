@@ -1,0 +1,52 @@
+id = "finance.transfer"
+title = { ru = "Перевод между счетами", en = "Transfer between accounts" }
+on = "record"
+requires = ["finance.account"]
+confirm = { ru = "Создать и провести обе операции перевода?", en = "Make and post both transactions of the transfer?" }
+
+[[input]]
+id = "to"
+type = "core.ref"
+title = { ru = "На счёт", en = "To account" }
+target = "finance.account"
+required = true
+
+[[input]]
+id = "amount"
+type = "core.money"
+title = { ru = "Сумма", en = "Amount" }
+required = true
+min = "0.01"
+
+[[input]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+required = true
+
+[[input]]
+id = "note"
+type = "core.text"
+title = { ru = "Примечание", en = "Note" }
+max_len = 500
+
+[[targets]]
+key = "transactions"
+requires = ["finance.transaction"]
+
+# Two transactions, both posted, in one command: a transfer is never half done.
+[[do]]
+create = "transactions"
+fields = { account = "@record.id", kind = "transfer_out", amount = "@input.amount", date = "@input.date", note = "@input.note" }
+
+[[do]]
+create = "transactions"
+fields = { account = "@input.to", kind = "transfer_in", amount = "@input.amount", date = "@input.date", note = "@input.note" }
+
+[[do]]
+transition = { process = "finance.posting", id = "post" }
+record = "@created.1"
+
+[[do]]
+transition = { process = "finance.posting", id = "post" }
+record = "@created.2"

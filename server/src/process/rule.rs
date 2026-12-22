@@ -98,6 +98,9 @@ pub enum RecordRef {
     Field(String),
     /// The record a reference field of an action's dialog points to: `@input.<field>`.
     Input(String),
+    /// The record an earlier `create` step of the same `do` made: `@created.<step>`, the
+    /// step counted from 1. A transfer is two records made and posted in one command.
+    Created(usize),
 }
 
 #[derive(Serialize, Clone, Debug)]

@@ -109,6 +109,14 @@ pub fn problems(m: &MetricDef, fields: &Fields) -> Vec<String> {
             _ => out.push(format!("sign: `{}` is not a choice field", sign.field)),
         }
     }
+    if let Some(w) = &m.within {
+        if date_kind(fields, &w.field).is_none() {
+            out.push(format!("within: `{}` is not a date field", w.field));
+        }
+        if m.period().is_some() {
+            out.push("within: a series in time has its own range".into());
+        }
+    }
     if let Err(e) = fields.check_filters(&m.filters) {
         out.push(format!("where: {e}"));
     }

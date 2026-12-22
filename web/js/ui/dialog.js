@@ -60,7 +60,8 @@ export function openDialog({ title, body, actions = [], wide = false, onOpen }) 
     document.body.append(d);
     d.showModal();
     onOpen?.(d);
-    (d.querySelector("[autofocus]") ?? d.querySelector("input, select, textarea") ?? buttons.at(-1))?.focus();
+    // The first field, whatever it is: focus moved on from a picker would check it early.
+    (d.querySelector("[autofocus]") ?? d.querySelector("input, select, textarea, .select") ?? buttons.at(-1))?.focus();
   });
 }
 

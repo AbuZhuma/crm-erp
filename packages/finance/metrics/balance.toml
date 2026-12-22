@@ -1,0 +1,7 @@
+id = "finance.balance"
+title = { ru = "Остаток по счёту", en = "Account balance" }
+requires = ["finance.transaction"]
+value = { op = "sum", field = "amount" }
+sign = { field = "kind", minus = ["expense", "transfer_out"] }
+by = { field = "account" }
+where = [{ field = "state", op = "eq", value = "posted" }]

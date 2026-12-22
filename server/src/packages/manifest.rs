@@ -298,6 +298,8 @@ pub struct MetricFile {
     pub filters: Vec<Filter>,
     #[serde(default)]
     pub sign: Option<crate::metrics::def::Sign>,
+    #[serde(default)]
+    pub within: Option<crate::metrics::def::Within>,
 }
 
 /// `widgets/*.toml` (docs/023).

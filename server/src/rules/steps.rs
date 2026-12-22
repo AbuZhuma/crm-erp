@@ -32,14 +32,17 @@ pub struct Scope<'a> {
 }
 
 /// The record a step works on, which must be in a collection bound to a target.
+/// `made`: what each step before made, by step; the record and its revision now.
 fn record_of(
     conn: &Connection,
     env: &Env,
     scope: &Scope,
     r: &RecordRef,
+    made: &[Option<String>],
 ) -> Result<(String, i64), ApiError> {
     let no_record = || ApiError::invalid("no_record", "there is no record to change");
     let id = match r {
+        RecordRef::Created(n) => made.get(n - 1).cloned().flatten().ok_or_else(no_record)?,
         RecordRef::Trigger => scope.record.ok_or_else(no_record)?.id.clone(),
         RecordRef::Field(f) | RecordRef::Input(f) => {
             let from = match r {
@@ -74,7 +77,9 @@ pub fn perform(
     actions: &[Action],
     cx: &Context,
 ) -> Result<(), ApiError> {
+    let mut made: Vec<Option<String>> = Vec::with_capacity(actions.len());
     for a in actions {
+        let mut created = None;
         match a {
             Action::Create { target, fields } => {
                 let coll = scope
@@ -86,10 +91,10 @@ pub fn perform(
                     fields: values(fields, cx),
                     extra: Map::new(),
                 };
-                records::create(conn, j, env, caller, scope.ws, coll, input)?;
+                created = Some(records::create(conn, j, env, caller, scope.ws, coll, input)?.id);
             }
             Action::Update { record, fields } => {
-                let (id, revision) = record_of(conn, env, scope, record)?;
+                let (id, revision) = record_of(conn, env, scope, record, &made)?;
                 let input = UpdateInput {
                     revision,
                     fields: values(fields, cx),
@@ -103,7 +108,7 @@ pub fn perform(
                 transition,
                 comment,
             } => {
-                let (id, revision) = record_of(conn, env, scope, record)?;
+                let (id, revision) = record_of(conn, env, scope, record, &made)?;
                 let input = TransitionInput {
                     process: process.clone(),
                     transition: transition.clone(),
@@ -115,6 +120,7 @@ pub fn perform(
                 transitions::take(conn, j, env, caller, (scope.ws, &id), input)?;
             }
         }
+        made.push(created);
     }
     Ok(())
 }

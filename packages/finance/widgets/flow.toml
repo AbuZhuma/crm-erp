@@ -1,0 +1,16 @@
+id = "finance.flow"
+kind = "core.chart"
+chart = "bar"
+title = { ru = "Доходы и расходы по месяцам", en = "Income and expenses by month" }
+
+[[targets]]
+key = "transactions"
+requires = ["finance.transaction"]
+
+[[series]]
+metric = "finance.income_by_month"
+target = "transactions"
+
+[[series]]
+metric = "finance.expense_by_month"
+target = "transactions"

@@ -27,6 +27,12 @@ fn next(day: NaiveDate, p: Period) -> NaiveDate {
     }
 }
 
+/// The first and the last day of the period `today` is in.
+pub fn current(p: Period, today: NaiveDate) -> (NaiveDate, NaiveDate) {
+    let first = start(today, p);
+    (first, next(first, p) - Days::new(1))
+}
+
 /// The range shown when none is asked: the last 30 days, 12 weeks or 12 months.
 pub fn default_range(p: Period, today: NaiveDate) -> (NaiveDate, NaiveDate) {
     let last = start(today, p);

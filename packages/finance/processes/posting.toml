@@ -1,0 +1,32 @@
+id = "finance.posting"
+title = { ru = "Проведение", en = "Posting" }
+requires = ["finance.transaction"]
+field = "state"
+initial = "draft"
+
+[[states]]
+id = "draft"
+
+# Balances count only posted transactions, so a posted one does not change.
+[[states]]
+id = "posted"
+edit = false
+
+[[states]]
+id = "cancelled"
+edit = false
+final = true
+
+[[transitions]]
+id = "post"
+title = { ru = "Провести", en = "Post" }
+from = ["draft"]
+to = "posted"
+needs = ["date", "account", "kind", "amount"]
+
+[[transitions]]
+id = "cancel"
+title = { ru = "Отменить", en = "Cancel" }
+from = ["draft", "posted"]
+to = "cancelled"
+comment = "required"

@@ -1,0 +1,66 @@
+id = "finance.finance"
+title = { ru = "Финансы", en = "Finance" }
+
+[[collections]]
+key = "transactions"
+schema = "finance.transaction"
+name = { ru = "Операции", en = "Transactions" }
+processes = ["finance.posting"]
+
+[[collections]]
+key = "accounts"
+schema = "finance.account"
+name = { ru = "Счета", en = "Accounts" }
+actions = [{ action = "finance.transfer", targets = { transactions = "transactions" } }]
+
+[[collections]]
+key = "categories"
+schema = "finance.category"
+name = { ru = "Категории", en = "Categories" }
+
+[[pages]]
+name = { ru = "Операции", en = "Transactions" }
+
+[[pages.blocks]]
+widget = "finance.balances"
+targets = { transactions = "transactions" }
+width = 4
+
+[[pages.blocks]]
+view = "finance.transactions_table"
+collection = "transactions"
+
+[[pages]]
+name = { ru = "Черновики", en = "Drafts" }
+
+[[pages.blocks]]
+view = "finance.transactions_table"
+collection = "transactions"
+filters = [{ field = "state", op = "eq", value = "draft" }]
+
+[[pages]]
+name = { ru = "Отчёты", en = "Reports" }
+
+[[pages.blocks]]
+widget = "finance.expenses_chart"
+targets = { transactions = "transactions" }
+width = 2
+
+[[pages.blocks]]
+widget = "finance.flow"
+targets = { transactions = "transactions" }
+width = 2
+
+[[pages]]
+name = { ru = "Счета", en = "Accounts" }
+
+[[pages.blocks]]
+view = "finance.accounts_table"
+collection = "accounts"
+
+[[pages]]
+name = { ru = "Категории", en = "Categories" }
+
+[[pages.blocks]]
+view = "finance.categories_table"
+collection = "categories"

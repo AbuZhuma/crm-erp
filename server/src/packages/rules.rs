@@ -57,11 +57,19 @@ fn record_ref(v: Option<toml::Value>) -> Result<RecordRef, String> {
     if text == "@record" {
         return Ok(RecordRef::Trigger);
     }
+    if let Some(n) = text.strip_prefix("@created.") {
+        return n
+            .parse()
+            .ok()
+            .filter(|n| *n > 0)
+            .map(RecordRef::Created)
+            .ok_or_else(|| format!("`{text}`: \"@created.<number of a create step>\""));
+    }
     match (text.strip_prefix("@record."), text.strip_prefix("@input.")) {
         (Some(f), _) if !f.is_empty() && f != "id" => Ok(RecordRef::Field(f.to_string())),
         (_, Some(f)) if !f.is_empty() => Ok(RecordRef::Input(f.to_string())),
         _ => Err(format!(
-            "`{text}`: \"@record\", \"@record.<reference field>\" or \"@input.<reference field>\""
+            "`{text}`: \"@record\", \"@record.<reference field>\", \"@input.<reference field>\" or \"@created.<step>\""
         )),
     }
 }

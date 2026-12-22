@@ -161,9 +161,9 @@ impl Loader {
     /// What is wrong with the steps of `do`, each named by its number.
     pub(super) fn steps_problems(&self, scope: &StepScope, actions: &[Action]) -> Vec<String> {
         let mut out = Vec::new();
-        for (n, a) in actions.iter().enumerate() {
+        for n in 0..actions.len() {
             out.extend(
-                self.action_problems(scope, a)
+                self.action_problems(scope, &actions[..=n])
                     .into_iter()
                     .map(|m| format!("do #{}: {m}", n + 1)),
             );
@@ -221,7 +221,13 @@ impl Loader {
     }
 
     /// The target whose records a step works on.
-    fn record_target(&self, scope: &StepScope, record: &RecordRef) -> Result<String, String> {
+    /// `before`: the steps before this one, for `@created.<step>`.
+    fn record_target(
+        &self,
+        scope: &StepScope,
+        record: &RecordRef,
+        before: &[Action],
+    ) -> Result<String, String> {
         let (name, field) = match record {
             RecordRef::Trigger => {
                 return scope
@@ -231,6 +237,15 @@ impl Loader {
             }
             RecordRef::Field(f) => (format!("@record.{f}"), scope.record_field(f)),
             RecordRef::Input(f) => (format!("@input.{f}"), scope.input_field(f)),
+            RecordRef::Created(n) => {
+                return match before.get(n - 1) {
+                    Some(Action::Create { target, .. }) => scope
+                        .target(target)
+                        .map(|t| t.requires.clone())
+                        .ok_or_else(|| format!("create: no target `{target}`")),
+                    _ => Err(format!("@created.{n}: step #{n} is not an earlier create")),
+                }
+            }
         };
         let field = field.ok_or_else(|| format!("{name}: there is no such field"))?;
         let to = match (&field.def.type_id[..], &field.def.options.target) {
@@ -249,14 +264,16 @@ impl Loader {
             .ok_or_else(|| format!("{name} points to `{to}`: add a target for it"))
     }
 
-    fn action_problems(&self, scope: &StepScope, a: &Action) -> Vec<String> {
+    /// Problems of the last of `steps`; the others are the steps before it.
+    fn action_problems(&self, scope: &StepScope, steps: &[Action]) -> Vec<String> {
+        let (a, before) = steps.split_last().expect("at least one step");
         let target = match a {
             Action::Create { target, .. } => match scope.target(target) {
                 Some(t) => Ok(t.requires.clone()),
                 None => Err(format!("create: no target `{target}`")),
             },
             Action::Update { record, .. } | Action::Transition { record, .. } => {
-                self.record_target(scope, record)
+                self.record_target(scope, record, before)
             }
         };
         let target = match target {

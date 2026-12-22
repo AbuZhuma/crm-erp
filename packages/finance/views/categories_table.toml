@@ -1,0 +1,6 @@
+id = "finance.categories_table"
+title = { ru = "Таблица категорий", en = "Categories table" }
+kind = "core.table"
+requires = ["finance.category"]
+columns = ["name", "kind"]
+sort = { field = "name", dir = "asc" }

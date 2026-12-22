@@ -69,7 +69,7 @@ fn int_option(v: &Option<Json>, name: &str) -> Result<Option<i64>, String> {
     }
 }
 
-fn check_range(
+pub(super) fn check_range(
     value: i64,
     min: Option<i64>,
     max: Option<i64>,
@@ -192,7 +192,11 @@ pub fn scale_option(o: &Options, default: u32) -> Result<u32, String> {
     Ok(scale)
 }
 
-fn decimal_option(v: &Option<Json>, name: &str, scale: u32) -> Result<Option<i64>, String> {
+pub(super) fn decimal_option(
+    v: &Option<Json>,
+    name: &str,
+    scale: u32,
+) -> Result<Option<i64>, String> {
     match v {
         None => Ok(None),
         Some(Json::String(s)) => parse_decimal(s, scale)

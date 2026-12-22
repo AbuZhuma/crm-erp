@@ -1,0 +1,6 @@
+id = "finance.transactions_table"
+title = { ru = "Таблица операций", en = "Transactions table" }
+kind = "core.table"
+requires = ["finance.transaction"]
+columns = ["date", "account", "kind", "amount", "category", "counterparty", "note", "state"]
+sort = { field = "date", dir = "desc" }

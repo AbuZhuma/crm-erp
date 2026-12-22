@@ -1,0 +1,9 @@
+id = "finance.income_by_month"
+title = { ru = "Доходы", en = "Income" }
+requires = ["finance.transaction"]
+value = { op = "sum", field = "amount" }
+by = { field = "date", period = "month" }
+where = [
+  { field = "state", op = "eq", value = "posted" },
+  { field = "kind", op = "eq", value = "income" },
+]

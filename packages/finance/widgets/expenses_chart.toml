@@ -1,0 +1,12 @@
+id = "finance.expenses_chart"
+kind = "core.chart"
+chart = "bar"
+title = { ru = "Расходы по категориям за месяц", en = "Expenses by category this month" }
+
+[[targets]]
+key = "transactions"
+requires = ["finance.transaction"]
+
+[[series]]
+metric = "finance.expense_by_category"
+target = "transactions"

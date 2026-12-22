@@ -1,0 +1,69 @@
+id = "finance.transaction"
+title = { ru = "Операция", en = "Transaction" }
+
+[[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+required = true
+index = true
+
+[[fields]]
+id = "account"
+type = "core.ref"
+title = { ru = "Счёт", en = "Account" }
+target = "finance.account"
+required = true
+index = true
+
+# The kind gives the sign: the amount itself is always above zero.
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+required = true
+index = true
+options = [
+  { id = "opening", title = { ru = "Начальный остаток", en = "Opening balance" } },
+  { id = "income", title = { ru = "Доход", en = "Income" } },
+  { id = "expense", title = { ru = "Расход", en = "Expense" } },
+  { id = "transfer_in", title = { ru = "Перевод: приход", en = "Transfer in" } },
+  { id = "transfer_out", title = { ru = "Перевод: уход", en = "Transfer out" } },
+]
+
+[[fields]]
+id = "amount"
+type = "core.money"
+title = { ru = "Сумма", en = "Amount" }
+required = true
+min = "0.01"
+
+[[fields]]
+id = "category"
+type = "core.ref"
+title = { ru = "Категория", en = "Category" }
+target = "finance.category"
+index = true
+
+[[fields]]
+id = "counterparty"
+type = "core.text"
+title = { ru = "Контрагент", en = "Counterparty" }
+max_len = 200
+
+[[fields]]
+id = "note"
+type = "core.text"
+title = { ru = "Примечание", en = "Note" }
+max_len = 500
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Состояние", en = "State" }
+index = true
+options = [
+  { id = "draft", title = { ru = "Черновик", en = "Draft" } },
+  { id = "posted", title = { ru = "Проведена", en = "Posted" } },
+  { id = "cancelled", title = { ru = "Отменена", en = "Cancelled" } },
+]

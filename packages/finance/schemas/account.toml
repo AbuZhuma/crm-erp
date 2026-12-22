@@ -1,0 +1,28 @@
+id = "finance.account"
+title = { ru = "Счёт", en = "Account" }
+
+[[fields]]
+id = "name"
+type = "core.text"
+title = { ru = "Название", en = "Name" }
+required = true
+max_len = 200
+index = true
+
+[[fields]]
+id = "currency"
+type = "core.text"
+title = { ru = "Валюта", en = "Currency" }
+required = true
+pattern = "^[A-Z]{3}$"
+
+[[fields]]
+id = "number"
+type = "core.text"
+title = { ru = "Номер счёта", en = "Account number" }
+max_len = 100
+
+[[fields]]
+id = "notes"
+type = "core.long_text"
+title = { ru = "Заметки", en = "Notes" }
