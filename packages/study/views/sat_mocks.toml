@@ -1,0 +1,6 @@
+id = "study.sat_mocks"
+title = { ru = "Пробники SAT", en = "SAT mocks" }
+kind = "core.table"
+requires = ["study.sat_mock"]
+columns = ["day", "rw", "math", "total", "notes"]
+sort = { field = "day", dir = "desc" }

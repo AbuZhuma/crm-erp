@@ -1,0 +1,15 @@
+id = "study.ielts_chart"
+kind = "core.chart"
+title = { ru = "IELTS по пробникам", en = "IELTS mocks" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.ielts_mock"]
+
+[[series]]
+metric = "study.ielts_overall"
+target = "mocks"
+
+[[lines]]
+value = "8.0"
+title = { ru = "Цель", en = "Goal" }

@@ -1,0 +1,3 @@
+id = "today.records"
+kind = "today.of_day"
+title = { ru = "Записи дня", en = "Records of the day" }

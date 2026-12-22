@@ -1,0 +1,43 @@
+id = "study.schedule"
+title = { ru = "Расписание", en = "Schedule" }
+
+[[collections]]
+key = "tasks"
+schema = "study.task"
+name = { ru = "Расписание и обязанности", en = "Schedule and duties" }
+
+[[collections]]
+key = "reports"
+schema = "study.report"
+name = { ru = "Отчёты", en = "Reports" }
+
+[[collections]]
+key = "exams"
+schema = "study.exam"
+name = { ru = "Экзамены", en = "Exams" }
+
+[[pages]]
+name = { ru = "Расписание", en = "Schedule" }
+
+[[pages.blocks]]
+view = "study.tasks"
+collection = "tasks"
+
+[[pages]]
+name = { ru = "Отчёты", en = "Reports" }
+
+[[pages.blocks]]
+view = "study.reports"
+collection = "reports"
+
+[[pages]]
+name = { ru = "Экзамены", en = "Exams" }
+
+[[pages.blocks]]
+widget = "study.exams_soon"
+targets = { exams = "exams" }
+width = 2
+
+[[pages.blocks]]
+view = "study.exams"
+collection = "exams"

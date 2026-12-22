@@ -10,7 +10,7 @@ use super::processes::unique;
 use crate::metrics::def::FIELD_SERIES;
 use crate::metrics::fields::date_kind;
 use crate::metrics::widget::{
-    shows_metrics, Source, WidgetDef, MAX_LINES, MAX_SERIES, WIDGET_KINDS,
+    data_of, shows_metrics, Data, Source, WidgetDef, MAX_LINES, MAX_SERIES, WIDGET_KINDS,
 };
 use crate::metrics::ANY;
 use crate::process::rule::RuleTarget;
@@ -48,7 +48,14 @@ impl Loader {
                 self.check_i18n(path, "series: title", t);
             }
         }
-        if f.targets.is_empty() || f.targets.len() > MAX_TARGETS {
+        if matches!(data_of(&f.kind), Some(Data::Own(_))) {
+            if !f.targets.is_empty() || !f.series.is_empty() || f.source.is_some() {
+                return Err(format!(
+                    "`{}` finds its tables itself: no targets, series or source",
+                    f.kind
+                ));
+            }
+        } else if f.targets.is_empty() || f.targets.len() > MAX_TARGETS {
             return Err(format!("targets: 1 to {MAX_TARGETS}"));
         }
         unique("target", f.targets.iter().map(|t| &t.key))?;
@@ -92,8 +99,8 @@ impl Loader {
     }
 
     fn widget_problems(&self, w: &WidgetDef) -> Vec<String> {
-        if !WIDGET_KINDS.iter().any(|(k, _)| *k == w.kind) {
-            let known: Vec<&str> = WIDGET_KINDS.iter().map(|(k, _)| *k).collect();
+        if !WIDGET_KINDS.iter().any(|(k, ..)| *k == w.kind) {
+            let known: Vec<&str> = WIDGET_KINDS.iter().map(|(k, ..)| *k).collect();
             return vec![format!(
                 "unknown kind `{}`; known: {}",
                 w.kind,
@@ -112,9 +119,16 @@ impl Loader {
         if !out.is_empty() {
             return out;
         }
+        if !self.visible(&w.package, &w.kind) {
+            out.push(format!(
+                "kind `{}`: add `{}` to depends",
+                w.kind,
+                super::registry::package_of(&w.kind)
+            ));
+        }
         if shows_metrics(&w.kind) {
             out.extend(self.series_problems(w));
-        } else {
+        } else if data_of(&w.kind) == Some(Data::Records) {
             match &w.source {
                 Some(s) => out.extend(self.source_problems(w, s)),
                 None => out.push(format!("`{}` shows records: give [source]", w.kind)),

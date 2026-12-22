@@ -14,6 +14,17 @@
         <span class="field-label">{{ t.home_new_name }}</span>
         <input class="input" name="name" value="{{ name }}" maxlength="100" required autocomplete="off">
       </label>
+      {%- if !spaces.is_empty() %}
+      <label class="field">
+        <span class="field-label">{{ t.home_new_template }}</span>
+        <select class="input" name="template">
+          <option value="">{{ t.home_template_none }}</option>
+          {%- for s in spaces %}
+          <option value="{{ s.0 }}">{{ s.1 }}</option>
+          {%- endfor %}
+        </select>
+      </label>
+      {%- endif %}
       <button type="submit" class="btn btn-primary">{{ t.home_create }}</button>
     </form>
     <p class="text-muted home-limit">{{ limit_text }}</p>

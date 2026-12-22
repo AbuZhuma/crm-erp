@@ -1,0 +1,12 @@
+id = "study.causes_chart"
+kind = "core.chart"
+title = { ru = "Ошибки по причинам", en = "Mistakes by cause" }
+chart = "bar"
+
+[[targets]]
+key = "mistakes"
+requires = ["study.mistake"]
+
+[[series]]
+metric = "study.mistake_causes"
+target = "mistakes"

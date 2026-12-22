@@ -1,0 +1,6 @@
+id = "study.mistakes"
+title = { ru = "Журнал ошибок", en = "Mistake log" }
+kind = "core.table"
+requires = ["study.mistake"]
+columns = ["day", "title", "topic", "cause", "correct", "repeated"]
+sort = { field = "day", dir = "desc" }

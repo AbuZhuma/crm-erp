@@ -1,0 +1,18 @@
+id = "today.report"
+title = { ru = "Отчёт дня", en = "Report of the day" }
+
+[[fields]]
+id = "task"
+type = "core.ref"
+
+[[fields]]
+id = "day"
+type = "core.date"
+
+[[fields]]
+id = "done"
+type = "core.bool"
+
+[[fields]]
+id = "fact"
+type = "core.long_text"

@@ -198,3 +198,9 @@
 .outbox-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: var(--s2); align-items: center; }
 .outbox-conflict .outbox-state, .outbox-locked .outbox-state { color: var(--c-warning); }
 .outbox-rejected .outbox-state { color: var(--c-error); }
+
+/* Workspace templates offered in an empty workspace (docs/023). */
+.space-list { display: flex; flex-direction: column; gap: var(--s2); max-width: 640px; margin: var(--s5) auto 0; text-align: left; }
+.space-list h3 { font-size: var(--fs); color: var(--c-text-muted); }
+.space-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3); border: 1px solid var(--c-border); border-radius: var(--radius); background: var(--c-panel); }
+.space-item p { margin: var(--s1) 0 0; }

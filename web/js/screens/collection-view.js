@@ -13,6 +13,7 @@ import { DataTable } from "../ui/table/table.js";
 import { CardGrid } from "../ui/cards.js";
 import { menuButton, openMenu } from "../ui/menu.js";
 import { toast } from "../ui/toast.js";
+import { exportItems } from "./export.js";
 import { META, isDefault, loadState, nextSort, resetState, saveState } from "./table-state.js";
 import { askFilter, filterChips, fixedChips, listParams } from "./filters.js";
 import { openColumns } from "./columns.js";
@@ -32,8 +33,9 @@ export class CollectionView {
    * "core.cards"), `base` (`{ columns, sort }` to start from), `fixed` filters, `badge`
    * and `first` (`<page>:<n>`, to use the records the server put into the page).
    */
-  constructor(app, collId, { onOpen, onNew, key = `table:${collId}`, kind = "core.table", base = {}, fixed = [], badge = null, first = null }) {
+  constructor(app, collId, { onOpen, onNew, key = `table:${collId}`, kind = "core.table", base = {}, fixed = [], badge = null, first = null, view = null }) {
     this.app = app;
+    this.viewId = view;
     this.id = collId;
     this.onNew = onNew;
     this.key = key;
@@ -160,7 +162,7 @@ export class CollectionView {
       this.right,
       el("button", { type: "button", class: "btn", "aria-haspopup": "dialog", onclick: (e) => openColumns(e.currentTarget, this.state.columns, (id) => this.labelOf(id), (columns) => this.setState({ columns }, false)) }, cards ? t("card_fields") : t("columns")),
       cards ? menuButton(t("sort_by"), () => this.sortMenu(), "btn cv-sort", `${t("sort_by")} ▾`) : null,
-      menuButton(t("view_more"), () => [{ label: t("view_reset"), run: () => this.reset() }]),
+      menuButton(t("view_more"), () => [{ label: t("view_reset"), run: () => this.reset() }, ...exportItems(this)]),
       ...tableActions(this.app, this.id),
       this.can("records.create") ? el("button", { type: "button", class: "btn btn-primary", title: `${t("record_new")} (N)`, onclick: () => this.onNew() }, `+ ${t("record")}`) : null,
     );

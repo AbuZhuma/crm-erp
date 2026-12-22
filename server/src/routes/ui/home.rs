@@ -37,6 +37,8 @@ struct HomeTpl {
     limit_text: String,
     error: Option<String>,
     name: String,
+    /// Workspace templates: ID and title.
+    spaces: Vec<(String, String)>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +49,9 @@ pub struct HomeQuery {
 #[derive(Deserialize)]
 pub struct NewWorkspace {
     name: String,
+    /// A workspace template; empty for none.
+    #[serde(default)]
+    template: String,
 }
 
 pub fn caller(user: User) -> Caller {
@@ -71,10 +76,15 @@ pub async fn show(
 
 /// Error codes come back through the address, so only known ones are shown.
 fn known_error(code: &str) -> &'static str {
-    ["limit_reached", "invalid_name", "not_found"]
-        .into_iter()
-        .find(|c| *c == code)
-        .unwrap_or("internal")
+    [
+        "limit_reached",
+        "invalid_name",
+        "not_found",
+        "unknown_template",
+    ]
+    .into_iter()
+    .find(|c| *c == code)
+    .unwrap_or("internal")
 }
 
 fn error_text(t: &Locale, code: &str, limit: i64) -> String {
@@ -108,7 +118,15 @@ async fn page(
         })
         .partition(|r| r.archived);
     let limit = state.config.max_own_workspaces;
+    let spaces = state
+        .env()
+        .reg
+        .spaces
+        .values()
+        .map(|s| (s.id.clone(), s.title.get(t.code).to_string()))
+        .collect();
     let page = HomeTpl {
+        spaces,
         shell: Shell::new(user, "home", "/"),
         error: error.map(|code| error_text(&t, code, limit)),
         limit_text: t.home_limit.replace("{}", &limit.to_string()),
@@ -131,8 +149,9 @@ pub async fn create(
     let c = caller(user.clone());
     let env = state.env();
     let name = form.name.clone();
+    let template = Some(form.template.clone()).filter(|t| !t.is_empty());
     let resp = commands::run(&state, &c, None, StatusCode::CREATED, move |tx, j, c| {
-        workspaces::create(tx, j, &env, c, workspaces::CreateInput { name })
+        workspaces::create(tx, j, &env, c, workspaces::CreateInput { name, template })
     })
     .await;
     match outcome(resp).await {

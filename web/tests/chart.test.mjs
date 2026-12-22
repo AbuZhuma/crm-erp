@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartLayout, labelEvery, linePath, nearestPoint, niceStep, valueTicks } from "../js/ui/chart-layout.js";
+import { alonePoints, chartLayout, labelEvery, linePath, nearestPoint, niceStep, valueTicks } from "../js/ui/chart-layout.js";
 import { decimalCmp, decimalDiff } from "../js/kinds/common.js";
 
 test("steps are round", () => {
@@ -62,4 +62,14 @@ test("differences are exact", () => {
   assert.equal(decimalDiff("0.1", "0.3", 2), "-0.20");
   assert.equal(decimalCmp("-0.20", "0", 2), -1);
   assert.equal(decimalCmp("90071992547409930.01", "90071992547409930.00", 2), 1);
+});
+
+test("a point with no neighbours gets a dot", () => {
+  const x = (i) => i * 10;
+  const y = (v) => 100 - v;
+  assert.deepEqual(alonePoints([null, 5, null, 3, 4, null, 7], x, y), [
+    { x: 10, y: 95 },
+    { x: 60, y: 93 },
+  ]);
+  assert.deepEqual(alonePoints([], x, y), []);
 });

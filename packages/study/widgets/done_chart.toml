@@ -1,0 +1,12 @@
+id = "study.done_chart"
+kind = "core.chart"
+title = { ru = "Выполнение по дням", en = "Done by day" }
+chart = "bar"
+
+[[targets]]
+key = "reports"
+requires = ["study.report"]
+
+[[series]]
+metric = "study.done_daily"
+target = "reports"

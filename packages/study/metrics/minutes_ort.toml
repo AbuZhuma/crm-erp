@@ -1,0 +1,6 @@
+id = "study.minutes_ort"
+title = { ru = "Минут за неделю: ОРТ", en = "Minutes a week: ORT" }
+requires = ["study.report"]
+value = { op = "sum", field = "minutes" }
+by = { field = "day", period = "week" }
+where = [{ field = "direction", op = "eq", value = "ort" }]

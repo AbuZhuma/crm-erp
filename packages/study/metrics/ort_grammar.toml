@@ -1,0 +1,5 @@
+id = "study.ort_grammar"
+title = { ru = "ОРТ: грамматика", en = "ORT: grammar" }
+requires = ["study.ort_mock"]
+value = { op = "last", field = "grammar" }
+by = { field = "day", period = "week" }

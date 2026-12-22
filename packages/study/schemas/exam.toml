@@ -1,0 +1,38 @@
+id = "study.exam"
+title = { ru = "Экзамен", en = "Exam" }
+implements = ["today.countdown"]
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+index = true
+
+[[fields]]
+id = "place"
+type = "core.text"
+title = { ru = "Место", en = "Place" }
+max_len = 200
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+options = [
+  { id = "planned", title = { ru = "Запланирован", en = "Planned" } },
+  { id = "registered", title = { ru = "Есть регистрация", en = "Registered" } },
+  { id = "passed", title = { ru = "Сдан", en = "Passed" } },
+]
+index = true
+
+[[fields]]
+id = "notes"
+type = "core.long_text"
+title = { ru = "Заметки", en = "Notes" }

@@ -1,0 +1,6 @@
+id = "study.important_list"
+title = { ru = "Важные вещи", en = "Important things" }
+kind = "core.table"
+requires = ["study.important"]
+columns = ["kind", "title", "where", "due", "state", "answer"]
+sort = { field = "due", dir = "asc" }

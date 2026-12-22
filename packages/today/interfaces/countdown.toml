@@ -1,0 +1,10 @@
+id = "today.countdown"
+title = { ru = "Обратный отсчёт", en = "Countdown" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+
+[[fields]]
+id = "date"
+type = "core.date"

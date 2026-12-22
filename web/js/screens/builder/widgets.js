@@ -65,7 +65,8 @@ export async function addWidget(b, id) {
   const { store } = b;
   const def = defOf(store, id);
   if (!def) return;
-  const answer = await targetsDialog(b, def, { hint: t("widget_targets_hint"), confirm: t("cat_to_page") });
+  // A widget that finds its tables itself has none to choose.
+  const answer = def.targets.length ? await targetsDialog(b, def, { hint: t("widget_targets_hint"), confirm: t("cat_to_page") }) : { targets: {} };
   if (!answer || typeof answer !== "object") return;
   const block = { widget: id, targets: answer.targets, width: 2 };
   const key = fieldSeriesTarget(def);
@@ -108,6 +109,7 @@ export function widgetProps(b, page, n) {
     def ? prop(t("kind_widget"), wikiLink(def.id, def.id)) : null,
     def ? prop(t("widget_kind"), wikiLink(def.widget_kind, title(store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.title) || def.widget_kind)) : null,
     def ? targetsSetting(b, def, block, save) : el("p", { class: "message message-warning" }, t("widget_unknown")),
+    def && ownKind(store, def) ? skipSetting(store, def, block, save) : null,
     field(t("widget_width"), width.node),
     def?.lines?.length ? linesSetting(def, block, save) : null,
     def && inTime(store, def) ? timeSetting(block, save) : null,
@@ -142,6 +144,25 @@ function targetsSetting(b, def, block, save) {
     });
     return el("div", { class: "field" }, el("span", { class: "field-label" }, `${tg.key} · ${detailTitle(store, tg.requires)}`), select.node);
   });
+}
+
+const reads = (store, def) => store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.reads ?? null;
+const ownKind = (store, def) => reads(store, def) !== null;
+
+/** A widget that finds its tables: which of them it shows. */
+function skipSetting(store, def, block, save) {
+  const ifaces = reads(store, def);
+  const tables = [...store.collections.values()].filter((c) => ifaces.some((i) => store.fits(c.schema, i)));
+  const skip = new Set(block.skip ?? []);
+  const toggle = (id, on) => {
+    if (on) skip.delete(id);
+    else skip.add(id);
+    save({ skip: skip.size ? [...skip] : undefined });
+  };
+  const rows = tables.map((c) =>
+    el("label", { class: "check-row" }, el("input", { type: "checkbox", class: "checkbox", checked: !skip.has(c.id), onchange: (e) => toggle(c.id, e.currentTarget.checked) }), `${c.name} · ${store.sections.get(c.section_id)?.name ?? t("section_hidden")}`),
+  );
+  return [el("h4", { class: "props-sub" }, t("widget_tables")), rows.length ? rows : el("p", { class: "text-muted props-note" }, t("widget_no_tables"))];
 }
 
 /** Own values of the goal lines; empty is the widget's own value. */

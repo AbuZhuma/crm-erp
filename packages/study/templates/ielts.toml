@@ -1,0 +1,53 @@
+id = "study.ielts"
+title = { ru = "IELTS", en = "IELTS" }
+
+[[collections]]
+key = "mocks"
+schema = "study.ielts_mock"
+name = { ru = "Пробники IELTS", en = "IELTS mocks" }
+
+[[collections]]
+key = "mistakes"
+schema = "study.mistake"
+name = { ru = "Журнал ошибок", en = "Mistake log" }
+
+[[collections]]
+key = "words"
+schema = "study.word"
+name = { ru = "Словарь", en = "Dictionary" }
+
+[[pages]]
+name = { ru = "Пробники", en = "Mocks" }
+
+[[pages.blocks]]
+widget = "study.ielts_chart"
+targets = { mocks = "mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ielts_sections"
+targets = { mocks = "mocks" }
+width = 2
+
+[[pages.blocks]]
+view = "study.ielts_mocks"
+collection = "mocks"
+
+[[pages]]
+name = { ru = "Ошибки", en = "Mistakes" }
+
+[[pages.blocks]]
+widget = "study.causes_chart"
+targets = { mistakes = "mistakes" }
+width = 2
+
+[[pages.blocks]]
+view = "study.mistakes"
+collection = "mistakes"
+
+[[pages]]
+name = { ru = "Словарь", en = "Dictionary" }
+
+[[pages.blocks]]
+view = "study.words"
+collection = "words"

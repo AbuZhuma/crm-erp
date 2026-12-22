@@ -1,0 +1,39 @@
+id = "study.mistakes_chart"
+kind = "core.chart"
+title = { ru = "Ошибки по направлениям", en = "Mistakes by direction" }
+
+[[targets]]
+key = "ort"
+requires = ["study.mistake"]
+
+[[targets]]
+key = "ielts"
+requires = ["study.mistake"]
+
+[[targets]]
+key = "sat"
+requires = ["study.mistake"]
+
+[[targets]]
+key = "kyrgyz"
+requires = ["study.mistake"]
+
+[[series]]
+metric = "study.mistakes_weekly"
+target = "ort"
+title = { ru = "ОРТ", en = "ORT" }
+
+[[series]]
+metric = "study.mistakes_weekly"
+target = "ielts"
+title = { ru = "IELTS", en = "IELTS" }
+
+[[series]]
+metric = "study.mistakes_weekly"
+target = "sat"
+title = { ru = "SAT", en = "SAT" }
+
+[[series]]
+metric = "study.mistakes_weekly"
+target = "kyrgyz"
+title = { ru = "Кыргызский", en = "Kyrgyz" }

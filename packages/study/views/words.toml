@@ -1,0 +1,7 @@
+id = "study.words"
+title = { ru = "Словарь", en = "Dictionary" }
+kind = "core.table"
+requires = ["study.word"]
+columns = ["word", "translation", "example", "status", "tags"]
+sort = { field = "word", dir = "asc" }
+export = { title = { ru = "Для Anki", en = "For Anki" }, columns = ["word", "translation", "example"], header = false, separator = ";" }

@@ -36,6 +36,7 @@ export class PageView {
     block.view = new CollectionView(this.app, coll.id, {
       key: `block:${this.id}:${n}`,
       kind: view.view_kind,
+      view: view.id,
       base: { columns: b.columns ?? view.columns, sort: sortParam(b.sort ?? view.sort) },
       fixed: b.filters ?? view.filters,
       badge: view.badge,
@@ -51,7 +52,7 @@ export class PageView {
   /** A widget; its records open in the panel like those of a table on the page. */
   addWidget(b, n, onOpen, onNew) {
     const pick = (collId) => (this.active = { n, collId, form: null });
-    const w = new WidgetBlock(this.app, this.page, n, b, { onOpen: (row, collId) => (pick(collId), onOpen(row, this.active)), onNew: (collId) => (pick(collId), onNew(this.active)) });
+    const w = new WidgetBlock(this.app, this.page, n, b, { onOpen: (row, collId) => (pick(collId), onOpen(row, this.active)), onNew: (collId, start) => (pick(collId), onNew(this.active, start)) });
     let grid = this.node.lastElementChild;
     if (!grid?.classList.contains("widget-grid")) this.node.append((grid = el("div", { class: "widget-grid" })));
     grid.append(w.node);

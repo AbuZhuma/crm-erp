@@ -101,7 +101,7 @@ export class SectionScreen {
     const page = this.pages.find((p) => p.id === query.get("page")) ?? this.pages[0];
     this.pageId = page.id;
     // A changed page (new revision) is drawn again; the same one keeps its tables.
-    if (this.view?.page !== page) this.show(new PageView(this.app, page, { onOpen: (row, b) => this.openRecord(row.id, b.collId), onNew: (b) => this.newRecord(b.collId) }));
+    if (this.view?.page !== page) this.show(new PageView(this.app, page, { onOpen: (row, b) => this.openRecord(row.id, b.collId), onNew: (b, start) => this.newRecord(b.collId, start) }));
     // A record a widget opened may be of a table no block shows: `c` says which.
     const asked = query.get("record") && query.get("c");
     this.current = (asked && this.store.collections.has(asked) ? asked : null) ?? this.view.active?.collId ?? this.view.blocks[0]?.collId ?? null;
@@ -153,13 +153,13 @@ export class SectionScreen {
     this.app.panel.open(collId, id);
   }
 
-  /** A new record in `collId`, or where the person works now. */
-  newRecord(collId = this.view?.active?.collId ?? this.current) {
+  /** A new record in `collId`, or where the person works now; `start`: its first values. */
+  newRecord(collId = this.view?.active?.collId ?? this.current, start = null) {
     if (!collId || !this.store.canCollection("records.create", collId) || this.store.archived) return;
     this.current = collId;
     this.app.router.setQuery({ record: null });
     this.view?.markOpen(null);
-    this.app.panel.openNew(collId);
+    this.app.panel.openNew(collId, start);
   }
 
   /** "N": a new record, unless typing somewhere or a dialog is open. */

@@ -1,0 +1,5 @@
+id = "today"
+version = "1.0.0"
+title = { ru = "Сегодня", en = "Today" }
+description = { ru = "Главный экран дня: расписание, обязанности с отчётами, записи дня, сроки и отсчёты из всех разделов пространства.", en = "The screen of the day: schedule, duties with reports, records of the day, deadlines and countdowns from every section of the workspace." }
+depends = ["core"]

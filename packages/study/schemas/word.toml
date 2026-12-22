@@ -1,0 +1,37 @@
+id = "study.word"
+title = { ru = "Слово", en = "Word" }
+
+[[fields]]
+id = "word"
+type = "core.text"
+title = { ru = "Слово", en = "Word" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "translation"
+type = "core.text"
+title = { ru = "Перевод", en = "Translation" }
+max_len = 300
+
+[[fields]]
+id = "example"
+type = "core.long_text"
+title = { ru = "Пример", en = "Example" }
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+options = [
+  { id = "new", title = { ru = "Новое", en = "New" } },
+  { id = "learning", title = { ru = "Учу", en = "Learning" } },
+  { id = "known", title = { ru = "Знаю", en = "Known" } },
+]
+index = true
+
+[[fields]]
+id = "tags"
+type = "core.text"
+title = { ru = "Метки", en = "Tags" }
+max_len = 200

@@ -10,7 +10,7 @@ use super::registry::{package_of, Template};
 use crate::fields::name_ok;
 use crate::packages::Registry;
 use crate::process::rule::RuleTarget;
-use crate::views::MAX_BLOCKS;
+use crate::views::{PageBlock, MAX_BLOCKS};
 
 const MAX_TEMPLATE_COLLECTIONS: usize = 20;
 const MAX_TEMPLATE_PAGES: usize = 20;
@@ -137,6 +137,15 @@ impl Loader {
             for (n, page) in t.pages.iter().enumerate() {
                 for (k, b) in page.blocks.iter().enumerate() {
                     let at = format!("page {}, block {}", n + 1, k + 1);
+                    let b = match b {
+                        PageBlock::View(b) => b,
+                        PageBlock::Widget(w) => {
+                            for m in self.template_widget_problems(t, w) {
+                                fail(&at, Some(m));
+                            }
+                            continue;
+                        }
+                    };
                     let Some(c) = t.collections.iter().find(|c| c.key == b.collection) else {
                         fail(
                             &at,

@@ -1,0 +1,54 @@
+id = "study.ielts_mock"
+title = { ru = "Пробник IELTS", en = "IELTS mock" }
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+required = true
+index = true
+
+[[fields]]
+id = "listening"
+type = "core.decimal"
+title = { ru = "Listening", en = "Listening" }
+scale = 1
+min = "0"
+max = "9"
+
+[[fields]]
+id = "reading"
+type = "core.decimal"
+title = { ru = "Reading", en = "Reading" }
+scale = 1
+min = "0"
+max = "9"
+
+[[fields]]
+id = "writing"
+type = "core.decimal"
+title = { ru = "Writing", en = "Writing" }
+scale = 1
+min = "0"
+max = "9"
+
+[[fields]]
+id = "speaking"
+type = "core.decimal"
+title = { ru = "Speaking", en = "Speaking" }
+scale = 1
+min = "0"
+max = "9"
+
+[[fields]]
+id = "overall"
+type = "core.decimal"
+title = { ru = "Overall", en = "Overall" }
+scale = 1
+min = "0"
+max = "9"
+
+[[fields]]
+id = "notes"
+type = "core.long_text"
+title = { ru = "Заметки", en = "Notes" }

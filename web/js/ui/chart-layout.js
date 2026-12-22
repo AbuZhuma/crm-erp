@@ -63,7 +63,7 @@ export function chartLayout({ series, lines = [], width, height, bar = false }) 
   // Bars sit in the middle of their slot; line points spread to the edges.
   const slot = n ? w / n : w;
   const x = bar ? (i) => PAD.left + slot * (i + 0.5) : (i) => PAD.left + (n > 1 ? (w * i) / (n - 1) : w / 2);
-  const marks = series.map((s, k) => (bar ? bars(s, k, series.length, slot, x, y, axis) : { path: linePath(s, x, y) }));
+  const marks = series.map((s, k) => (bar ? bars(s, k, series.length, slot, x, y, axis) : { path: linePath(s, x, y), alone: alonePoints(s, x, y) }));
   return {
     n,
     x,
@@ -92,6 +92,17 @@ export function linePath(values, x, y) {
     open = true;
   }
   return d;
+}
+
+const has = (v) => v !== null && v !== undefined && Number.isFinite(v);
+
+/** Points with no value on either side: a line would not show them, so they get a dot. */
+export function alonePoints(values, x, y) {
+  const out = [];
+  for (let i = 0; i < values.length; i++) {
+    if (has(values[i]) && !has(values[i - 1]) && !has(values[i + 1])) out.push({ x: round(x(i)), y: round(y(values[i])) });
+  }
+  return out;
 }
 
 function bars(values, k, count, slot, x, y, axis) {

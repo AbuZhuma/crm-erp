@@ -1,0 +1,5 @@
+id = "study.ielts_speaking"
+title = { ru = "IELTS: speaking", en = "IELTS: speaking" }
+requires = ["study.ielts_mock"]
+value = { op = "last", field = "speaking" }
+by = { field = "day", period = "week" }

@@ -7,7 +7,7 @@ use super::loader::{read_toml, Loader};
 use super::manifest::{FormFile, ViewFile};
 use super::registry::{package_of, Form, View};
 use crate::fields::Title;
-use crate::views::VIEW_KINDS;
+use crate::views::{SEPARATORS, VIEW_KINDS};
 
 /// Views and forms serve the records of one collection, so they name one target.
 pub(super) fn one_target(requires: Vec<String>) -> Result<String, String> {
@@ -22,6 +22,9 @@ impl Loader {
         let f: ViewFile = read_toml(path)?;
         Self::expect_id(&f.id, id)?;
         self.check_i18n(path, "title", &f.title);
+        if let Some(x) = &f.export {
+            self.check_i18n(path, "export: title", &x.title);
+        }
         let requires = one_target(f.requires)?;
         self.reg.views.insert(
             id.to_string(),
@@ -35,6 +38,7 @@ impl Loader {
                 sort: f.sort,
                 filters: f.filters,
                 badge: f.badge,
+                export: f.export,
             },
         );
         Ok(())
@@ -115,6 +119,16 @@ impl Loader {
                 }
                 (Some(b), _) => checks.push(fields.check_badge(b)),
                 (None, _) => {}
+            }
+            if let Some(x) = &v.export {
+                checks.push(
+                    fields
+                        .check_columns(&x.columns)
+                        .map_err(|e| format!("export: {e}")),
+                );
+                if !SEPARATORS.contains(&x.separator.as_str()) {
+                    checks.push(Err("export: separator is `,`, `;` or a tab".into()));
+                }
             }
             for e in checks.into_iter().filter_map(Result::err) {
                 fail(e);

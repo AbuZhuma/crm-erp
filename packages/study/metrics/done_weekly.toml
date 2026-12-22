@@ -1,0 +1,6 @@
+id = "study.done_weekly"
+title = { ru = "Выполнено задач за неделю", en = "Tasks done a week" }
+requires = ["study.report"]
+value = { op = "count" }
+by = { field = "day", period = "week" }
+where = [{ field = "done", op = "eq", value = "true" }]

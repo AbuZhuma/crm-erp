@@ -145,6 +145,7 @@ impl Loader {
                 "src" if path.is_dir() => {}
                 "interfaces" | "schemas" | "datasets" | "roles" | "views" | "forms"
                 | "templates" | "processes" | "rules" | "actions" | "metrics" | "widgets"
+                | "spaces"
                     if path.is_dir() =>
                 {
                     self.load_kind(&name, &kind, &path)
@@ -199,6 +200,7 @@ impl Loader {
                 "actions" => self.load_action(package, &id, &path),
                 "metrics" => self.load_metric(package, &id, &path),
                 "widgets" => self.load_widget(package, &id, &path),
+                "spaces" => self.load_space(package, &id, &path),
                 _ => self.load_dataset(package, &id, &path),
             };
             if let Err(e) = result {

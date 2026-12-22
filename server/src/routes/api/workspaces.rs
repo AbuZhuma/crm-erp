@@ -116,3 +116,20 @@ pub async fn changes(
     })
     .await
 }
+
+/// A workspace template into a workspace without sections (docs/023).
+pub async fn apply_template(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<crate::commands::spaces::Input>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::CREATED,
+        move |tx, j, env, c| crate::commands::spaces::apply(tx, j, env, c, &ws, body.body),
+    )
+    .await
+}

@@ -1,0 +1,3 @@
+id = "today.duties"
+kind = "today.checklist"
+title = { ru = "Обязанности", en = "Duties" }

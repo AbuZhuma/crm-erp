@@ -1,0 +1,31 @@
+id = "study.school"
+title = { ru = "Школа и экстернат", en = "School" }
+
+[[collections]]
+key = "subjects"
+schema = "study.exam"
+name = { ru = "Предметы", en = "Subjects" }
+
+[[collections]]
+key = "mistakes"
+schema = "study.mistake"
+name = { ru = "Журнал ошибок", en = "Mistake log" }
+
+[[pages]]
+name = { ru = "Предметы", en = "Subjects" }
+
+[[pages.blocks]]
+widget = "study.exams_soon"
+targets = { exams = "subjects" }
+width = 2
+
+[[pages.blocks]]
+view = "study.exams"
+collection = "subjects"
+
+[[pages]]
+name = { ru = "Ошибки", en = "Mistakes" }
+
+[[pages.blocks]]
+view = "study.mistakes"
+collection = "mistakes"

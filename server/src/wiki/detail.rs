@@ -8,7 +8,7 @@ use crate::fields::type_ops;
 use crate::i18n::Strings;
 use crate::packages::registry::package_of;
 use crate::packages::Registry;
-use crate::views::Dir;
+use crate::views::{Dir, PageBlock};
 
 pub(super) fn push(lists: &mut Vec<List>, heading: &str, items: Vec<Link>) {
     if !items.is_empty() {
@@ -84,7 +84,8 @@ pub fn page(reg: &Registry, id: &str, t: &Strings) -> Option<Page> {
         }
         "view" => view(reg, id, t, &mut p),
         "form" => form(reg, id, t, &mut p),
-        "template" => template(reg, id, t, &mut p),
+        "template" => super::template_page::template(reg, id, t, &mut p),
+        "space" => super::template_page::space(reg, id, t, &mut p),
         "process" => super::process_page::process(reg, id, t, &mut p),
         "rule" => super::rule_page::rule(reg, id, t, &mut p),
         "action" => super::rule_page::action(reg, id, t, &mut p),
@@ -252,6 +253,7 @@ fn view(reg: &Registry, id: &str, t: &Strings, p: &mut Page) {
             x.pages
                 .iter()
                 .flat_map(|pg| &pg.blocks)
+                .filter_map(PageBlock::view)
                 .any(|b| b.view == id)
         })
         .map(|x| &x.id);
@@ -268,29 +270,6 @@ fn form(reg: &Registry, id: &str, t: &Strings, p: &mut Page) {
         push(&mut p.lists, g.title.get(lang), items.collect());
     }
     fitting(reg, &f.requires, t, p);
-}
-
-fn template(reg: &Registry, id: &str, t: &Strings, p: &mut Page) {
-    let lang = t.code;
-    let tpl = &reg.templates[id];
-    let collections = tpl.collections.iter().map(|c| Link {
-        note: format!("{} · {}", c.name.get(lang), c.key),
-        ..link(reg, &c.schema, lang)
-    });
-    push(&mut p.lists, t.wiki_collections, collections.collect());
-    for page in &tpl.pages {
-        let blocks = page.blocks.iter().map(|b| Link {
-            note: b.collection.clone(),
-            ..link(reg, &b.view, lang)
-        });
-        let heading = format!("{}: {}", t.wiki_page, page.name.get(lang));
-        push(&mut p.lists, &heading, blocks.collect());
-    }
-    push(
-        &mut p.lists,
-        t.wiki_requires,
-        links(reg, &reg.template_requires(tpl), lang),
-    );
 }
 
 #[cfg(test)]

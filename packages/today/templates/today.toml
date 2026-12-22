@@ -1,0 +1,31 @@
+id = "today.today"
+title = { ru = "Сегодня", en = "Today" }
+
+# No tables of its own: the blocks find the tables of the day in the whole workspace.
+[[pages]]
+name = { ru = "Сегодня", en = "Today" }
+
+[[pages.blocks]]
+widget = "today.head"
+targets = {}
+width = 4
+
+[[pages.blocks]]
+widget = "today.schedule"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "today.duties"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "today.records"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "today.upcoming"
+targets = {}
+width = 2

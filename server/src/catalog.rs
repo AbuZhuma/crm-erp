@@ -5,7 +5,7 @@ use serde_json::{json, Value as Json};
 
 use crate::access::atoms;
 use crate::fields::{currencies, type_ops, Field, TYPES};
-use crate::metrics::widget::{kind_module, WIDGET_KINDS};
+use crate::metrics::widget::{kind_module, Data, WIDGET_KINDS};
 use crate::packages::registry::package_of;
 use crate::packages::registry::{Form, Role, Template, View};
 use crate::packages::{Registry, Schema};
@@ -108,9 +108,14 @@ pub fn build(reg: &Registry) -> Json {
         .collect();
     let widget_kinds: Vec<Json> = WIDGET_KINDS
         .iter()
-        .map(|(id, _)| {
+        .map(|(id, _, data)| {
             let mut v = code_kind_json(reg, id, "widget_kind");
             v["module"] = json!(kind_module(id));
+            // A kind that finds its tables names their interfaces: the builder lists
+            // those tables for a block to leave some out.
+            if let Data::Own(ifaces) = data {
+                v["reads"] = json!(ifaces);
+            }
             v
         })
         .collect();
@@ -153,9 +158,10 @@ pub fn build(reg: &Registry) -> Json {
         .values()
         .map(|w| with_kind(w, "widget"))
         .collect();
+    let spaces: Vec<Json> = reg.spaces.values().map(|s| with_kind(s, "space")).collect();
     json!({
         "packages": packages, "field_types": field_types, "view_kinds": view_kinds, "widget_kinds": widget_kinds,
-        "metrics": metrics, "widgets": widgets,
+        "metrics": metrics, "widgets": widgets, "spaces": spaces,
         "interfaces": interfaces, "schemas": schemas, "datasets": datasets, "roles": roles,
         "views": views, "forms": forms, "templates": templates, "processes": processes, "rules": rules, "actions": actions,
         "permissions": atoms_json(reg), "currencies": currencies(),
@@ -192,6 +198,7 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
             .chain(reg.actions.keys())
             .chain(reg.metrics.keys())
             .chain(reg.widgets.keys())
+            .chain(reg.spaces.keys())
             .filter(|d| package_of(d) == id)
             .collect();
         json!({ "id": p.id, "kind": "package", "version": p.version, "title": p.title, "description": p.description, "depends": p.depends, "details": details })
@@ -224,6 +231,8 @@ pub fn detail(reg: &Registry, id: &str) -> Option<Json> {
         with_kind(m, "metric")
     } else if let Some(w) = reg.widgets.get(id) {
         with_kind(w, "widget")
+    } else if let Some(s) = reg.spaces.get(id) {
+        with_kind(s, "space")
     } else if let Some(module) = kind_module(id) {
         json!({ "id": id, "kind": "widget_kind", "package": package_of(id), "module": module })
     } else if TYPES.iter().any(|(t, _)| *t == id) {

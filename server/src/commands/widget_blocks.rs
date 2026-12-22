@@ -13,7 +13,9 @@ use crate::error::ApiError;
 use crate::metrics::buckets;
 use crate::metrics::def::{MetricDef, Period, FIELD_SERIES};
 use crate::metrics::fields::problems;
-use crate::metrics::widget::{WidgetBlock, WidgetDef, MAX_WIDTH};
+use crate::metrics::widget::{reads, WidgetBlock, WidgetDef, MAX_WIDTH};
+
+const MAX_SKIP: usize = 100;
 use crate::packages::Registry;
 
 pub fn parse_day(s: &str) -> Option<NaiveDate> {
@@ -55,6 +57,29 @@ pub fn check(
     }
     if let Some(v) = b.lines.iter().find(|v| !crate::packages::decimal_ok(v)) {
         return Err(bad(at("lines"), format!("`{v}` is not a number")));
+    }
+    if !b.skip.is_empty() {
+        let ifaces = reads(&w.kind);
+        if ifaces.is_empty() {
+            return Err(bad(
+                at("skip"),
+                "only a widget that finds its tables leaves some out",
+            ));
+        }
+        if b.skip.len() > MAX_SKIP {
+            return Err(bad(at("skip"), format!("at most {MAX_SKIP} tables")));
+        }
+        for id in &b.skip {
+            let Some(c) = collections::get(conn, &a.ws.id, id)? else {
+                return Err(bad(at("skip"), format!("no table `{id}` in the workspace")));
+            };
+            if !ifaces.iter().any(|i| reg.fits(&c.schema_id, i)) {
+                return Err(bad(
+                    at("skip"),
+                    format!("the widget does not show table `{id}`"),
+                ));
+            }
+        }
     }
     let timed = in_time(reg, w);
     if !timed && (b.period.is_some() || b.from.is_some() || b.to.is_some()) {

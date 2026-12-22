@@ -1,0 +1,5 @@
+id = "study"
+version = "1.0.0"
+title = { ru = "Учёба", en = "Study" }
+description = { ru = "Подготовка к экзаменам: расписание и обязанности с отчётами, пробники ОРТ, IELTS и SAT, журнал ошибок, словарь, важные вещи и аналитика.", en = "Exam preparation: schedule and duties with reports, ORT, IELTS and SAT mocks, a mistake log, a dictionary, important things and analytics." }
+depends = ["core", "today"]

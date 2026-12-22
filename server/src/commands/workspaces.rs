@@ -16,6 +16,9 @@ use crate::error::ApiError;
 #[serde(deny_unknown_fields)]
 pub struct CreateInput {
     pub name: String,
+    /// A workspace template (docs/023) whose sections the workspace starts with.
+    #[serde(default)]
+    pub template: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -64,6 +67,9 @@ pub fn create(
         ));
     }
     let name = clean_name(&input.name, "name")?;
+    if let Some(t) = &input.template {
+        super::spaces::known(env, t)?;
+    }
     check_limit(conn, &caller.user.public_id, env.max_own_workspaces)?;
     let ws = Workspace {
         id: new_id(),
@@ -91,6 +97,10 @@ pub fn create(
             after: Some(json!({ "name": ws.name })),
         },
     )?;
+    if let Some(template) = input.template {
+        let input = super::spaces::Input { template };
+        super::spaces::apply(conn, j, env, caller, &ws.id, input)?;
+    }
     reread(conn, &ws.id)
 }
 

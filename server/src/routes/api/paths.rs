@@ -1,13 +1,13 @@
 //! Every method of `/api/v1` and its handler.
 
 use axum::{
-    routing::{delete, get, patch, post},
+    routing::{delete, get, patch, post, put},
     Router,
 };
 
 use super::{
-    access, actions, builder, catalog, discovery, live, locks, me, members, metrics, org,
-    processes, records, rules, structure, workspaces,
+    access, actions, builder, catalog, discovery, export, live, locks, me, members, metrics, org,
+    processes, records, rules, structure, today, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -27,6 +27,7 @@ pub fn router() -> Router<AppState> {
         .route(&format!("{ws}/archive"), post(workspaces::archive))
         .route(&format!("{ws}/restore"), post(workspaces::restore))
         .route(&format!("{ws}/transfer"), post(workspaces::transfer))
+        .route(&format!("{ws}/template"), post(workspaces::apply_template))
         .route(&format!("{ws}/leave"), post(members::leave))
         .route(
             &format!("{ws}/members"),
@@ -235,6 +236,9 @@ pub fn router() -> Router<AppState> {
             &format!("{ws}/pages/{{id}}/blocks/{{n}}/data"),
             get(metrics::block_data),
         )
+        .route(&format!("{ws}/collections/{{id}}/export"), get(export::csv))
+        .route(&format!("{ws}/today"), get(today::day))
+        .route(&format!("{ws}/today/report"), put(today::report))
         .route(&format!("{ws}/rules"), get(rules::list))
         .route(&format!("{ws}/sections/{{id}}/rules"), post(rules::enable))
         .route(&format!("{ws}/rules/{{id}}"), patch(rules::update))

@@ -1,0 +1,15 @@
+id = "study.ort_chart"
+kind = "core.chart"
+title = { ru = "ОРТ по пробникам", en = "ORT mocks" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.ort_mock"]
+
+[[series]]
+metric = "study.ort_total"
+target = "mocks"
+
+[[lines]]
+value = "235"
+title = { ru = "Золото", en = "Gold" }

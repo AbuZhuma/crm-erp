@@ -94,11 +94,13 @@ export class RecordPanel {
     await this.open(this.collId, id);
   }
 
-  async openNew(collId) {
+  /** A new record of `collId`, its form begun with the values in `start`. */
+  async openNew(collId, start = null) {
     if (this.dirty && !(await this.close())) return;
     this.lock.release();
     this.loading = null;
     this.collId = collId;
+    this.start = start;
     this.record = null;
     this.tab = "data";
     this.show();
@@ -187,6 +189,7 @@ export class RecordPanel {
     const form = new RecordForm(fields, r, this.app.ctx, {
       // The place's form (package or own); without one every field in order.
       groups: store.formGroups(this.formFor?.(this.collId)),
+      start: this.start,
       onChange: () => {
         this.lock.touch();
         this.dirty = true;

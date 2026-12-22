@@ -73,7 +73,7 @@ pub fn components() -> Json {
             "NewToken": { "allOf": [reference("Token"), object(json!({ "token": s() }), &["token"])] },
             "TokenInput": object(json!({ "name": s(), "read_only": { "type": "boolean" }, "workspaces": { "type": "array", "items": s() }, "expires_in_days": { "type": "integer", "minimum": 1, "maximum": 3650 } }), &["name"]),
             "Workspace": object(json!({ "id": s(), "name": s(), "owner": s(), "revision": int(), "last_seq": int(), "created_at": time(), "archived_at": time_null() }), &["id", "name", "revision"]),
-            "WorkspaceInput": object(json!({ "name": s() }), &["name"]),
+            "WorkspaceInput": object(json!({ "name": s(), "template": { "type": "string", "description": "A workspace template to start from, e.g. study.prep" } }), &["name"]),
             "WorkspaceUpdate": object(json!({ "revision": int(), "name": s() }), &["revision", "name"]),
             "Section": object(json!({ "id": s(), "parent_id": s_null(), "name": s(), "position": int(), "revision": int(), "created_at": time(), "archived_at": time_null(), "template_id": s_null() }), &["id", "name", "revision"]),
             "SectionInput": object(json!({ "name": s(), "parent_id": s_null(), "position": int() }), &["name"]),

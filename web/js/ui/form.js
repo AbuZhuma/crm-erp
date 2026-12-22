@@ -13,11 +13,13 @@ export class RecordForm {
   /**
    * `fields`: from `store.fieldsOf()`; `record`: `{ fields, extra }` or null for a new one;
    * `ctx`: `{ store, lang, tz }`; `onChange` runs on every edit (to enable "Save");
-   * `groups`: `[{ title, columns, fields: [ids] }]` or null for every field in order.
+   * `groups`: `[{ title, columns, fields: [ids] }]` or null for every field in order;
+   * `start`: values a new record begins with, by field ID (sent like typed ones).
    */
-  constructor(fields, record, ctx, { onChange, groups = null } = {}) {
+  constructor(fields, record, ctx, { onChange, groups = null, start = null } = {}) {
     this.rows = [];
     this.record = record;
+    this.start = record ? null : start;
     this.node = el("div", { class: "form record-form" });
     if (!groups) {
       for (const field of fields) this.addRow(field, ctx, onChange, this.node);
@@ -39,7 +41,7 @@ export class RecordForm {
   }
 
   initial(field) {
-    return this.record?.[field.source]?.[field.id] ?? null;
+    return this.record?.[field.source]?.[field.id] ?? this.start?.[field.id] ?? null;
   }
 
   addRow(field, ctx, onChange, parent) {

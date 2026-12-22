@@ -1,0 +1,5 @@
+id = "study.mistakes_weekly"
+title = { ru = "Ошибок за неделю", en = "Mistakes a week" }
+requires = ["study.mistake"]
+value = { op = "count" }
+by = { field = "day", period = "week" }

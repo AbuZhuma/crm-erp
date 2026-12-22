@@ -1,0 +1,50 @@
+id = "study.report"
+title = { ru = "Отчёт дня", en = "Day report" }
+implements = ["today.report"]
+
+[[fields]]
+id = "task"
+type = "core.ref"
+title = { ru = "Задача", en = "Task" }
+target = "study.task"
+required = true
+index = true
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "День", en = "Day" }
+required = true
+index = true
+
+[[fields]]
+id = "done"
+type = "core.bool"
+title = { ru = "Выполнено", en = "Done" }
+
+[[fields]]
+id = "fact"
+type = "core.long_text"
+title = { ru = "Факт / отчёт", en = "Fact / report" }
+
+[[fields]]
+id = "minutes"
+type = "core.integer"
+title = { ru = "Минут", en = "Minutes" }
+min = 0
+max = 1440
+
+[[fields]]
+id = "direction"
+type = "core.choice"
+title = { ru = "Направление", en = "Direction" }
+options = [
+  { id = "ort", title = { ru = "ОРТ", en = "ORT" } },
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+  { id = "sat", title = { ru = "SAT", en = "SAT" } },
+  { id = "kyrgyz", title = { ru = "Кыргызский язык", en = "Kyrgyz" } },
+  { id = "school", title = { ru = "Школа и экстернат", en = "School" } },
+  { id = "rust", title = { ru = "Rust", en = "Rust" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+index = true

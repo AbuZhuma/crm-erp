@@ -70,4 +70,5 @@ export async function command(method, path, body = {}, key = crypto.randomUUID()
 
 export const post = (path, body) => command("POST", path, body);
 export const patch = (path, body) => command("PATCH", path, body);
+export const put = (path, body) => command("PUT", path, body);
 export const del = (path, body) => command("DELETE", path, body);

@@ -80,15 +80,16 @@ impl Loader {
         needed.extend(self.reg.actions.keys().cloned());
         needed.extend(self.reg.metrics.keys().cloned());
         needed.extend(self.reg.widgets.keys().cloned());
+        needed.extend(self.reg.spaces.keys().cloned());
         let code_kinds = TYPES
             .iter()
             .map(|(id, _)| *id)
             .chain(VIEW_KINDS.iter().copied())
-            .chain(WIDGET_KINDS.iter().map(|(id, _)| *id));
+            .chain(WIDGET_KINDS.iter().map(|(id, ..)| *id));
         for id in code_kinds {
             if self.reg.packages.contains_key(package_of(id)) {
                 needed.push(id.to_string());
-            } else {
+            } else if package_of(id) == "core" {
                 problems.push((
                     id.to_string(),
                     format!("needs the package `{}`", package_of(id)),

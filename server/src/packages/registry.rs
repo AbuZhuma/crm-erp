@@ -30,6 +30,7 @@ pub struct Registry {
     pub actions: BTreeMap<String, ActionDef>,
     pub metrics: BTreeMap<String, MetricDef>,
     pub widgets: BTreeMap<String, WidgetDef>,
+    pub spaces: BTreeMap<String, Space>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
 }
@@ -88,6 +89,8 @@ pub struct View {
     pub sort: Option<Sort>,
     pub filters: Vec<Filter>,
     pub badge: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub export: Option<crate::views::ExportFormat>,
 }
 
 /// A layout of the fields of one schema or interface.
@@ -109,6 +112,16 @@ pub struct Template {
     pub collections: Vec<TemplateCollection>,
     pub pages: Vec<TemplatePage>,
     pub rules: Vec<TemplateRule>,
+}
+
+/// A ready workspace: section templates applied in order, in one command.
+#[derive(serde::Serialize)]
+pub struct Space {
+    pub id: String,
+    pub package: String,
+    pub title: I18n,
+    pub description: I18n,
+    pub sections: Vec<String>,
 }
 
 /// `notes.note` → `d_notes__note`. Names never contain `__`, so the mapping is one to one.
@@ -192,6 +205,9 @@ impl Registry {
         }
         if let Some(w) = self.widgets.get(detail_id) {
             return Some(&w.title);
+        }
+        if let Some(s) = self.spaces.get(detail_id) {
+            return Some(&s.title);
         }
         self.datasets.get(detail_id).map(|d| &d.title)
     }

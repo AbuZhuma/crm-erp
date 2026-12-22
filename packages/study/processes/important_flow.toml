@@ -1,0 +1,28 @@
+id = "study.important_flow"
+title = { ru = "Важное дело", en = "Important item" }
+requires = ["study.important"]
+field = "state"
+initial = "open"
+
+[[states]]
+id = "open"
+
+[[states]]
+id = "in_work"
+
+[[states]]
+id = "closed"
+final = true
+
+[[transitions]]
+id = "start"
+title = { ru = "Взять в работу", en = "Start" }
+from = ["open"]
+to = "in_work"
+
+[[transitions]]
+id = "close"
+title = { ru = "Закрыть", en = "Close" }
+from = ["open", "in_work"]
+to = "closed"
+comment = "optional"

@@ -1,0 +1,5 @@
+id = "study.ort_analogies"
+title = { ru = "ОРТ: аналогии", en = "ORT: analogies" }
+requires = ["study.ort_mock"]
+value = { op = "last", field = "analogies" }
+by = { field = "day", period = "week" }

@@ -1,0 +1,6 @@
+id = "study.streak"
+title = { ru = "Дней без пропусков", en = "Days without a gap" }
+requires = ["study.report"]
+value = { op = "streak" }
+by = { field = "day", period = "day" }
+where = [{ field = "done", op = "eq", value = "true" }]

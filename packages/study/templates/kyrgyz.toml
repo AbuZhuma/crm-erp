@@ -1,0 +1,26 @@
+id = "study.kyrgyz"
+title = { ru = "Кыргызский", en = "Kyrgyz" }
+
+[[collections]]
+key = "words"
+schema = "study.word"
+name = { ru = "Словарь", en = "Dictionary" }
+
+[[collections]]
+key = "mistakes"
+schema = "study.mistake"
+name = { ru = "Журнал ошибок", en = "Mistake log" }
+
+[[pages]]
+name = { ru = "Словарь", en = "Dictionary" }
+
+[[pages.blocks]]
+view = "study.words"
+collection = "words"
+
+[[pages]]
+name = { ru = "Ошибки", en = "Mistakes" }
+
+[[pages.blocks]]
+view = "study.mistakes"
+collection = "mistakes"

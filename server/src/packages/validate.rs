@@ -24,6 +24,7 @@ impl Loader {
         self.check_widgets();
         self.check_templates();
         self.check_template_rules();
+        self.check_spaces();
         self.check_roles();
         self.check_wiki();
     }

@@ -1,0 +1,5 @@
+id = "study.ielts_overall"
+title = { ru = "IELTS: overall", en = "IELTS: overall" }
+requires = ["study.ielts_mock"]
+value = { op = "last", field = "overall" }
+by = { field = "day", period = "week" }

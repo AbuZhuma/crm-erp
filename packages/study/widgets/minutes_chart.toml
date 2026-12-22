@@ -1,0 +1,28 @@
+id = "study.minutes_chart"
+kind = "core.chart"
+title = { ru = "Минуты по направлениям", en = "Minutes by direction" }
+chart = "bar"
+
+[[targets]]
+key = "reports"
+requires = ["study.report"]
+
+[[series]]
+metric = "study.minutes_ort"
+target = "reports"
+title = { ru = "ОРТ", en = "ORT" }
+
+[[series]]
+metric = "study.minutes_ielts"
+target = "reports"
+title = { ru = "IELTS", en = "IELTS" }
+
+[[series]]
+metric = "study.minutes_kyrgyz"
+target = "reports"
+title = { ru = "Кыргызский", en = "Kyrgyz" }
+
+[[series]]
+metric = "study.minutes_rust"
+target = "reports"
+title = { ru = "Rust", en = "Rust" }

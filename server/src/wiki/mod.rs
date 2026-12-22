@@ -7,6 +7,7 @@ mod markdown;
 mod metric_page;
 mod process_page;
 mod rule_page;
+mod template_page;
 
 pub use detail::page;
 
@@ -99,7 +100,7 @@ pub fn plain(text: impl Into<String>) -> Link {
 }
 
 /// Kinds of details in the order pages list them: (label of one, label of the group).
-pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 15] {
+pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 16] {
     [
         (
             "field_type",
@@ -117,6 +118,7 @@ pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 15] {
         ("dataset", t.wiki_kind_dataset, t.wiki_group_dataset),
         ("view", t.wiki_kind_view, t.wiki_group_view),
         ("form", t.wiki_kind_form, t.wiki_group_form),
+        ("space", t.wiki_kind_space, t.wiki_group_space),
         ("template", t.wiki_kind_template, t.wiki_group_template),
         ("process", t.wiki_kind_process, t.wiki_group_process),
         ("rule", t.wiki_kind_rule, t.wiki_group_rule),
@@ -132,12 +134,13 @@ fn ids_of(reg: &Registry, kind: &str) -> Vec<String> {
     match kind {
         "field_type" => TYPES.iter().map(|(id, _)| id.to_string()).collect(),
         "view_kind" => VIEW_KINDS.iter().map(|id| id.to_string()).collect(),
-        "widget_kind" => WIDGET_KINDS.iter().map(|(id, _)| id.to_string()).collect(),
+        "widget_kind" => WIDGET_KINDS.iter().map(|(id, ..)| id.to_string()).collect(),
         "interface" => reg.interfaces.keys().cloned().collect(),
         "schema" => reg.schemas.keys().cloned().collect(),
         "dataset" => reg.datasets.keys().cloned().collect(),
         "view" => reg.views.keys().cloned().collect(),
         "form" => reg.forms.keys().cloned().collect(),
+        "space" => reg.spaces.keys().cloned().collect(),
         "template" => reg.templates.keys().cloned().collect(),
         "process" => reg.processes.keys().cloned().collect(),
         "rule" => reg.rules.keys().cloned().collect(),
@@ -162,6 +165,7 @@ pub fn kind_of(reg: &Registry, id: &str) -> Option<&'static str> {
         "dataset",
         "view",
         "form",
+        "space",
         "template",
         "process",
         "rule",

@@ -1,0 +1,14 @@
+id = "study.important_open"
+kind = "core.list"
+title = { ru = "Важные вещи", en = "Important things" }
+
+[[targets]]
+key = "items"
+requires = ["study.important"]
+
+[source]
+target = "items"
+columns = ["title", "due", "state"]
+where = [{ field = "state", op = "ne", value = "closed" }]
+sort = { field = "due", dir = "asc" }
+limit = 5

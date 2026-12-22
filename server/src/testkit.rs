@@ -277,6 +277,26 @@ impl Client<'_> {
         }
     }
 
+    /// A read as a browser asks for it, compressed: the status, the encoding and the size.
+    pub async fn get_gzip(&self, path: &str) -> (StatusCode, Option<String>, usize) {
+        let Auth::Session(t) = &self.auth else {
+            panic!("a browser read needs a session");
+        };
+        let req = Request::get(format!("/api/v1{path}"))
+            .header(header::COOKIE, format!("{SESSION_COOKIE}={t}"))
+            .header(header::ACCEPT_ENCODING, "gzip")
+            .body(Body::empty())
+            .unwrap();
+        let resp = self.app.router.clone().oneshot(req).await.unwrap();
+        let encoding = resp
+            .headers()
+            .get(header::CONTENT_ENCODING)
+            .map(|v| v.to_str().unwrap().to_string());
+        let status = resp.status();
+        let bytes = to_bytes(resp.into_body(), 64 << 20).await.unwrap();
+        (status, encoding, bytes.len())
+    }
+
     pub async fn get(&self, path: &str) -> Resp {
         self.send(Method::GET, path, None, None).await
     }

@@ -15,6 +15,7 @@ pub mod registry;
 mod roles;
 mod rule_checks;
 mod rules;
+pub mod spaces;
 mod templates;
 mod validate;
 mod widgets;

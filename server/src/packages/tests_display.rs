@@ -185,3 +185,55 @@ fn new_details_need_wiki() {
     std::fs::remove_file(f.path("a/wiki/en/list.md")).unwrap();
     f.expect("wiki text missing in en");
 }
+
+const LIST_WIDGET: &str = r#"id = "a.many"
+kind = "core.list"
+title = { ru = "Список", en = "List" }
+
+[[targets]]
+key = "items"
+requires = ["a.item"]
+
+[source]
+target = "items"
+columns = ["name"]
+"#;
+
+/// A template of widgets only, on a table of `bound`.
+fn board(bound: &str) -> String {
+    format!(
+        "id = \"a.board\"\ntitle = {{ ru = \"Доска\", en = \"Board\" }}\n\n[[pages]]\nname = {{ ru = \"Доска\", en = \"Board\" }}\n\n[[pages.blocks]]\nwidget = \"a.many\"\ntargets = {{ items = \"{bound}\" }}\n"
+    )
+}
+
+fn space(sections: &[&str]) -> String {
+    format!(
+        "id = \"a.all\"\ntitle = {{ ru = \"Всё\", en = \"All\" }}\ndescription = {{ ru = \"Всё\", en = \"All\" }}\nsections = {sections:?}\n"
+    )
+}
+
+fn space_fixture(name: &str, bound: &str, sections: &[&str]) -> Fixture {
+    let f = fixture(name);
+    f.write("a/widgets/many.toml", LIST_WIDGET);
+    f.wiki("a", "many");
+    f.write("a/templates/board.toml", &board(bound));
+    f.wiki("a", "board");
+    f.write("a/spaces/all.toml", &space(sections));
+    f.wiki("a", "all");
+    f
+}
+
+#[test]
+fn spaces_and_widgets_of_templates_are_checked() {
+    let ok = space_fixture("space-1", "a.start/items", &["a.start", "a.board"]);
+    assert_eq!(ok.errors(), Vec::<String>::new());
+    space_fixture("space-2", "a.start/items", &["a.board", "a.start"])
+        .expect("`a.board` looks at tables of `a.start`: put `a.start` before it");
+    space_fixture("space-3", "a.start/ghost", &["a.start", "a.board"])
+        .expect("no collection `a.start/ghost`");
+    space_fixture("space-4", "items", &["a.start", "a.board"]).expect("no collection `items`");
+    space_fixture("space-5", "a.start/items", &["a.start", "a.nope"])
+        .expect("unknown template `a.nope`");
+    space_fixture("space-6", "a.start/items", &["a.start", "a.start"])
+        .expect("`a.start` is already in the list");
+}

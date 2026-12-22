@@ -1,0 +1,51 @@
+//! «Сегодня», CSV and workspace templates in the reference (docs/023).
+
+use serde_json::{json, Value as Json};
+
+use super::objects::idempotency_key;
+use super::{ok, op, path_param, query_param, reference};
+
+const TAG: &str = "platform";
+
+pub fn add(doc: &mut Json) {
+    let ws = || path_param("ws", "Workspace ID");
+    let text = |name: &str, what: &str| query_param(name, what, json!({ "type": "string" }));
+    let paths = &mut doc["paths"];
+    paths["/workspaces/{ws}/today"] = json!({
+        "get": op("today.day", TAG, "One day from every table you read that implements an interface of «Сегодня»: tasks on that day with their reports, records of the day, deadlines of 14 days, countdowns; in your time zone", vec![
+            ws(), query_param("day", "A date, YYYY-MM-DD; your today without it", json!({ "type": "string", "format": "date" })),
+        ], None, vec![ok("200", "The day", reference("TodayDay"))]),
+    });
+    paths["/workspaces/{ws}/today/report"] = json!({
+        "put": op("today.report", TAG, "The report of a task on a day (not ahead of today), found or made in one command: never two for one task and day", vec![ws(), idempotency_key()], Some(reference("TodayReport")), vec![ok("200", "The report", reference("TodayItem"))]),
+    });
+    paths["/workspaces/{ws}/collections/{id}/export"] = json!({
+        "get": op("collections.export", TAG, "The table as CSV (up to 50 000 rows): the filters and sort of the record list, only fields you read; dates and money as stored", vec![
+            ws(), path_param("id", "Collection ID"),
+            text("columns", "Field IDs and @owner, @created_at, @updated_at, comma-separated; every readable field without it"),
+            text("view", "A view whose own CSV format to use, e.g. study.words"),
+        ], None, vec![("200".to_string(), json!({ "description": "CSV in UTF-8", "content": { "text/csv": { "schema": { "type": "string" } } } }))]),
+    });
+    paths["/workspaces/{ws}/template"] = json!({
+        "post": op("workspaces.apply_template", TAG, "Start a workspace without sections from a workspace template of the catalog (workspace.configure): its sections in order, in one command", vec![ws(), idempotency_key()], Some(reference("ApplySpace")), vec![ok("201", "The sections made", json!({ "type": "object" }))]),
+    });
+}
+
+pub fn schemas() -> Json {
+    let s = || json!({ "type": "string" });
+    let items = || json!({ "type": "array", "items": reference("TodayItem") });
+    json!({
+        "TodayItem": { "type": "object", "required": ["collection", "record"], "properties": { "collection": s(), "record": reference("Record") } },
+        "TodayDay": { "type": "object", "required": ["day", "today", "now", "sources", "tasks", "dated", "deadlines", "countdowns"], "properties": {
+            "day": s(), "today": s(), "now": { "type": "string", "description": "HH:MM in your time zone" },
+            "sources": { "type": "array", "items": { "type": "object", "properties": {
+                "collection": s(), "role": { "enum": ["task", "report", "dated", "deadline", "countdown"] }, "create": { "type": "boolean" } } } },
+            "tasks": { "type": "array", "items": { "type": "object", "required": ["collection", "record"], "properties": {
+                "collection": s(), "record": reference("Record"), "report": reference("TodayItem") } } },
+            "dated": items(), "deadlines": items(), "countdowns": items() } },
+        "TodayReport": { "type": "object", "additionalProperties": false, "required": ["task", "day"], "properties": {
+            "task": { "type": "string", "description": "Record ID of the task" }, "day": { "type": "string", "format": "date" },
+            "fields": { "type": "object", "description": "done, fact and the report table's own fields" } } },
+        "ApplySpace": { "type": "object", "additionalProperties": false, "required": ["template"], "properties": { "template": { "type": "string", "description": "e.g. study.prep" } } },
+    })
+}

@@ -1,0 +1,11 @@
+id = "study.streak_number"
+kind = "core.number"
+title = { ru = "Дней без пропусков", en = "Days without a gap" }
+
+[[targets]]
+key = "reports"
+requires = ["study.report"]
+
+[[series]]
+metric = "study.streak"
+target = "reports"

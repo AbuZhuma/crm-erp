@@ -1,0 +1,3 @@
+id = "today.head"
+kind = "today.header"
+title = { ru = "Шапка дня", en = "Day header" }

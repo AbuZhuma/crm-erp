@@ -1,0 +1,5 @@
+id = "study.ort_total"
+title = { ru = "ОРТ: итог", en = "ORT: total" }
+requires = ["study.ort_mock"]
+value = { op = "last", field = "total" }
+by = { field = "day", period = "week" }

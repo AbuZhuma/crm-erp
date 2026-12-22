@@ -98,6 +98,30 @@ impl PageBlock {
     }
 }
 
+/// A CSV format a view offers besides the plain one (docs/023): its own columns, with or
+/// without a header, and its separator. The dictionary's "for Anki" is one.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ExportFormat {
+    pub title: crate::fields::I18n,
+    pub columns: Vec<String>,
+    #[serde(default = "yes")]
+    pub header: bool,
+    #[serde(default = "comma")]
+    pub separator: String,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn comma() -> String {
+    ",".into()
+}
+
+/// Separators a CSV file may use.
+pub const SEPARATORS: &[&str] = &[",", ";", "\t"];
+
 /// A group of a form: a title and fields laid out in 1 to 3 columns.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]

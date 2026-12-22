@@ -1,0 +1,15 @@
+id = "study.sat_chart"
+kind = "core.chart"
+title = { ru = "SAT по пробникам", en = "SAT mocks" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.sat_mock"]
+
+[[series]]
+metric = "study.sat_total"
+target = "mocks"
+
+[[lines]]
+value = "1500"
+title = { ru = "Цель", en = "Goal" }

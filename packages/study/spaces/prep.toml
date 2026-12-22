@@ -1,0 +1,4 @@
+id = "study.prep"
+title = { ru = "Подготовка к ОРТ, IELTS, SAT", en = "ORT, IELTS and SAT prep" }
+description = { ru = "Пространство для подготовки к экзаменам: «Сегодня», расписание, направления, важные вещи и обзор.", en = "A workspace to prepare for exams: «Today», the schedule, the directions, important things and an overview." }
+sections = ["today.today", "study.schedule", "study.ort", "study.ielts", "study.sat", "study.kyrgyz", "study.school", "study.rust", "study.things", "study.overview"]

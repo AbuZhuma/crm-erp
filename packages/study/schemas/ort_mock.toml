@@ -1,0 +1,49 @@
+id = "study.ort_mock"
+title = { ru = "Пробник ОРТ", en = "ORT mock" }
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+required = true
+index = true
+
+[[fields]]
+id = "math"
+type = "core.integer"
+title = { ru = "Математика", en = "Math" }
+min = 0
+max = 100
+
+[[fields]]
+id = "analogies"
+type = "core.integer"
+title = { ru = "Аналогии и дополнение", en = "Analogies" }
+min = 0
+max = 100
+
+[[fields]]
+id = "reading"
+type = "core.integer"
+title = { ru = "Чтение и понимание", en = "Reading" }
+min = 0
+max = 100
+
+[[fields]]
+id = "grammar"
+type = "core.integer"
+title = { ru = "Грамматика", en = "Grammar" }
+min = 0
+max = 100
+
+[[fields]]
+id = "total"
+type = "core.integer"
+title = { ru = "Итого", en = "Total" }
+min = 0
+max = 245
+
+[[fields]]
+id = "notes"
+type = "core.long_text"
+title = { ru = "Заметки", en = "Notes" }

@@ -1,0 +1,6 @@
+id = "study.done_daily"
+title = { ru = "Выполнено задач", en = "Tasks done" }
+requires = ["study.report"]
+value = { op = "count" }
+by = { field = "day", period = "day" }
+where = [{ field = "done", op = "eq", value = "true" }]

@@ -22,7 +22,6 @@ const REPEAT_OPS: &[Op] = &[Op::Empty, Op::NotEmpty];
 const MAX_WEEKS: u32 = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)] // `occurs` is read by «Сегодня» (docs/023, part 6.3)
 pub enum Repeat {
     Once(NaiveDate),
     Day,
@@ -53,7 +52,6 @@ fn days(s: &str) -> Option<Vec<u32>> {
     Some(out)
 }
 
-#[allow(dead_code)]
 impl Repeat {
     pub fn parse(s: &str) -> Option<Repeat> {
         match s {

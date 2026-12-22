@@ -1,0 +1,6 @@
+id = "study.reports"
+title = { ru = "Отчёты", en = "Reports" }
+kind = "core.table"
+requires = ["study.report"]
+columns = ["day", "task", "direction", "done", "minutes", "fact"]
+sort = { field = "day", dir = "desc" }

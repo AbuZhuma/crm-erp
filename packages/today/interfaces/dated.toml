@@ -1,0 +1,10 @@
+id = "today.dated"
+title = { ru = "Запись дня", en = "Record of a day" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+
+[[fields]]
+id = "day"
+type = "core.date"

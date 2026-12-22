@@ -1,0 +1,18 @@
+id = "today.task"
+title = { ru = "Задача дня", en = "Task of the day" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+
+[[fields]]
+id = "repeat"
+type = "core.repeat"
+
+[[fields]]
+id = "start"
+type = "core.time"
+
+[[fields]]
+id = "end"
+type = "core.time"

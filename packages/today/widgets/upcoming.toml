@@ -1,0 +1,3 @@
+id = "today.upcoming"
+kind = "today.ahead"
+title = { ru = "Сроки и отсчёты", en = "Deadlines and countdowns" }

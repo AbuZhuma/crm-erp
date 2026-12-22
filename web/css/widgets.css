@@ -53,10 +53,10 @@
 .chart-line.chart-series-2 { stroke: var(--c-series-2); }
 .chart-line.chart-series-3 { stroke: var(--c-series-3); }
 .chart-line.chart-series-4 { stroke: var(--c-series-4); }
-.chart-dot.chart-series-1, .chart-bars.chart-series-1, .chart-key.chart-series-1 { fill: var(--c-series-1); background: var(--c-series-1); }
-.chart-dot.chart-series-2, .chart-bars.chart-series-2, .chart-key.chart-series-2 { fill: var(--c-series-2); background: var(--c-series-2); }
-.chart-dot.chart-series-3, .chart-bars.chart-series-3, .chart-key.chart-series-3 { fill: var(--c-series-3); background: var(--c-series-3); }
-.chart-dot.chart-series-4, .chart-bars.chart-series-4, .chart-key.chart-series-4 { fill: var(--c-series-4); background: var(--c-series-4); }
+.chart-dot.chart-series-1, .chart-point.chart-series-1, .chart-bars.chart-series-1, .chart-key.chart-series-1 { fill: var(--c-series-1); background: var(--c-series-1); }
+.chart-dot.chart-series-2, .chart-point.chart-series-2, .chart-bars.chart-series-2, .chart-key.chart-series-2 { fill: var(--c-series-2); background: var(--c-series-2); }
+.chart-dot.chart-series-3, .chart-point.chart-series-3, .chart-bars.chart-series-3, .chart-key.chart-series-3 { fill: var(--c-series-3); background: var(--c-series-3); }
+.chart-dot.chart-series-4, .chart-point.chart-series-4, .chart-bars.chart-series-4, .chart-key.chart-series-4 { fill: var(--c-series-4); background: var(--c-series-4); }
 .chart-key { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
 .chart-legend li { display: flex; align-items: center; gap: var(--s1); }

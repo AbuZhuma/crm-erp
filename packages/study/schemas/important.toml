@@ -1,0 +1,49 @@
+id = "study.important"
+title = { ru = "Важное дело", en = "Important item" }
+implements = ["today.deadline"]
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+options = [
+  { id = "clarify", title = { ru = "Уточнить", en = "Clarify" } },
+  { id = "close", title = { ru = "Закрыть", en = "Close" } },
+  { id = "approve", title = { ru = "Утвердить", en = "Decide" } },
+]
+index = true
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Вопрос или дело", en = "Question or task" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "where"
+type = "core.text"
+title = { ru = "Где", en = "Where" }
+max_len = 200
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок", en = "Due" }
+index = true
+
+[[fields]]
+id = "answer"
+type = "core.long_text"
+title = { ru = "Ответ", en = "Answer" }
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Состояние", en = "State" }
+options = [
+  { id = "open", title = { ru = "Открыто", en = "Open" } },
+  { id = "in_work", title = { ru = "В работе", en = "In progress" } },
+  { id = "closed", title = { ru = "Закрыто", en = "Closed" } },
+]
+index = true

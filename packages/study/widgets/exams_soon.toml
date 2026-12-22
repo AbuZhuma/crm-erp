@@ -1,0 +1,13 @@
+id = "study.exams_soon"
+kind = "core.countdown"
+title = { ru = "До экзаменов", en = "Until the exams" }
+
+[[targets]]
+key = "exams"
+requires = ["study.exam"]
+
+[source]
+target = "exams"
+date = "date"
+where = [{ field = "status", op = "ne", value = "passed" }]
+limit = 3

@@ -1,0 +1,23 @@
+id = "study.things"
+title = { ru = "Важные вещи", en = "Important things" }
+
+[[collections]]
+key = "items"
+schema = "study.important"
+name = { ru = "Важные вещи", en = "Important things" }
+processes = ["study.important_flow"]
+
+[[pages]]
+name = { ru = "Открытые", en = "Open" }
+
+[[pages.blocks]]
+view = "study.important_list"
+collection = "items"
+filters = [{ field = "state", op = "ne", value = "closed" }]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "study.important_list"
+collection = "items"

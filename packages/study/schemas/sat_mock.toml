@@ -1,0 +1,35 @@
+id = "study.sat_mock"
+title = { ru = "Пробник SAT", en = "SAT mock" }
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+required = true
+index = true
+
+[[fields]]
+id = "rw"
+type = "core.integer"
+title = { ru = "Reading and Writing", en = "Reading and Writing" }
+min = 200
+max = 800
+
+[[fields]]
+id = "math"
+type = "core.integer"
+title = { ru = "Math", en = "Math" }
+min = 200
+max = 800
+
+[[fields]]
+id = "total"
+type = "core.integer"
+title = { ru = "Итого", en = "Total" }
+min = 400
+max = 1600
+
+[[fields]]
+id = "notes"
+type = "core.long_text"
+title = { ru = "Заметки", en = "Notes" }

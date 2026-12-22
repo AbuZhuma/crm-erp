@@ -1,0 +1,46 @@
+id = "study.task"
+title = { ru = "Задача", en = "Task" }
+implements = ["today.task"]
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "direction"
+type = "core.choice"
+title = { ru = "Направление", en = "Direction" }
+options = [
+  { id = "ort", title = { ru = "ОРТ", en = "ORT" } },
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+  { id = "sat", title = { ru = "SAT", en = "SAT" } },
+  { id = "kyrgyz", title = { ru = "Кыргызский язык", en = "Kyrgyz" } },
+  { id = "school", title = { ru = "Школа и экстернат", en = "School" } },
+  { id = "rust", title = { ru = "Rust", en = "Rust" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+index = true
+
+[[fields]]
+id = "repeat"
+type = "core.repeat"
+title = { ru = "Повторение", en = "Repeat" }
+required = true
+
+[[fields]]
+id = "start"
+type = "core.time"
+title = { ru = "Начало", en = "Start" }
+
+[[fields]]
+id = "end"
+type = "core.time"
+title = { ru = "Конец", en = "End" }
+
+[[fields]]
+id = "plan"
+type = "core.long_text"
+title = { ru = "План", en = "Plan" }

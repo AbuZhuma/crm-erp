@@ -29,7 +29,9 @@ export class WidgetBlock {
     this.n = n;
     this.block = block;
     this.def = app.store.catalog.widgets.find((w) => w.id === block.widget) ?? null;
-    this.colls = new Set(Object.values(block.targets ?? {}));
+    // A widget that finds its tables itself (no targets) looks at every change.
+    const bound = Object.values(block.targets ?? {});
+    this.colls = bound.length ? new Set(bound) : null;
     this.cleanups = [];
     this.seq = 0;
     this.last = 0;
@@ -49,10 +51,12 @@ export class WidgetBlock {
       open: onOpen,
       add: onNew,
       tools: (...nodes) => this.toolsNode.append(...nodes),
+      // The person's own action (a mark, another day): drawn again at once.
+      reload: () => ((this.last = 0), this.soon()),
       onDestroy: (fn) => this.cleanups.push(fn),
     };
     const { store } = app;
-    const touched = (r) => !r.collection_id || this.colls.has(r.collection_id);
+    const touched = (r) => !r.collection_id || !this.colls || this.colls.has(r.collection_id);
     this.off = [store.on("record", (r) => touched(r) && this.soon()), store.on("record-gone", (r) => touched(r) && this.soon()), store.on("mine", () => this.soon())];
     this.onShow = () => this.wake();
     document.addEventListener("visibilitychange", this.onShow);

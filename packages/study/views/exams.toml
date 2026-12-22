@@ -1,0 +1,6 @@
+id = "study.exams"
+title = { ru = "Экзамены", en = "Exams" }
+kind = "core.table"
+requires = ["study.exam"]
+columns = ["title", "date", "place", "status"]
+sort = { field = "date", dir = "asc" }

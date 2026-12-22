@@ -1,0 +1,23 @@
+id = "study.ielts_sections"
+kind = "core.chart"
+title = { ru = "IELTS по частям", en = "IELTS by part" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.ielts_mock"]
+
+[[series]]
+metric = "study.ielts_listening"
+target = "mocks"
+
+[[series]]
+metric = "study.ielts_reading"
+target = "mocks"
+
+[[series]]
+metric = "study.ielts_writing"
+target = "mocks"
+
+[[series]]
+metric = "study.ielts_speaking"
+target = "mocks"

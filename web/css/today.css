@@ -1,0 +1,27 @@
+/* «Сегодня» (docs/023), loaded with its blocks: the day and its result, the schedule with
+   the block going on now, duties with marks, records of the day, deadlines ahead. */
+
+.today-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+.today-nav { display: flex; align-items: center; gap: var(--s1); }
+.today-day { font-size: var(--fs-md); font-weight: 600; }
+.today-badge { padding: 1px var(--s2); border: 1px solid var(--c-border-strong); border-radius: var(--radius); font-size: var(--fs-sm); color: var(--c-text-muted); white-space: nowrap; }
+.today-result { display: flex; flex: 1; flex-direction: column; gap: var(--s2); min-width: 240px; max-width: 480px; margin: 0; }
+.today-note { flex-basis: 100%; margin: 0; }
+
+.today-tasks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.today-task { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s2) 0; border-bottom: 1px solid var(--c-border); }
+.today-task:last-child { border-bottom: 0; }
+.today-task > input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; }
+.today-task.is-now { margin: 0 calc(-1 * var(--s3)); padding: var(--s2) var(--s3); border-left: 3px solid var(--c-accent); background: var(--c-selected); }
+.today-task.is-done .today-task-title { color: var(--c-text-muted); text-decoration: line-through; }
+.today-task-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.today-task-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
+.today-time { min-width: 92px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.today-task-title { font-weight: 600; text-align: left; }
+.today-plan, .today-fact { margin: 0; font-size: var(--fs-sm); white-space: pre-line; overflow-wrap: anywhere; }
+.today-tasks.is-timed .today-plan, .today-tasks.is-timed .today-fact { padding-left: calc(92px + var(--s2)); }
+
+.today-groups { display: flex; flex-direction: column; gap: var(--s3); }
+.today-group-title { margin: 0 0 var(--s1); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); }
+.today-list { display: flex; flex-direction: column; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+.widget-dates li.is-overdue .widget-days { color: var(--c-error); }

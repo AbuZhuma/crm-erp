@@ -60,7 +60,7 @@ export class Chart {
     const goals = lay.lines.map((g, k) => [svg("line", { class: "chart-goal", x1: plot.left, x2: right, y1: g.y, y2: g.y }), svg("text", { class: "chart-goal-text", x: right, y: g.y - 4, "text-anchor": "end" }, this.lines[k].title)]);
     const marks = lay.marks.map((m, k) => {
       const cls = `chart-series-${k + 1}`;
-      if (m.path !== undefined) return svg("path", { class: `chart-line ${cls}`, d: m.path });
+      if (m.path !== undefined) return [svg("path", { class: `chart-line ${cls}`, d: m.path }), m.alone.map((p) => svg("circle", { class: `chart-point ${cls}`, cx: p.x, cy: p.y, r: 4 }))];
       return svg("g", { class: `chart-bars ${cls}` }, m.bars.filter(Boolean).map((b) => svg("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: Math.min(2, b.w / 2) })));
     });
     this.cursor = svg("line", { class: "chart-cursor", y1: plot.top, y2: plot.top + plot.height, visibility: "hidden" });

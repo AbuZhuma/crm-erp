@@ -1,0 +1,5 @@
+id = "study.sat_total"
+title = { ru = "SAT: итог", en = "SAT: total" }
+requires = ["study.sat_mock"]
+value = { op = "last", field = "total" }
+by = { field = "day", period = "week" }

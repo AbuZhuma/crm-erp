@@ -1,0 +1,14 @@
+id = "study.rust"
+title = { ru = "Rust", en = "Rust" }
+
+[[collections]]
+key = "mistakes"
+schema = "study.mistake"
+name = { ru = "Журнал ошибок", en = "Mistake log" }
+
+[[pages]]
+name = { ru = "Ошибки", en = "Mistakes" }
+
+[[pages.blocks]]
+view = "study.mistakes"
+collection = "mistakes"

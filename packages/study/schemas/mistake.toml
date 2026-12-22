@@ -1,0 +1,48 @@
+id = "study.mistake"
+title = { ru = "Ошибка", en = "Mistake" }
+implements = ["today.dated"]
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "День", en = "Day" }
+required = true
+index = true
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Ошибка", en = "Mistake" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "topic"
+type = "core.text"
+title = { ru = "Тема", en = "Topic" }
+max_len = 200
+
+[[fields]]
+id = "cause"
+type = "core.choice"
+title = { ru = "Причина", en = "Cause" }
+options = [
+  { id = "careless", title = { ru = "Невнимательность", en = "Carelessness" } },
+  { id = "theory", title = { ru = "Пробел в теории", en = "Gap in theory" } },
+  { id = "misread", title = { ru = "Неверно понято условие", en = "Misread the task" } },
+  { id = "time", title = { ru = "Не хватило времени", en = "Out of time" } },
+  { id = "calc", title = { ru = "Ошибка в вычислениях", en = "Calculation" } },
+  { id = "vocab", title = { ru = "Словарный запас", en = "Vocabulary" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+index = true
+
+[[fields]]
+id = "correct"
+type = "core.long_text"
+title = { ru = "Как правильно", en = "The right way" }
+
+[[fields]]
+id = "repeated"
+type = "core.bool"
+title = { ru = "Повторилась", en = "Repeated" }

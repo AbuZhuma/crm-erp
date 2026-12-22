@@ -1,0 +1,6 @@
+id = "study.ielts_mocks"
+title = { ru = "Пробники IELTS", en = "IELTS mocks" }
+kind = "core.table"
+requires = ["study.ielts_mock"]
+columns = ["day", "listening", "reading", "writing", "speaking", "overall", "notes"]
+sort = { field = "day", dir = "desc" }

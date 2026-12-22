@@ -15,7 +15,7 @@ mod money;
 mod multi;
 mod number;
 mod reference;
-mod repeat;
+pub mod repeat;
 mod text;
 mod time;
 

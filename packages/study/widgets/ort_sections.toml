@@ -1,0 +1,27 @@
+id = "study.ort_sections"
+kind = "core.chart"
+title = { ru = "ОРТ по разделам", en = "ORT by section" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.ort_mock"]
+
+[[series]]
+metric = "study.ort_math"
+target = "mocks"
+title = { ru = "Математика", en = "Math" }
+
+[[series]]
+metric = "study.ort_analogies"
+target = "mocks"
+title = { ru = "Аналогии", en = "Analogies" }
+
+[[series]]
+metric = "study.ort_reading"
+target = "mocks"
+title = { ru = "Чтение", en = "Reading" }
+
+[[series]]
+metric = "study.ort_grammar"
+target = "mocks"
+title = { ru = "Грамматика", en = "Grammar" }

@@ -1,0 +1,6 @@
+id = "study.ort_mocks"
+title = { ru = "Пробники ОРТ", en = "ORT mocks" }
+kind = "core.table"
+requires = ["study.ort_mock"]
+columns = ["day", "math", "analogies", "reading", "grammar", "total", "notes"]
+sort = { field = "day", dir = "desc" }

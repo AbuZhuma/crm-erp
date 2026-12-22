@@ -4,7 +4,7 @@
 use serde::Deserialize;
 
 use crate::fields::I18n;
-use crate::views::{Block, Filter, Group, Sort};
+use crate::views::{Filter, Group, Sort};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +79,8 @@ pub struct ViewFile {
     pub filters: Vec<Filter>,
     /// Cards only: a choice field shown as the card's status.
     pub badge: Option<String>,
+    /// Its own CSV format.
+    pub export: Option<crate::views::ExportFormat>,
 }
 
 /// `forms/<name>.toml`: fields of one schema or interface in titled groups.
@@ -144,8 +146,21 @@ pub struct TemplateAction {
 #[serde(deny_unknown_fields)]
 pub struct TemplatePage {
     pub name: I18n,
+    /// Views over collections of the template, or widgets. A widget's target is a key of
+    /// the template, or `<template>/<key>`: a collection of the section made from another
+    /// template (docs/023).
     #[serde(default)]
-    pub blocks: Vec<Block>,
+    pub blocks: Vec<crate::views::PageBlock>,
+}
+
+/// `spaces/<name>.toml`: a ready workspace, its section templates in order (docs/023).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpaceFile {
+    pub id: String,
+    pub title: I18n,
+    pub description: I18n,
+    pub sections: Vec<String>,
 }
 
 /// `processes/<name>.toml`: the states a record of one schema or interface goes through,

@@ -13,8 +13,13 @@ use super::{clean_name, pages, Caller, Env, Journal};
 use crate::db::collections::Collection;
 use crate::db::pages::Page;
 use crate::db::sections::Section;
+use crate::db::{collections as db_collections, sections as db_sections};
 use crate::error::ApiError;
+use crate::metrics::widget::WidgetBlock;
+use crate::packages::spaces::{bound, Bound};
+use crate::packages::Registry;
 use crate::views::{Block, PageBlock};
+use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +40,10 @@ pub struct Made {
     pub rules: Vec<crate::db::rules::RuleRow>,
 }
 
+/// Collections made by the templates of one command, by template and key: widgets of a
+/// later template find the tables of an earlier one here.
+pub type Placed = HashMap<String, HashMap<String, String>>;
+
 pub fn apply(
     conn: &Connection,
     j: &mut Journal,
@@ -42,6 +51,18 @@ pub fn apply(
     caller: &Caller,
     ws_id: &str,
     input: Input,
+) -> Result<Made, ApiError> {
+    apply_in(conn, j, env, caller, ws_id, input, &mut Placed::new())
+}
+
+pub fn apply_in(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &Caller,
+    ws_id: &str,
+    input: Input,
+    placed: &mut Placed,
 ) -> Result<Made, ApiError> {
     let reg = &env.reg;
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
@@ -93,16 +114,21 @@ pub fn apply(
     }
     let mut made_pages = Vec::new();
     for p in &t.pages {
-        let blocks: Vec<PageBlock> = p
-            .blocks
-            .iter()
-            .map(|b| {
-                PageBlock::View(Block {
+        let mut blocks = Vec::new();
+        for b in &p.blocks {
+            match b {
+                PageBlock::View(b) => blocks.push(PageBlock::View(Block {
                     collection: keys[b.collection.as_str()].clone(),
                     ..b.clone()
-                })
-            })
-            .collect();
+                })),
+                PageBlock::Widget(w) => {
+                    // A widget whose tables are not in the workspace is left out.
+                    if let Some(w) = bind_widget(conn, reg, ws_id, w, &keys, placed)? {
+                        blocks.push(PageBlock::Widget(w));
+                    }
+                }
+            }
+        }
         let name = clean_name(p.name.get(lang), "name")?;
         made_pages.push(pages::insert(conn, j, &a, &section.id, name, None, blocks)?);
     }
@@ -128,10 +154,68 @@ pub fn apply(
             tz,
         )?);
     }
+    let own = keys.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+    placed.insert(t.id.clone(), own);
     Ok(Made {
         section,
         collections,
         pages: made_pages,
         rules,
     })
+}
+
+/// The widget with its targets bound to collection IDs; `None` if one has no table.
+fn bind_widget(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    w: &WidgetBlock,
+    keys: &HashMap<&str, String>,
+    placed: &Placed,
+) -> Result<Option<WidgetBlock>, ApiError> {
+    let mut targets = BTreeMap::new();
+    for (k, value) in &w.targets {
+        let found = match bound(value) {
+            Bound::Own(key) => keys.get(key).cloned(),
+            Bound::Other { template, key } => match placed.get(template) {
+                Some(m) => m.get(key).cloned(),
+                None => made_before(conn, reg, ws_id, template, key)?,
+            },
+        };
+        let Some(id) = found else { return Ok(None) };
+        targets.insert(k.clone(), id);
+    }
+    Ok(Some(WidgetBlock {
+        targets,
+        ..w.clone()
+    }))
+}
+
+/// The table `key` of a section made earlier from `template`: the first live one of its
+/// schema there.
+fn made_before(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    template: &str,
+    key: &str,
+) -> Result<Option<String>, ApiError> {
+    let schema = reg
+        .templates
+        .get(template)
+        .and_then(|t| t.collections.iter().find(|c| c.key == key))
+        .map(|c| c.schema.clone());
+    let Some(schema) = schema else {
+        return Ok(None);
+    };
+    let section = db_sections::list(conn, ws_id)?
+        .into_iter()
+        .find(|s| s.archived_at.is_none() && s.template_id.as_deref() == Some(template));
+    let Some(section) = section else {
+        return Ok(None);
+    };
+    Ok(db_collections::list(conn, ws_id)?
+        .into_iter()
+        .find(|c| c.section_id == section.id && c.archived_at.is_none() && c.schema_id == schema)
+        .map(|c| c.id))
 }

@@ -12,26 +12,62 @@ use crate::fields::I18n;
 use crate::process::rule::RuleTarget;
 use crate::views::{Filter, Sort};
 
+/// Where a kind of widget gets what it shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Data {
+    /// Metrics of its targets.
+    Metrics,
+    /// Records of one target (`source`).
+    Records,
+    /// Its own API, finding its tables itself: «Сегодня» (docs/023). The interfaces are
+    /// those of the tables it shows, so a block can leave some of them out.
+    Own(&'static [&'static str]),
+}
+
 /// Kinds of widgets the code can draw, each with its module under `web/js/kinds/`, loaded
 /// the first time a page shows one.
-pub const WIDGET_KINDS: &[(&str, &str)] = &[
-    ("core.number", "number"),
-    ("core.chart", "chart"),
-    ("core.progress", "progress"),
-    ("core.countdown", "countdown"),
-    ("core.list", "list"),
+pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
+    ("core.number", "number", Data::Metrics),
+    ("core.chart", "chart", Data::Metrics),
+    ("core.progress", "progress", Data::Metrics),
+    ("core.countdown", "countdown", Data::Records),
+    ("core.list", "list", Data::Records),
+    ("today.header", "today-head", Data::Own(&["today.task"])),
+    ("today.timeline", "today-tasks", Data::Own(&["today.task"])),
+    ("today.checklist", "today-tasks", Data::Own(&["today.task"])),
+    ("today.of_day", "today-dated", Data::Own(&["today.dated"])),
+    (
+        "today.ahead",
+        "today-dated",
+        Data::Own(&["today.deadline", "today.countdown"]),
+    ),
 ];
 
 pub fn kind_module(kind: &str) -> Option<String> {
     WIDGET_KINDS
         .iter()
-        .find(|(k, _)| *k == kind)
-        .map(|(_, m)| format!("js/kinds/{m}.js"))
+        .find(|(k, ..)| *k == kind)
+        .map(|(_, m, _)| format!("js/kinds/{m}.js"))
 }
 
-/// Kinds that show metrics; the others show records of their `source`.
+pub fn data_of(kind: &str) -> Option<Data> {
+    WIDGET_KINDS
+        .iter()
+        .find(|(k, ..)| *k == kind)
+        .map(|(.., d)| *d)
+}
+
+/// Interfaces of the tables a kind finds itself; empty for the others.
+pub fn reads(kind: &str) -> &'static [&'static str] {
+    match data_of(kind) {
+        Some(Data::Own(ifaces)) => ifaces,
+        _ => &[],
+    }
+}
+
+/// Kinds that show metrics; the others show records of their `source` or their own.
 pub fn shows_metrics(kind: &str) -> bool {
-    matches!(kind, "core.number" | "core.chart" | "core.progress")
+    data_of(kind) == Some(Data::Metrics)
 }
 
 pub const MAX_SERIES: usize = 4;
@@ -146,4 +182,7 @@ pub struct WidgetBlock {
     /// What the field series counts, for widgets that use it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub field: Option<FieldSeries>,
+    /// Tables a widget that finds its own leaves out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skip: Vec<String>,
 }

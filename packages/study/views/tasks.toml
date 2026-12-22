@@ -1,0 +1,6 @@
+id = "study.tasks"
+title = { ru = "Расписание и обязанности", en = "Schedule and duties" }
+kind = "core.table"
+requires = ["study.task"]
+columns = ["title", "direction", "repeat", "start", "end", "plan"]
+sort = { field = "start", dir = "asc" }

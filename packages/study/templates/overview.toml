@@ -1,0 +1,45 @@
+id = "study.overview"
+title = { ru = "Обзор", en = "Overview" }
+
+[[pages]]
+name = { ru = "Обзор", en = "Overview" }
+
+[[pages.blocks]]
+widget = "study.streak_number"
+targets = { reports = "study.schedule/reports" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.exams_soon"
+targets = { exams = "study.schedule/exams" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.important_open"
+targets = { items = "study.things/items" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ort_chart"
+targets = { mocks = "study.ort/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ielts_chart"
+targets = { mocks = "study.ielts/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.minutes_chart"
+targets = { reports = "study.schedule/reports" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.done_chart"
+targets = { reports = "study.schedule/reports" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.mistakes_chart"
+targets = { ort = "study.ort/mistakes", ielts = "study.ielts/mistakes", sat = "study.sat/mistakes", kyrgyz = "study.kyrgyz/mistakes" }
+width = 4
