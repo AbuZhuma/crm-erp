@@ -53,10 +53,12 @@ pub fn date_kind(fields: &Fields, id: &str) -> Option<DateKind> {
     }
 }
 
-fn is_choice(fields: &Fields, id: &str) -> bool {
+/// Fields a metric is split by besides dates: options of a choice, records a reference
+/// points to.
+fn splits(fields: &Fields, id: &str) -> bool {
     fields
         .get(id)
-        .is_some_and(|f| f.def.type_id == "core.choice")
+        .is_some_and(|f| matches!(f.def.type_id.as_str(), "core.choice" | "core.ref"))
 }
 
 /// What is wrong with a metric over these fields; empty: nothing.
@@ -79,8 +81,8 @@ pub fn problems(m: &MetricDef, fields: &Fields) -> Vec<String> {
         Some(by) => match (date_kind(fields, &by.field), by.period) {
             (Some(_), None) => out.push(format!("by: `{}` is a date; add a period", by.field)),
             (None, Some(_)) => out.push(format!("by: `{}` is not a date field", by.field)),
-            (None, None) if !is_choice(fields, &by.field) => out.push(format!(
-                "by: `{}` is neither a date nor a choice field",
+            (None, None) if !splits(fields, &by.field) => out.push(format!(
+                "by: `{}` is not a date, choice or reference field",
                 by.field
             )),
             _ => {}

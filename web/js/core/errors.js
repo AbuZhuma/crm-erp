@@ -36,6 +36,7 @@ const KNOWN = {
   unknown_action: "err_unknown_action",
   wrong_target: "err_wrong_target",
   invalid_member: "err_invalid_member",
+  member_not_found: "err_member_not_found",
   metric_does_not_fit: "err_metric_does_not_fit",
   invalid_metric: "err_invalid_metric",
   invalid_range: "err_invalid_range",

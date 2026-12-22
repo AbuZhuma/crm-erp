@@ -85,7 +85,7 @@ sign = { field = "kind", minus = ["out"] }"#,
         (
             r#"by = { field = "day", period = "month" }"#,
             r#"by = { field = "price" }"#,
-            "neither a date nor a choice",
+            "not a date, choice or reference field",
         ),
         (
             r#"minus = ["out"]"#,

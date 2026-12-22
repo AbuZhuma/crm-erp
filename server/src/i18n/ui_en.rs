@@ -514,6 +514,7 @@ pub const UI: &[(&str, &str)] = &[
     ("err_conflict", "Someone else has changed this already."),
     ("err_locked", "Someone else is editing this; try again when they are done."),
     ("err_denied", "You do not have the rights for this."),
+    ("err_member_not_found", "No active member of the workspace has this abuzhuma login or ID."),
     ("err_not_found", "Not found or not available."),
     ("err_archived", "This is archived; restore it first."),
     ("err_limit", "A limit is reached."),

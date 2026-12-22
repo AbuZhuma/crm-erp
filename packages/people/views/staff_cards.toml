@@ -1,0 +1,7 @@
+id = "people.staff_cards"
+title = { ru = "Карточки сотрудников", en = "Employee cards" }
+kind = "core.cards"
+requires = ["people.employee"]
+columns = ["name", "position", "department", "phone", "email"]
+badge = "state"
+sort = { field = "name", dir = "asc" }

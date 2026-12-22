@@ -1,6 +1,7 @@
 //! A metric's groups as the answer shows them: one series per currency (one for other
 //! values), a point for every period of the range or every option, decimals as exact
-//! strings. Periods without records are 0 for counts and sums and empty otherwise.
+//! strings. Periods without records are 0 for counts and sums and empty otherwise. Split
+//! by a reference, a point is a record pointed to: those with the most first.
 
 use chrono::NaiveDate;
 use serde::Serialize;
@@ -14,7 +15,12 @@ pub enum Groups {
     One,
     Time(Vec<NaiveDate>),
     Options(Vec<String>),
+    /// The records a reference field points to, as many as `MAX_RECORDS`.
+    Records,
 }
+
+/// Records a metric split by a reference shows, the largest groups.
+pub const MAX_RECORDS: usize = 30;
 
 pub struct Shape {
     pub agg: Agg,
@@ -77,6 +83,24 @@ fn empty(agg: Agg, scale: u32) -> Option<String> {
     }
 }
 
+/// Keys of the largest groups, not counting records that point nowhere.
+fn largest(rows: &[Row]) -> Vec<Option<String>> {
+    let mut sizes: Vec<(&str, i64)> = Vec::new();
+    for r in rows {
+        let Some(k) = r.key.as_deref() else { continue };
+        match sizes.iter_mut().find(|(x, _)| *x == k) {
+            Some((_, n)) => *n += r.n,
+            None => sizes.push((k, r.n)),
+        }
+    }
+    sizes.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    sizes.truncate(MAX_RECORDS);
+    sizes
+        .into_iter()
+        .map(|(k, _)| Some(k.to_string()))
+        .collect()
+}
+
 pub fn shape(rows: &[Row], s: &Shape) -> Vec<Series> {
     let mut currencies: Vec<Option<String>> = rows.iter().map(|r| r.currency.clone()).collect();
     currencies.sort();
@@ -88,6 +112,7 @@ pub fn shape(rows: &[Row], s: &Shape) -> Vec<Series> {
         Groups::One => vec![None],
         Groups::Time(days) => days.iter().map(|d| Some(d.to_string())).collect(),
         Groups::Options(list) => list.iter().cloned().map(Some).collect(),
+        Groups::Records => largest(rows),
     };
     currencies
         .into_iter()
@@ -177,5 +202,27 @@ mod tests {
             },
         );
         assert_eq!(out[0].points[0].v, None);
+    }
+
+    #[test]
+    fn records_go_from_the_largest_group() {
+        let rows = [
+            row(Some("b"), None, None, 2),
+            row(None, None, None, 9),
+            row(Some("a"), None, None, 5),
+            row(Some("c"), None, None, 2),
+        ];
+        let by = Shape {
+            agg: Agg::Count,
+            scale: 0,
+            groups: Groups::Records,
+        };
+        let out = shape(&rows, &by);
+        let xs: Vec<_> = out[0]
+            .points
+            .iter()
+            .map(|p| (p.x.as_deref().unwrap(), p.v.as_deref().unwrap()))
+            .collect();
+        assert_eq!(xs, [("a", "5"), ("b", "2"), ("c", "2")]);
     }
 }

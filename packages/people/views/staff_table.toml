@@ -1,0 +1,6 @@
+id = "people.staff_table"
+title = { ru = "Таблица сотрудников", en = "Employees table" }
+kind = "core.table"
+requires = ["people.employee"]
+columns = ["name", "position", "department", "state", "member", "phone", "email", "hired"]
+sort = { field = "name", dir = "asc" }

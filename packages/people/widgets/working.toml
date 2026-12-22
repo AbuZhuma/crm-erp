@@ -1,0 +1,11 @@
+id = "people.working"
+kind = "core.number"
+title = { ru = "Сейчас работают", en = "Working now" }
+
+[[targets]]
+key = "employees"
+requires = ["people.employee"]
+
+[[series]]
+metric = "people.working_count"
+target = "employees"

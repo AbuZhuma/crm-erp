@@ -1,0 +1,5 @@
+id = "people"
+version = "1.0.0"
+title = { ru = "Сотрудники", en = "People" }
+description = { ru = "Сотрудники и отделы: приём, работа, увольнение и связь с участниками пространства.", en = "Employees and departments: hiring, work, leaving and the link to members of the workspace." }
+depends = ["core"]

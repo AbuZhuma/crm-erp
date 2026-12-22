@@ -76,11 +76,19 @@ pub(super) fn run(
             }
         }
         (Some(by), None) => {
-            let options = fields
-                .get(&by.field)
-                .and_then(|f| f.def.options.options.clone())
-                .unwrap_or_default();
-            groups = Groups::Options(options.into_iter().map(|o| o.id).collect());
+            let field = fields.get(&by.field);
+            groups = if field.is_some_and(|f| f.def.type_id == "core.ref") {
+                Groups::Records
+            } else {
+                let options = field.and_then(|f| f.def.options.options.clone());
+                Groups::Options(
+                    options
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|o| o.id)
+                        .collect(),
+                )
+            };
             Key::Column(column(&by.field))
         }
         (None, _) => Key::None,

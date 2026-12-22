@@ -1,0 +1,6 @@
+id = "people.departments_table"
+title = { ru = "Таблица отделов", en = "Departments table" }
+kind = "core.table"
+requires = ["people.department"]
+columns = ["name", "parent", "head"]
+sort = { field = "name", dir = "asc" }

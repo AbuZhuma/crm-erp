@@ -12,6 +12,7 @@ mod locks;
 mod members;
 mod metrics;
 mod offline;
+mod people;
 mod perf;
 mod perf_access;
 mod pipeline;

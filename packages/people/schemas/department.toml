@@ -1,0 +1,23 @@
+id = "people.department"
+title = { ru = "Отдел", en = "Department" }
+
+[[fields]]
+id = "name"
+type = "core.text"
+title = { ru = "Название", en = "Name" }
+required = true
+max_len = 200
+index = true
+
+[[fields]]
+id = "parent"
+type = "core.ref"
+title = { ru = "Вышестоящий отдел", en = "Parent department" }
+target = "people.department"
+index = true
+
+[[fields]]
+id = "head"
+type = "core.ref"
+title = { ru = "Руководитель", en = "Head" }
+target = "people.person"

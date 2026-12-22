@@ -1,0 +1,54 @@
+id = "people.staff"
+title = { ru = "Сотрудники", en = "People" }
+
+[[collections]]
+key = "employees"
+schema = "people.employee"
+name = { ru = "Сотрудники", en = "Employees" }
+processes = ["people.work"]
+actions = [{ action = "people.link_member" }]
+
+[[collections]]
+key = "departments"
+schema = "people.department"
+name = { ru = "Отделы", en = "Departments" }
+
+[[pages]]
+name = { ru = "Сотрудники", en = "Employees" }
+
+[[pages.blocks]]
+widget = "people.working"
+targets = { employees = "employees" }
+width = 1
+
+[[pages.blocks]]
+widget = "people.departments_chart"
+targets = { employees = "employees" }
+width = 3
+
+[[pages.blocks]]
+view = "people.staff_table"
+collection = "employees"
+
+[[pages]]
+name = { ru = "Карточки", en = "Cards" }
+
+[[pages.blocks]]
+view = "people.staff_cards"
+collection = "employees"
+filters = [{ field = "state", op = "ne", value = "left" }]
+
+[[pages]]
+name = { ru = "По отделам", en = "By department" }
+
+[[pages.blocks]]
+view = "people.by_department"
+collection = "employees"
+filters = [{ field = "department", op = "notempty" }]
+
+[[pages]]
+name = { ru = "Отделы", en = "Departments" }
+
+[[pages.blocks]]
+view = "people.departments_table"
+collection = "departments"

@@ -1,0 +1,10 @@
+id = "people.person"
+title = { ru = "Человек", en = "Person" }
+
+[[fields]]
+id = "name"
+type = "core.text"
+
+[[fields]]
+id = "member"
+type = "core.member"

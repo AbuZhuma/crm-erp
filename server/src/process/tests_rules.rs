@@ -171,6 +171,7 @@ fn values_take_the_time_and_the_record() {
         record: record.as_object(),
         input: input.as_object(),
         me: Some("m1"),
+        members: None,
     };
     let v = |s: serde_json::Value| Value::parse(&s).expect("a value").resolve(&cx);
     assert_eq!(v(json!("@me")), json!("m1"));

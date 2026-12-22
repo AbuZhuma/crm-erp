@@ -66,6 +66,19 @@ fn value_problem(dest: &Field, v: &Value, scope: &StepScope) -> Option<String> {
         Value::Now if ty != "core.datetime" => Some(format!("`{id}`: @now is for a date and time")),
         Value::Today if ty != "core.date" => Some(format!("`{id}`: @today is for a date")),
         Value::Me if ty != "core.member" => Some(format!("`{id}`: @me is for a member field")),
+        Value::Member(_) if scope.input.is_none() => {
+            Some(format!("`{id}`: @member is for actions"))
+        }
+        Value::Member(_) if ty != "core.member" => {
+            Some(format!("`{id}`: @member is for a member field"))
+        }
+        Value::Member(f) => match scope.record_field(f) {
+            None => Some(format!("`{id}`: the record has no field `{f}`")),
+            Some(s) if s.def.type_id != "core.text" => Some(format!(
+                "`{id}`: @member.{f} reads a login from a text field"
+            )),
+            Some(_) => None,
+        },
         Value::RecordId if ty != "core.ref" => {
             Some(format!("`{id}`: @record.id is for a reference field"))
         }

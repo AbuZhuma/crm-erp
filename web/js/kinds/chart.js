@@ -6,15 +6,31 @@ import { el } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { formatDecimal } from "../core/format.js";
 import { Chart } from "../ui/chart.js";
+import { refTitle } from "../fields/ref.js";
 import { errorLine, optionLabel, periodLabel, seriesOf, valueText } from "./common.js";
 
 const MAX = 4;
+
+/** Split by a reference: its points are records, named by their titles. */
+const byRecords = (store, s) => {
+  const by = s.metric?.by;
+  return Boolean(by) && store.fieldsOf(s.collection).find((f) => f.id === by.field)?.type === "core.ref";
+};
+
+/** Titles of the records the points are, read before drawing. */
+export async function ready(w, data) {
+  const { store } = w.app;
+  const ids = [...new Set(seriesOf(w, data).flatMap((s) => (byRecords(store, s) ? s.points.map((p) => p.x) : [])))];
+  const titles = await Promise.all(ids.map((id) => refTitle(store, id)));
+  w.state.records = new Map(ids.map((id, i) => [id, titles[i]]));
+}
 
 function labelsOf(w, s) {
   const by = s.metric?.by;
   const { lang } = w.app.ctx;
   return s.points.map((p) => {
     if (s.period) return periodLabel(p.x, s.period, lang);
+    if (byRecords(w.app.store, s)) return w.state.records?.get(p.x) ?? p.x;
     if (by) return optionLabel(w.app.store, s.collection, by.field, p.x);
     return title(w.def.title);
   });

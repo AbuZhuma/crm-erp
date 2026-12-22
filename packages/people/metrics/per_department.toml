@@ -1,0 +1,6 @@
+id = "people.per_department"
+title = { ru = "Работают по отделам", en = "Working by department" }
+requires = ["people.employee"]
+value = { op = "count" }
+by = { field = "department" }
+where = [{ field = "state", op = "eq", value = "working" }]

@@ -3,6 +3,8 @@
 //! steps, each checked with the member's own rights, all in one transaction. And which
 //! actions a record or a table has now, with the reasons one cannot run.
 
+use std::collections::HashMap;
+
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value as Json};
@@ -13,12 +15,14 @@ use super::records::{find, on, writable};
 use super::step_checks::conditions;
 use super::values::{self, check_links, Target};
 use super::{check_revision, Caller, Env, Journal};
-use crate::db::record_list;
 use crate::db::records::Record;
+use crate::db::{members, record_list};
 use crate::error::ApiError;
 use crate::locks::Kind;
 use crate::process::action::{ActionDef, On, SELF_TARGET};
-use crate::process::rule::Context;
+use crate::process::rule::Value;
+use crate::process::rule::{Action, Context};
+use crate::process::values::login_key;
 use crate::rules::run::Trigger;
 use crate::rules::steps::{perform, Scope};
 
@@ -213,7 +217,9 @@ pub fn run(
         id: r.id.clone(),
         fields: r.fields.clone(),
     });
+    let members = members_by_login(conn, ws, d, j.now, trigger.as_ref())?;
     let cx = Context {
+        members: members.as_ref(),
         now: j.now,
         tz: caller.user.timezone.parse().unwrap_or(chrono_tz::UTC),
         record_id: trigger.as_ref().map(|r| r.id.as_str()),
@@ -234,4 +240,52 @@ pub fn run(
         action: d.id.clone(),
         changes: j.seqs().len() - before,
     })
+}
+
+/// Record fields the steps read a member's login from (`@member.<field>`).
+fn login_fields(d: &ActionDef) -> Vec<&str> {
+    let values = d.steps.iter().flat_map(|s| match s {
+        Action::Create { fields, .. } | Action::Update { fields, .. } => fields.values().collect(),
+        Action::Transition { .. } => Vec::new(),
+    });
+    values
+        .filter_map(|v| match v {
+            Value::Member(f) => Some(f.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Active members by login and by ID, when the steps look one up; each login the record
+/// names must be one of them, or nothing is done.
+fn members_by_login(
+    conn: &Connection,
+    ws: &str,
+    d: &ActionDef,
+    now: i64,
+    rec: Option<&Trigger>,
+) -> Result<Option<HashMap<String, String>>, ApiError> {
+    let fields = login_fields(d);
+    if fields.is_empty() {
+        return Ok(None);
+    }
+    let mut map = HashMap::new();
+    for m in members::list(conn, ws, now)?
+        .into_iter()
+        .filter(|m| m.is("active"))
+    {
+        map.insert(m.user.username.to_lowercase(), m.id.clone());
+        map.insert(m.user.public_id.to_lowercase(), m.id);
+    }
+    for f in fields {
+        let login = rec.and_then(|r| r.fields.get(f)).unwrap_or(&Json::Null);
+        if !map.contains_key(&login_key(login)) {
+            return Err(ApiError::invalid(
+                "member_not_found",
+                "No active member of the workspace has this abuzhuma login or ID.",
+            )
+            .field(f));
+        }
+    }
+    Ok(Some(map))
 }

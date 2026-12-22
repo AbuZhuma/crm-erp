@@ -171,6 +171,7 @@ pub(super) fn steps(
         record: trigger.map(|t| &t.fields),
         input: None,
         me: Some(&row.enabled_by),
+        members: None,
     };
     let scope = Scope {
         ws: &row.workspace_id,

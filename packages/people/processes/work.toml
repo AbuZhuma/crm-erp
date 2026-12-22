@@ -1,0 +1,39 @@
+id = "people.work"
+title = { ru = "Работа", en = "Employment" }
+requires = ["people.employee"]
+field = "state"
+initial = "candidate"
+
+[[states]]
+id = "candidate"
+
+[[states]]
+id = "working"
+
+# Whoever left is kept as they were; coming back is a step of its own.
+[[states]]
+id = "left"
+edit = false
+
+[[transitions]]
+id = "hire"
+title = { ru = "Принять на работу", en = "Hire" }
+from = ["candidate"]
+to = "working"
+set = { hired = "@today" }
+
+[[transitions]]
+id = "dismiss"
+title = { ru = "Уволить", en = "Dismiss" }
+from = ["working"]
+to = "left"
+comment = "optional"
+set = { left_on = "@today" }
+
+[[transitions]]
+id = "rehire"
+title = { ru = "Вернуть на работу", en = "Take back" }
+from = ["left"]
+to = "working"
+comment = "required"
+set = { hired = "@today" }

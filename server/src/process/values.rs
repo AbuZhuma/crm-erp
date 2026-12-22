@@ -2,7 +2,10 @@
 //! `@today`), the record that set it off or that the button is on (`@record.<field>`,
 //! `@record.id`), and texts with `{record.<field>}` and `{today}` in them. Actions also
 //! have the fields of their dialog (`@input.<field>`, `{input.<field>}`) and the member
-//! who pressed (`@me`).
+//! who pressed (`@me`) and the member whose abuzhuma login or ID is in a text field of
+//! the record (`@member.<field>`).
+
+use std::collections::HashMap;
 
 use chrono::{TimeZone, Utc};
 use chrono_tz::Tz;
@@ -23,6 +26,8 @@ pub enum Value {
     Input(String),
     /// The member who acts: who pressed the button, or whom the rule acts as.
     Me,
+    /// The active member whose abuzhuma login or ID is in a text field of the record.
+    Member(String),
     /// Text with `{record.<field>}`, `{input.<field>}` and `{today}` in it.
     Text(Vec<Piece>),
 }
@@ -46,6 +51,7 @@ impl Serialize for Value {
             Value::Field(f) => s.serialize_str(&format!("@record.{f}")),
             Value::Input(f) => s.serialize_str(&format!("@input.{f}")),
             Value::Me => s.serialize_str("@me"),
+            Value::Member(f) => s.serialize_str(&format!("@member.{f}")),
             Value::Text(pieces) => {
                 let text: String = pieces
                     .iter()
@@ -75,11 +81,12 @@ impl Value {
                 "today" => Ok(Value::Today),
                 "me" => Ok(Value::Me),
                 "record.id" => Ok(Value::RecordId),
-                _ => match (name.strip_prefix("record."), name.strip_prefix("input.")) {
-                    (Some(f), _) if !f.is_empty() => Ok(Value::Field(f.to_string())),
-                    (_, Some(f)) if !f.is_empty() => Ok(Value::Input(f.to_string())),
+                _ => match name.split_once('.') {
+                    Some(("record", f)) if !f.is_empty() => Ok(Value::Field(f.to_string())),
+                    Some(("input", f)) if !f.is_empty() => Ok(Value::Input(f.to_string())),
+                    Some(("member", f)) if !f.is_empty() => Ok(Value::Member(f.to_string())),
                     _ => Err(format!(
-                        "`{s}`: use @now, @today, @me, @record.id, @record.<field> or @input.<field>"
+                        "`{s}`: use @now, @today, @me, @record.id, @record.<field>, @input.<field> or @member.<field>"
                     )),
                 },
             };
@@ -108,7 +115,7 @@ impl Value {
     /// Fields of the record that set the rule off it reads.
     pub fn reads(&self) -> Vec<&str> {
         match self {
-            Value::Field(f) => vec![f],
+            Value::Field(f) | Value::Member(f) => vec![f],
             Value::Text(p) => p
                 .iter()
                 .filter_map(|p| match p {
@@ -133,6 +140,10 @@ impl Value {
             Value::Field(f) => cx.field(f).clone(),
             Value::Input(f) => cx.input(f).clone(),
             Value::Me => cx.me.map_or(Json::Null, |m| json!(m)),
+            Value::Member(f) => cx
+                .members
+                .and_then(|m| m.get(&login_key(cx.field(f))))
+                .map_or(Json::Null, |id| json!(id)),
             Value::Text(pieces) => {
                 let text: String = pieces
                     .iter()
@@ -209,6 +220,11 @@ fn as_text(v: &Json) -> String {
     }
 }
 
+/// How a login is looked up: logins and IDs of abuzhuma do not depend on the case.
+pub fn login_key(v: &Json) -> String {
+    v.as_str().unwrap_or_default().trim().to_lowercase()
+}
+
 /// What values are taken from when a rule or an action runs.
 pub struct Context<'a> {
     pub now: i64,
@@ -220,6 +236,8 @@ pub struct Context<'a> {
     pub input: Option<&'a Map<String, Json>>,
     /// The member ID `@me` stands for.
     pub me: Option<&'a str>,
+    /// Active members by `login_key` of their login and of their ID, for `@member.<field>`.
+    pub members: Option<&'a HashMap<String, String>>,
 }
 
 impl Context<'_> {

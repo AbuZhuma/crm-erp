@@ -96,6 +96,8 @@ export class WidgetBlock {
     try {
       kind = await kindModule(this.app.store, this.def.widget_kind);
       data = kind.load ? await kind.load(this.view) : await api.get(this.app.store.path(`/pages/${this.page.id}/blocks/${this.n}/data`));
+      // What a kind needs besides the data (titles of records) is read before drawing.
+      if (kind.ready && seq === this.seq) await kind.ready(this.view, data);
     } catch (e) {
       if (seq !== this.seq) return;
       return this.say(e.status === 403 ? t("widget_denied") : errorText(e));

@@ -1,0 +1,12 @@
+id = "people.departments_chart"
+kind = "core.chart"
+chart = "bar"
+title = { ru = "Люди по отделам", en = "People by department" }
+
+[[targets]]
+key = "employees"
+requires = ["people.employee"]
+
+[[series]]
+metric = "people.per_department"
+target = "employees"

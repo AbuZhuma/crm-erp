@@ -1,0 +1,10 @@
+id = "people.link_member"
+title = { ru = "Связать с участником", en = "Link to a member" }
+on = "record"
+requires = ["people.employee"]
+where = [{ field = "state", op = "ne", value = "left" }]
+needs = ["account"]
+
+[[do]]
+update = "@record"
+fields = { member = "@member.account" }
