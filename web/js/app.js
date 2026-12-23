@@ -14,6 +14,7 @@ import { Live } from "./core/live.js";
 import { Locks } from "./core/locks.js";
 import { guardSignOut, liveHooks, liveStatus, offerUpdate } from "./screens/live-status.js";
 import { openDb, startOffline } from "./offline/start.js";
+import { styles } from "./ui/styles.js";
 import { registerWorker } from "./offline/register.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
@@ -66,17 +67,20 @@ function show(Kind, params, query) {
 }
 
 /**
- * A route to a rare screen: its module is loaded the first time it is opened, so the
- * sections' tables open with less code (docs/023).
+ * A route to a rare screen: its module, and the styles named in `css`, are loaded the
+ * first time it is opened, so the sections' tables open with less (docs/023, 025).
  */
-function lazy(load, name) {
+function lazy(load, name, css = []) {
   let Kind = null;
   return async (params, query) => {
     const mine = ++asked;
     // The side panel marks where the person is at once, not after the module comes.
     app.shell.render();
     try {
-      Kind ??= (await load())[name];
+      if (!Kind) {
+        const [module] = await Promise.all([load(), styles(...css)]);
+        Kind = module[name];
+      }
     } catch {
       if (mine === asked) fill(app.body, el("p", { class: "message message-error" }, i18n.t("err_network")));
       return;
@@ -90,8 +94,8 @@ app.router = new Router(
   [
     ["/w/:ws", (p, q) => show(overviewScreen, p, q)],
     ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
-    ["/w/:ws/s/:section/build", lazy(() => import("./screens/builder/builder.js"), "BuilderScreen")],
-    ["/w/:ws/structure", lazy(() => import("./screens/structure.js"), "StructureScreen")],
+    ["/w/:ws/s/:section/build", lazy(() => import("./screens/builder/builder.js"), "BuilderScreen", ["builder", "builder-canvas"])],
+    ["/w/:ws/structure", lazy(() => import("./screens/structure.js"), "StructureScreen", ["structure"])],
     ["/w/:ws/trash", lazy(() => import("./screens/trash.js"), "trashScreen")],
     ["/w/:ws/people", lazy(() => import("./screens/people/members.js"), "MembersScreen")],
     ["/w/:ws/positions", lazy(() => import("./screens/people/positions.js"), "PositionsScreen")],

@@ -4,14 +4,13 @@
 // day. Blocks that leave tables out (`skip`) filter what they draw.
 
 import * as api from "../core/api.js";
-import { el } from "../core/dom.js";
+import { styles } from "../ui/styles.js";
 
 /** Blocks asking within this time share one answer. */
 const FRESH = 500;
 const DAY = 86_400_000;
 let cached = null;
 const watchers = new Set();
-let styled = false;
 
 export const pickedDay = () => new URLSearchParams(location.search).get("day");
 
@@ -50,10 +49,7 @@ export function watch(w) {
   const fn = () => w.reload();
   watchers.add(fn);
   w.onDestroy(() => watchers.delete(fn));
-  if (!styled) {
-    styled = true;
-    document.head.append(el("link", { rel: "stylesheet", href: new URL("../../css/today.css", import.meta.url).href }));
-  }
+  styles("today");
 }
 
 /** Items of tables the block does not leave out. */

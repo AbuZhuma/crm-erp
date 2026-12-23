@@ -99,30 +99,17 @@
 .bt-drop { margin: 0; font-size: var(--fs-sm); }
 .builder-tables > .empty-state { background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); }
 
-/* Settings ---------------------------------------------------------------------------- */
+/* Settings: the head with what is chosen; the shared rules are in components.css ------ */
 
-.props { display: flex; flex-direction: column; gap: var(--s3); }
 .props-head { display: flex; align-items: flex-start; gap: var(--s2); padding-bottom: var(--s3); border-bottom: 1px solid var(--c-border); }
 .props-icon { width: 20px; height: 20px; margin-top: 2px; color: var(--c-accent); }
 .props-names { display: flex; flex-direction: column; min-width: 0; }
 .props-kind { font-size: var(--fs-sm); }
-.props-title { font-size: var(--fs-md); overflow-wrap: anywhere; }
 .props-title-edit { display: inline-flex; align-items: center; gap: var(--s2); max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: text; }
 .props-title-edit .icon { flex: none; width: 14px; height: 14px; color: var(--c-text-muted); visibility: hidden; }
 .props-title-edit:hover .icon, .props-title-edit:focus-visible .icon { visibility: visible; }
 .props-title-edit:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius); }
 .props-title-input { width: 100%; font-size: var(--fs-md); font-weight: 600; }
-.props-sub { margin: var(--s2) 0 0; color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
-.props-row { display: flex; gap: var(--s2); }
-.props-label { min-width: 110px; color: var(--c-text-muted); }
-.props-value { min-width: 0; overflow-wrap: anywhere; }
-.props-note { font-size: var(--fs-sm); }
-.props-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.props-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--c-border); }
-.props-links { list-style: none; margin: 0; padding: 0; }
-.props .select { min-width: 200px; }
-.props .input { max-width: none; }
-.props .btn-link, .props > .btn { align-self: flex-start; }
 
 /* Own form editor ----------------------------------------------------------------------- */
 

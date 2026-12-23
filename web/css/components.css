@@ -125,3 +125,19 @@
 .table th { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
 .table-actions { text-align: right; white-space: nowrap; }
 .table-actions .btn + .btn { margin-left: var(--s1); }
+
+/* Settings of what is chosen: the builder, positions, roles, the access explainer ------ */
+
+.props { display: flex; flex-direction: column; gap: var(--s3); }
+.props-title { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.props-sub { margin: var(--s2) 0 0; color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
+.props-row { display: flex; gap: var(--s2); }
+.props-label { min-width: 110px; color: var(--c-text-muted); }
+.props-value { min-width: 0; overflow-wrap: anywhere; }
+.props-note { font-size: var(--fs-sm); }
+.props-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.props-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--c-border); }
+.props-links { list-style: none; margin: 0; padding: 0; }
+.props .select { min-width: 200px; }
+.props .input { max-width: none; }
+.props .btn-link, .props > .btn { align-self: flex-start; }
