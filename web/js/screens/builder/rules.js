@@ -12,7 +12,7 @@ import { openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
 import { actionList, prop, wikiLink } from "./props.js";
-import { detailTitle } from "./catalog.js";
+import { detailTitle } from "./names.js";
 
 const RUNS_SHOWN = 10;
 

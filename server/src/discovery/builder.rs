@@ -27,6 +27,7 @@ pub fn add(doc: &mut Json) {
         "get": op("pages.get", TAG, "A page", vec![ws(), id("Page")], None, vec![ok("200", "The page", reference("Page"))]),
         "patch": op("pages.update", TAG, "Rename, move, change blocks", vec![ws(), id("Page"), key()], Some(reference("PageUpdate")), vec![ok("200", "The page", reference("Page"))]),
     });
+    paths["/workspaces/{ws}/pages/{id}/blocks/{n}/move"] = json!({ "post": op("pages.move_block", TAG, "Move block `n` to another page of the same section; both pages change together", vec![ws(), id("Page"), path_param("n", "Block number on the page, from 0"), key()], Some(reference("BlockMove")), vec![ok("200", "Both pages", reference("BlockMoved"))]) });
     paths["/workspaces/{ws}/collections/{id}/forms"] = json!({
         "get": op("forms.list", TAG, "Own forms of a collection, archived ones too", vec![ws(), id("Collection")], None, vec![ok("200", "Forms", arr("Form"))]),
         "post": op("forms.create", TAG, "New own form", vec![ws(), id("Collection"), key()], Some(reference("FormInput")), vec![ok("201", "The form", reference("Form"))]),
@@ -60,6 +61,9 @@ pub fn schemas() -> Json {
         "Page": { "type": "object", "properties": { "id": s(), "section_id": s(), "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } }, "revision": int(), "created_at": time(), "archived_at": time_null() }, "required": ["id", "section_id", "name", "blocks", "revision"] },
         "PageInput": { "type": "object", "properties": { "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } } }, "required": ["name"] },
         "PageUpdate": { "type": "object", "properties": { "revision": int(), "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } } }, "required": ["revision"] },
+        "BlockMove": { "type": "object", "description": "`revision` of this page and `to_revision` of the other, as read; `at`: the block's place there, the end by default.",
+            "properties": { "revision": int(), "to": s(), "to_revision": int(), "at": int() }, "required": ["revision", "to", "to_revision"] },
+        "BlockMoved": { "type": "object", "properties": { "from": reference("Page"), "to": reference("Page") }, "required": ["from", "to"] },
         "FormGroup": group,
         "Form": { "type": "object", "properties": { "id": s(), "collection_id": s(), "name": s(), "groups": arr("FormGroup"), "revision": int(), "created_at": time(), "archived_at": time_null() }, "required": ["id", "collection_id", "name", "groups", "revision"] },
         "FormInput": { "type": "object", "properties": { "name": s(), "groups": arr("FormGroup") }, "required": ["name", "groups"] },

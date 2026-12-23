@@ -29,6 +29,7 @@ pub mod members;
 mod metric_query;
 pub mod metrics;
 pub mod mine;
+pub mod page_moves;
 pub mod pages;
 pub mod positions;
 pub mod processes;

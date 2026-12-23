@@ -1,0 +1,35 @@
+// How the builder names and marks details: titles of anything the client knows and the
+// icon of each kind, so the palette, the canvas and the settings say it the same way.
+
+import { t, title } from "../../core/i18n.js";
+import { processDef } from "../../core/processes.js";
+
+/** The title of any detail the client knows: schema, interface, view, form, process, action, rule, widget, metric, template; `*` is any table. */
+export function detailTitle(store, id) {
+  if (id === "*") return t("widget_any_table");
+  const { catalog } = store;
+  const d =
+    catalog.widgets.find((w) => w.id === id) ??
+    catalog.metrics.find((m) => m.id === id) ?? store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.actionDefs.get(id) ?? store.ruleDefs.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
+  return title(d?.title) || id;
+}
+
+const KIND_ICONS = { schema: "schema", view: "view", widget: "widget", form: "form", process: "process", action: "action", rule: "rule", template: "template" };
+const WIDGET_ICONS = { "core.number": "number", "core.progress": "progress", "core.countdown": "timer", "core.list": "list" };
+
+/** The icon of a widget: by its kind, a chart by its lines or bars; the day's widgets a calendar. */
+export function widgetIcon(def) {
+  if (!def) return "widget";
+  if (def.widget_kind === "core.chart") return def.chart === "bar" ? "chart-bar" : "chart-line";
+  return WIDGET_ICONS[def.widget_kind] ?? (def.widget_kind?.startsWith("today.") ? "calendar" : "widget");
+}
+
+/** The icon of a view: a table or cards. */
+export const viewIcon = (view) => (view?.view_kind === "core.cards" ? "cards" : "table");
+
+/** The icon of a palette item: its kind, or what exactly it is when the client knows it. */
+export function itemIcon(store, item) {
+  if (item.kind === "widget") return widgetIcon(store.catalog.widgets.find((w) => w.id === item.id));
+  if (item.kind === "view") return viewIcon(store.views.get(item.id));
+  return KIND_ICONS[item.kind] ?? "widget";
+}

@@ -3,11 +3,11 @@
 // are here.
 
 import { el } from "../../core/dom.js";
+import { icon } from "../../ui/icon.js";
 import { actionList } from "../../ui/action-list.js";
 import { t, title } from "../../core/i18n.js";
 import { confirmDialog } from "../../ui/dialog.js";
 import { collectionMenu } from "../collection-dialogs.js";
-import { nameDialog } from "../workspace-dialogs.js";
 import { later } from "./later.js";
 import { newForm } from "./structure.js";
 import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
@@ -16,16 +16,22 @@ import { ruleProps } from "./rules.js";
 import { actionsList } from "./actions.js";
 
 export function drawProps(b) {
-  const s = b.sel;
+  // On the canvas, nothing chosen is the open page.
+  const page = !b.sel && b.mode === "pages" ? b.currentPage() : null;
+  const s = b.sel ?? (page ? { kind: "page", id: page.id } : null);
   const head = el("h2", { class: "builder-head" }, t("properties"));
-  if (!s) return [head, el("p", { class: "text-muted" }, t("props_none"))];
+  if (!s) return [head, el("p", { class: "text-muted" }, b.mode === "pages" ? t("canvas_no_pages_text") : t("props_none"))];
   if (s.kind === "collection") return [head, collectionProps(b, b.store.collections.get(s.id))];
   if (s.kind === "form") return [head, later(b, "forms", () => import("./form-editor.js"), (m) => m.formProps(b, b.store.forms.get(s.id)))];
   if (s.kind === "rule") return [head, ruleProps(b, b.store.rules.get(s.id))];
-  const page = b.store.pages.get(s.id);
-  if (s.kind === "page") return [head, pageProps(b, page)];
-  if (page.blocks[s.n]?.widget) return [head, later(b, "widgets", () => import("./widgets.js"), (m) => m.widgetProps(b, page, s.n))];
-  return [head, later(b, "blocks", () => import("./block-props.js"), (m) => m.blockProps(b, page, s.n))];
+  const chosen = b.store.pages.get(s.id);
+  if (s.kind === "page") return [head, pageProps(b, chosen)];
+  return [head, blockPropsOf(b, chosen, s.n)];
+}
+
+function blockPropsOf(b, page, n) {
+  if (page.blocks[n]?.widget) return later(b, "widgets", () => import("./widgets.js"), (m) => m.widgetProps(b, page, n));
+  return later(b, "blocks", () => import("./block-props.js"), (m) => m.blockProps(b, page, n));
 }
 
 export { actionList };
@@ -42,14 +48,14 @@ function collectionProps(b, c) {
   return el(
     "div",
     { class: "props" },
-    el("h3", { class: "props-title" }, c.name),
+    propsTitle("table", t("collection"), c.name),
     prop(t("kind_schema"), wikiLink(c.schema, title(schema?.title) || c.schema)),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
     processList(b, c, schema),
     actionsList(b, c),
     el("h4", { class: "props-sub" }, t("forms_own")),
     forms.length ? el("ul", { class: "props-links" }, forms.map((f) => el("li", {}, el("button", { type: "button", class: "btn btn-link", onclick: () => b.select({ kind: "form", id: f.id }) }, f.name)))) : el("p", { class: "text-muted" }, t("forms_none")),
-    actionList([{ label: `+ ${t("form_new")}`, run: () => newForm(b, c.id) }, ...collectionMenu(app, c.id)]),
+    actionList([{ label: t("form_new"), run: () => newForm(b, c.id) }, ...collectionMenu(app, c.id)]),
   );
 }
 
@@ -79,25 +85,29 @@ function processList(b, c, schema) {
   ];
 }
 
+/** The head of the settings: what it is, with its icon, and its name. */
+export const propsTitle = (mark, kind, name) => el("div", { class: "props-head" }, icon(mark, "props-icon"), el("div", { class: "props-names" }, el("span", { class: "props-kind text-muted" }, kind), el("h3", { class: "props-title" }, name)));
+
+/** The page: its name, typed in place; its blocks; taking it away comes last. */
 function pageProps(b, page) {
   const { store } = b;
-  const siblings = store.pagesIn(page.section_id);
-  const i = siblings.findIndex((p) => p.id === page.id);
-  const move = (by) => updatePage(store, page, { position: siblings[i + by].position });
   const archive = async () => {
     if (await confirmDialog(t("page_archive"), t("page_archive_text", { name: page.name }), { confirm: t("page_archive"), danger: true })) archivePage(store, page);
   };
+  const name = el("input", { class: "input", value: page.name, maxlength: "100", "aria-label": t("name") });
+  name.addEventListener("change", () => {
+    const v = name.value.trim();
+    const now = store.pages.get(page.id);
+    if (v && now && v !== now.name) updatePage(store, now, { name: v });
+    else name.value = now?.name ?? page.name;
+  });
   return el(
     "div",
     { class: "props" },
-    el("h3", { class: "props-title" }, page.name),
+    propsTitle("page", t("page"), page.name),
+    el("label", { class: "field" }, el("span", { class: "field-label" }, t("name")), name),
     prop(t("blocks"), String(page.blocks.length)),
-    page.blocks.length ? null : el("p", { class: "text-muted" }, t("page_add_hint")),
-    actionList([
-      { label: t("rename"), run: () => nameDialog(t("rename"), page.name, (name) => updatePage(store, page, { name })) },
-      { label: t("move_up"), disabled: i <= 0, run: () => move(-1) },
-      { label: t("move_down"), disabled: i >= siblings.length - 1, run: () => move(1) },
-      { label: t("page_archive"), danger: true, run: archive },
-    ]),
+    el("p", { class: "text-muted props-note" }, page.blocks.length ? t("page_hint_blocks") : t("canvas_drop")),
+    actionList([{ label: t("page_archive"), danger: true, run: archive }]),
   );
 }

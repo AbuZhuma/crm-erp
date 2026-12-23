@@ -4,13 +4,15 @@
 
 import { el, debounce } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
-import { confirmDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { META } from "../table-state.js";
 import { openColumns } from "../columns.js";
 import { askFilter, rawChips, rawFilter } from "../filters.js";
-import { actionList, prop, wikiLink } from "./props.js";
-import { moveBlock, setBlock } from "./ops.js";
+import { actionList, prop, propsTitle, wikiLink } from "./props.js";
+import { setBlock } from "./ops.js";
+import { removeBlock } from "./place.js";
+import { viewIcon } from "./names.js";
+import { icon } from "../../ui/icon.js";
 
 const DIRS = [
   { id: "asc", label: "sort_asc" },
@@ -65,15 +67,10 @@ export function blockProps(b, page, n) {
   const formOptions = [...packageForms.map((f) => ({ id: f.id, label: title(f.title), hint: f.id })), ...(coll ? store.formsOf(coll.id) : []).map((f) => ({ id: f.id, label: f.name, hint: t("form_own_short") }))];
   const formSelect = new Select({ options: formOptions, value: block.form ?? null, label: t("kind_form"), empty: t("form_all_fields"), onChange: (id) => save({ form: id ?? undefined }) });
 
-  const siblings = page.blocks.length;
-  const remove = async () => {
-    if (await confirmDialog(t("block_remove"), t("block_remove_text"), { confirm: t("block_remove"), danger: true })) save(null).then(() => b.select({ kind: "page", id: page.id }));
-  };
-
   return el(
     "div",
     { class: "props" },
-    el("h3", { class: "props-title" }, coll?.name ?? block.collection),
+    propsTitle(viewIcon(view), view ? title(view.title) : t("kind_view"), coll?.name ?? block.collection),
     view ? prop(t("view_kind"), wikiLink(view.view_kind, t(`kind_${view.view_kind.replace("core.", "")}`))) : null,
     field(t("collection"), collSelect.node),
     field(t("kind_view"), viewSelect.node),
@@ -82,11 +79,7 @@ export function blockProps(b, page, n) {
     view && coll ? columnsSetting(block, view, fields, save, own) : null,
     view && coll ? sortSetting(block, view, fields, save, own) : null,
     view && coll ? filtersSetting(block, view, fields, save, own, app.ctx) : null,
-    actionList([
-      { label: t("move_up"), disabled: n === 0, run: () => moveBlock(store, store.pages.get(page.id), n, -1).then((p) => p && b.select({ kind: "block", id: page.id, n: n - 1 })) },
-      { label: t("move_down"), disabled: n >= siblings - 1, run: () => moveBlock(store, store.pages.get(page.id), n, 1).then((p) => p && b.select({ kind: "block", id: page.id, n: n + 1 })) },
-      { label: t("block_remove"), danger: true, run: remove },
-    ]),
+    actionList([{ label: t("block_remove"), danger: true, run: () => removeBlock(b, page, n) }]),
   );
 }
 
@@ -130,6 +123,6 @@ function filtersSetting(block, view, fields, save, own, ctx) {
     { class: "field" },
     el("span", { class: "field-label" }, t("filters")),
     el("div", { class: "cv-chips" }, rawChips(current, fields, ctx, (filters) => save({ filters })), current.length ? null : el("span", { class: "text-muted" }, t("filters_none"))),
-    el("div", { class: "props-inline" }, el("button", { type: "button", class: "btn btn-small", onclick: add }, `+ ${t("filter")}`), own("filters")),
+    el("div", { class: "props-inline" }, el("button", { type: "button", class: "btn btn-small", onclick: add }, icon("filter"), t("filter")), own("filters")),
   );
 }

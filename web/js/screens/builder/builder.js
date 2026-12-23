@@ -1,21 +1,28 @@
-// The builder of a section (`/w/{ws}/s/{section}/build`): three columns, as in docs/004.
-// Left, the details of the packages that fit the section (the server decides what fits);
-// middle, the section's collections with their own forms and its pages with their blocks;
-// right, the settings of what is chosen. Every change is a command and is saved at once.
+// The builder of a section (`/w/{ws}/s/{section}/build`, docs/025): the palette of what
+// fits on the left, the settings of what is chosen on the right, and in the middle one of
+// three modes — the pages as the canvas they are shown in, the section's tables with
+// their forms and rules, or the scheme of how it all connects. Every change is a command
+// and is saved at once.
 
 import * as api from "../../core/api.js";
 import { el, fill } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
 import { openDialog } from "../../ui/dialog.js";
+import { dragging } from "../../ui/drag.js";
+import { icon } from "../../ui/icon.js";
 import { Select } from "../../ui/select.js";
-import { nameDialog } from "../workspace-dialogs.js";
-import { drawCatalog } from "./catalog.js";
+import { tabs } from "../../ui/tabs.js";
+import { toast } from "../../ui/toast.js";
+import { Canvas } from "./canvas.js";
+import { drawPalette } from "./palette.js";
 import { drawStructure } from "./structure.js";
 import { drawProps } from "./props.js";
-import { createPage, setBlock } from "./ops.js";
+import { later } from "./later.js";
 import { BuilderLock } from "./lock.js";
-import { toast } from "../../ui/toast.js";
+
+const MODES = ["pages", "tables", "scheme"];
+const MODE_KEY = "builder-mode";
 
 export class BuilderScreen {
   constructor(app, params) {
@@ -23,15 +30,21 @@ export class BuilderScreen {
     this.id = params.section;
     /** What is chosen: `{ kind: "collection" | "form" | "page" | "block" | "rule", id, n? }`. */
     this.sel = null;
+    /** The page open on the canvas. */
+    this.pageId = null;
     this.items = null;
-    this.catalogState = { q: "", all: false };
-    /** The middle column as a list or as a scheme with lines. */
-    this.structureMode = "list";
+    this.paletteState = { q: "", all: false, kind: null };
+    const mode = localStorage.getItem(MODE_KEY);
+    this.mode = MODES.includes(mode) ? mode : "pages";
+    // Redrawing waits while something is dragged or typed in place (`holdDraw`).
+    this.holds = 0;
+    this.pending = false;
     // Records the server put into the page were picked for the section, not for here.
     app.store.first = null;
-    this.catalog = el("aside", { class: "builder-col builder-catalog", "aria-label": t("catalog") });
-    this.structure = el("section", { class: "builder-col builder-structure", "aria-label": t("structure") });
+    this.palette = el("aside", { class: "builder-col builder-palette", "aria-label": t("palette") });
+    this.main = el("section", { class: "builder-col builder-main", "aria-label": t("structure") });
     this.props = el("aside", { class: "builder-col builder-props", "aria-label": t("properties") });
+    this.canvas = new Canvas(this);
     const { store } = app;
     const redraw = () => this.update();
     this.off = [
@@ -70,21 +83,76 @@ export class BuilderScreen {
       return;
     }
     this.app.setTitle(t("builder_of", { name: section.name }));
-    fill(this.app.actions, this.lock?.note(), el("a", { class: "btn", href: `/w/${store.ws.id}/s/${this.id}` }, t("builder_open")));
-    if (!this.catalog.isConnected) fill(this.app.body, el("div", { class: "builder" }, this.catalog, this.structure, this.props));
+    fill(this.app.actions, this.lock?.note(), el("a", { class: "btn", href: `/w/${store.ws.id}/s/${this.id}` }, icon("external"), t("builder_open")));
+    if (!this.palette.isConnected) fill(this.app.body, el("div", { class: "builder" }, this.palette, this.main, this.props));
     if (!this.exists(this.sel)) this.sel = null;
     this.draw();
   }
 
   draw() {
+    if (this.holds || dragging()) return void (this.pending = true);
+    this.pending = false;
     // Read only while someone else sets the section up: seen, not touched.
     const busy = Boolean(this.lock?.other);
-    for (const col of [this.catalog, this.structure, this.props]) col.inert = busy;
-    this.structure.classList.toggle("is-scheme", this.structureMode === "scheme");
-    this.structure.parentElement?.classList.toggle("is-scheme", this.structureMode === "scheme");
-    fill(this.catalog, drawCatalog(this));
-    fill(this.structure, drawStructure(this));
+    for (const col of [this.palette, this.main, this.props]) col.inert = busy;
+    this.palette.parentElement?.classList.toggle("is-scheme", this.mode === "scheme");
+    this.main.classList.toggle("is-canvas", this.mode === "pages");
+    fill(this.palette, drawPalette(this));
+    this.drawMain();
     fill(this.props, drawProps(this));
+  }
+
+  /** The mode tabs and the mode's body; a body that stays (the canvas, the scheme) is left in place, since moving a node takes the focus from what is inside it. */
+  drawMain() {
+    const modeTabs = this.modeTabs();
+    const body = this.modeBody();
+    if (this.main.childElementCount === 2 && this.main.lastElementChild === body) this.main.firstElementChild.replaceWith(modeTabs);
+    else fill(this.main, modeTabs, body);
+  }
+
+  modeTabs() {
+    const labels = { pages: t("pages"), tables: t("collections"), scheme: t("graph_scheme") };
+    return el("div", { class: "builder-modes" }, tabs(MODES.map((id) => ({ id, label: labels[id] })), this.mode, { label: t("structure"), onPick: (id) => this.setMode(id) }));
+  }
+
+  modeBody() {
+    if (this.mode === "pages") {
+      this.canvas.draw();
+      return this.canvas.node;
+    }
+    if (this.mode === "scheme") return later(this, "scheme", () => import("./scheme.js"), (m) => m.drawScheme(this));
+    return el("div", { class: "builder-tables" }, drawStructure(this));
+  }
+
+  setMode(mode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    localStorage.setItem(MODE_KEY, mode);
+    const s = this.sel;
+    if (mode === "pages" && s && s.kind !== "page" && s.kind !== "block") this.sel = null;
+    // A table block chosen on the canvas stands for its table among the tables.
+    if (mode !== "pages" && s && (s.kind === "page" || s.kind === "block")) {
+      const block = s.kind === "block" ? this.store.pages.get(s.id)?.blocks[s.n] : null;
+      this.sel = block?.collection ? { kind: "collection", id: block.collection } : null;
+    }
+    this.draw();
+  }
+
+  /** Hold redrawing; the returned function lets go, and the last one draws what came meanwhile. */
+  holdDraw() {
+    this.holds += 1;
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      this.holds -= 1;
+      if (!this.holds && this.pending) this.draw();
+    };
+  }
+
+  /** A drag ended: what changed while it went on is drawn now. */
+  dragEnded() {
+    if (this.pending) this.draw();
   }
 
   /** Is the chosen item still there (not archived by someone meanwhile)? */
@@ -95,16 +163,29 @@ export class BuilderScreen {
     if (sel.kind === "form") return store.forms.has(sel.id);
     if (sel.kind === "rule") return store.rules?.get(sel.id)?.section_id === this.id;
     const page = store.pages.get(sel.id);
-    if (page?.section_id !== this.id) return false;
+    if (page?.section_id !== this.id || page.archived_at) return false;
     return sel.kind === "page" || sel.n < page.blocks.length;
   }
 
   select(sel) {
     this.sel = sel;
+    if (sel && (sel.kind === "page" || sel.kind === "block")) this.pageId = sel.id;
     this.draw();
   }
 
-  /** The page changes go to: the chosen one, or the page of the chosen block. */
+  /** The page open on the canvas: the one last opened, or the section's first. */
+  currentPage() {
+    const pages = this.store.pagesIn(this.id);
+    const page = pages.find((p) => p.id === this.pageId) ?? pages[0] ?? null;
+    this.pageId = page?.id ?? null;
+    return page;
+  }
+
+  showPage(id) {
+    this.select({ kind: "page", id });
+  }
+
+  /** The page of the chosen page or block. */
   page() {
     const s = this.sel;
     return s && (s.kind === "page" || s.kind === "block") ? this.store.pages.get(s.id) : null;
@@ -117,28 +198,9 @@ export class BuilderScreen {
     } catch (e) {
       this.items = { error: errorText(e) };
     }
-    if (this.section) fill(this.catalog, drawCatalog(this));
-  }
-
-  addPage() {
-    return nameDialog(t("page_new"), "", async (name) => {
-      const p = await createPage(this.store, this.id, name);
-      if (p) this.select({ kind: "page", id: p.id });
-    });
-  }
-
-  /**
-   * Put a view on the chosen page (a new page when none is chosen), over a collection of
-   * the section it fits; with several such collections the person picks one.
-   */
-  async addView(item) {
-    const collId = item.collections.length === 1 ? item.collections[0] : await this.pickCollection(item.collections);
-    if (!collId) return;
-    const block = { view: item.id, collection: collId };
-    let page = this.page() ?? this.store.pagesIn(this.id)[0];
-    if (page) page = await setBlock(this.store, page, page.blocks.length, block);
-    else page = await createPage(this.store, this.id, t("page_main"), [block]);
-    if (page) this.select({ kind: "block", id: page.id, n: page.blocks.length - 1 });
+    if (!this.section) return;
+    if (this.holds || dragging()) this.pending = true;
+    else fill(this.palette, drawPalette(this));
   }
 
   async pickCollection(ids) {
@@ -150,14 +212,6 @@ export class BuilderScreen {
       actions: [{ label: t("cancel") }, { label: t("apply"), primary: true, run: () => true }],
     });
     return ok ? choice.value : null;
-  }
-
-  /** Show the chosen block's records with a package form. */
-  async useForm(formId) {
-    const page = this.page();
-    if (this.sel?.kind !== "block" || !page) return;
-    const n = this.sel.n;
-    await setBlock(this.store, page, n, { ...page.blocks[n], form: formId });
   }
 
   destroy() {

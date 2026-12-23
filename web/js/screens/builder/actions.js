@@ -10,7 +10,7 @@ import { defaultTargets, targetChoices } from "../../core/rules.js";
 import { confirmDialog, openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
-import { detailTitle } from "./catalog.js";
+import { detailTitle } from "./names.js";
 import { wikiLink } from "./props.js";
 
 /** The dialog binding the tables of an action or a widget; resolves to the targets, or null. */

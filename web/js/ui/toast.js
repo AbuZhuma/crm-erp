@@ -1,6 +1,8 @@
 // Short notices in the corner: what happened, sometimes with an action ("Undo").
 
 import { el } from "../core/dom.js";
+import { t } from "../core/i18n.js";
+import { icon } from "./icon.js";
 
 let host;
 
@@ -28,7 +30,7 @@ export function toast(text, { kind = "info", action, ms = 4000 } = {}) {
           action.run();
         },
       }, action.label),
-    el("button", { type: "button", class: "toast-close", "aria-label": "×", onclick: close }, "×"),
+    el("button", { type: "button", class: "toast-close", "aria-label": t("close"), onclick: close }, icon("close")),
   );
   ensureHost().append(node);
   if (kind !== "error") setTimeout(close, ms);

@@ -68,14 +68,14 @@ pub fn get(
     find(conn, &a, id)
 }
 
-fn find(conn: &Connection, a: &Access, id: &str) -> Result<Page, ApiError> {
+pub(super) fn find(conn: &Connection, a: &Access, id: &str) -> Result<Page, ApiError> {
     pages::get(conn, &a.ws.id, id)?
         .filter(|p| a.sees_section(&p.section_id))
         .ok_or_else(|| ApiError::not_found("page"))
 }
 
 /// May the member change this section's pages: the right, and nobody else in its builder.
-fn configure(env: &Env, a: &Access, section_id: &str) -> Result<(), ApiError> {
+pub(super) fn configure(env: &Env, a: &Access, section_id: &str) -> Result<(), ApiError> {
     a.require(SECTION_CONFIGURE, &Scope::Section(section_id.to_string()))?;
     super::locks::check(env, a, Kind::Section, section_id)
 }
@@ -160,7 +160,7 @@ pub(super) fn insert(
     load(conn, &a.ws.id, &p.id)
 }
 
-fn load(conn: &Connection, ws_id: &str, id: &str) -> Result<Page, ApiError> {
+pub(super) fn load(conn: &Connection, ws_id: &str, id: &str) -> Result<Page, ApiError> {
     pages::get(conn, ws_id, id)?.ok_or_else(|| ApiError::not_found("page"))
 }
 

@@ -5,13 +5,15 @@
 
 import { el } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
-import { confirmDialog, openDialog } from "../../ui/dialog.js";
+import { openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { dateInput } from "../../ui/datepicker.js";
-import { actionList, prop, wikiLink } from "./props.js";
-import { createPage, moveBlock, setBlock } from "./ops.js";
+import { actionList, prop, propsTitle, wikiLink } from "./props.js";
+import { setBlock } from "./ops.js";
 import { targetsDialog } from "./actions.js";
-import { detailTitle } from "./catalog.js";
+import { detailTitle, widgetIcon } from "./names.js";
+import { put, removeBlock } from "./place.js";
+import { defaultTargets, targetChoices } from "../../core/rules.js";
 
 const FIELD_SERIES = "core.field_series";
 const NUMERIC = new Set(["core.integer", "core.duration", "core.decimal", "core.money"]);
@@ -60,13 +62,21 @@ function fieldDialog(store, collId, current = null) {
   }).then((a) => (a && typeof a === "object" ? a.fs : null));
 }
 
-/** Put a widget on the chosen page (a new one when the section has none), its tables chosen first. */
-export async function addWidget(b, id) {
+/** The tables of a widget without asking, when each target has only one that fits. */
+function onlyTargets(b, def) {
+  const all = [...b.store.collections.values()];
+  const choices = Object.fromEntries(def.targets.map((tg) => [tg.key, targetChoices(all, b.id, tg.requires, (s, r) => b.store.fits(s, r))]));
+  return Object.values(choices).every((list) => list.length === 1) ? defaultTargets(def, choices) : null;
+}
+
+/** Put a widget at place `at` of `page` (the section's first page when none), its tables chosen first. */
+export async function addWidget(b, id, page = null, at = null) {
   const { store } = b;
   const def = defOf(store, id);
   if (!def) return;
-  // A widget that finds its tables itself has none to choose.
-  const answer = def.targets.length ? await targetsDialog(b, def, { hint: t("widget_targets_hint"), confirm: t("cat_to_page") }) : { targets: {} };
+  // A widget that finds its tables itself has none to choose; one choice is no choice.
+  const only = def.targets.length ? onlyTargets(b, def) : {};
+  const answer = only ? { targets: only } : await targetsDialog(b, def, { hint: t("widget_targets_hint"), confirm: t("cat_to_page") });
   if (!answer || typeof answer !== "object") return;
   const block = { widget: id, targets: answer.targets, width: 2 };
   const key = fieldSeriesTarget(def);
@@ -75,10 +85,7 @@ export async function addWidget(b, id) {
     if (!fs) return;
     block.field = fs;
   }
-  let page = b.page() ?? store.pagesIn(b.id)[0];
-  if (page) page = await setBlock(store, page, page.blocks.length, block);
-  else page = await createPage(store, b.id, t("page_main"), [block]);
-  if (page) b.select({ kind: "block", id: page.id, n: page.blocks.length - 1 });
+  await put(b, page ?? store.pagesIn(b.id)[0] ?? null, at, block);
 }
 
 /** A block with `patch` applied; a key set to undefined is dropped (back to the widget's own). */
@@ -97,15 +104,11 @@ export function widgetProps(b, page, n) {
     return now ? setBlock(store, now, n, patch && patched(now.blocks[n], patch)) : Promise.resolve(null);
   };
   const field = (label, control) => el("div", { class: "field" }, el("span", { class: "field-label" }, label), control);
-  const siblings = page.blocks.length;
-  const remove = async () => {
-    if (await confirmDialog(t("block_remove"), t("block_remove_text"), { confirm: t("block_remove"), danger: true })) save(null).then(() => b.select({ kind: "page", id: page.id }));
-  };
   const width = new Select({ options: [1, 2, 3, 4].map((w) => ({ id: String(w), label: t("widget_width_n", { n: w }) })), value: String(block.width ?? 2), label: t("widget_width"), allowClear: false, onChange: (v) => save({ width: Number(v) }) });
   return el(
     "div",
     { class: "props" },
-    el("h3", { class: "props-title" }, def ? title(def.title) : block.widget),
+    propsTitle(widgetIcon(def), title(store.catalog.widget_kinds.find((k) => k.id === def?.widget_kind)?.title) || t("kind_widget"), def ? title(def.title) : block.widget),
     def ? prop(t("kind_widget"), wikiLink(def.id, def.id)) : null,
     def ? prop(t("widget_kind"), wikiLink(def.widget_kind, title(store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.title) || def.widget_kind)) : null,
     def ? targetsSetting(b, def, block, save) : el("p", { class: "message message-warning" }, t("widget_unknown")),
@@ -114,11 +117,7 @@ export function widgetProps(b, page, n) {
     def?.lines?.length ? linesSetting(def, block, save) : null,
     def && inTime(store, def) ? timeSetting(block, save) : null,
     def && fieldSeriesTarget(def) ? fieldSetting(store, def, block, save) : null,
-    actionList([
-      { label: t("move_up"), disabled: n === 0, run: () => moveBlock(store, store.pages.get(page.id), n, -1).then((p) => p && b.select({ kind: "block", id: page.id, n: n - 1 })) },
-      { label: t("move_down"), disabled: n >= siblings - 1, run: () => moveBlock(store, store.pages.get(page.id), n, 1).then((p) => p && b.select({ kind: "block", id: page.id, n: n + 1 })) },
-      { label: t("block_remove"), danger: true, run: remove },
-    ]),
+    actionList([{ label: t("block_remove"), danger: true, run: () => removeBlock(b, page, n) }]),
   );
 }
 

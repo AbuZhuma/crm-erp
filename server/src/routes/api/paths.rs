@@ -135,6 +135,10 @@ pub fn router() -> Router<AppState> {
             get(builder::page).patch(builder::update_page),
         )
         .route(
+            &format!("{ws}/pages/{{id}}/blocks/{{n}}/move"),
+            post(builder::move_block),
+        )
+        .route(
             &format!("{ws}/pages/{{id}}/archive"),
             post(builder::archive_page),
         )

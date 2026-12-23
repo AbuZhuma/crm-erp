@@ -166,7 +166,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .toast-success { background: var(--c-success); }
 .toast-text { flex: 1; }
 .toast-action { color: var(--c-shell-text); text-decoration: underline; }
-.toast-close { border: 0; background: none; color: inherit; font-size: var(--fs-md); cursor: pointer; padding: 0 var(--s1); }
+.toast-close { display: inline-flex; align-items: center; border: 0; background: none; color: inherit; cursor: pointer; padding: 0 var(--s1); }
 
 /* Tabs ---------------------------------------------------------------------------------------- */
 

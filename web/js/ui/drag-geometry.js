@@ -18,12 +18,6 @@ export function listIndex(rects, y) {
   return i < 0 ? rects.length : i;
 }
 
-/** Items side by side (tabs): the place for a point, 0..n. */
-export function rowIndex(rects, x) {
-  const i = rects.findIndex((r) => x < middle(r.left, r.right));
-  return i < 0 ? rects.length : i;
-}
-
 /** Items in their order, cut into the lines they fill (a grid of blocks). */
 function lines(rects) {
   const out = [];
@@ -38,6 +32,25 @@ function lines(rects) {
   return out;
 }
 
+/** The line of items nearest to height `y`. */
+function nearestLine(rects, y) {
+  let best = null;
+  let gap = Infinity;
+  for (const line of lines(rects)) {
+    const d = y < line.top ? line.top - y : y > line.bottom ? y - line.bottom : 0;
+    if (d < gap) [best, gap] = [line, d];
+  }
+  return best;
+}
+
+/** Items that wrap onto lines (tabs): the line by `y`, then the place by the middle of each item, 0..n. */
+export function wrapIndex(rects, x, y) {
+  if (!rects.length) return 0;
+  const { items } = nearestLine(rects, y);
+  const i = items.find((k) => x < middle(rects[k].left, rects[k].right));
+  return i ?? items.at(-1) + 1;
+}
+
 /**
  * Items flowing in lines, as blocks fill a grid: the place for a point, 0..n. The line is
  * the one the point is in, or the nearest; in it, before the first item whose middle is to
@@ -46,21 +59,32 @@ function lines(rects) {
  */
 export function flowIndex(rects, x, y) {
   if (!rects.length) return 0;
-  let best = null;
-  let gap = Infinity;
-  for (const line of lines(rects)) {
-    const d = y < line.top ? line.top - y : y > line.bottom ? y - line.bottom : 0;
-    if (d < gap) [best, gap] = [line, d];
-  }
-  const { items } = best;
+  const { items } = nearestLine(rects, y);
   if (items.length === 1) {
-    const i = items[0];
-    const r = rects[i];
-    if (x > r.right) return i + 1;
-    return y < middle(r.top, r.bottom) ? i : i + 1;
+    const r = rects[items[0]];
+    if (x > r.right) return items[0] + 1;
+    return y < middle(r.top, r.bottom) ? items[0] : items[0] + 1;
   }
-  const i = items.find((k) => x < middle(rects[k].left, rects[k].right));
-  return i ?? items.at(-1) + 1;
+  return wrapIndex(rects, x, y);
+}
+
+/**
+ * The insertion mark for place `i` among blocks in a grid `width` px wide with `gap`
+ * between them: a vertical line in the gap before block `i` (after the last one for the
+ * end), or a horizontal one above or under a block as wide as the grid. `{ x, y, w, h }`
+ * in the rects' coordinates; null without blocks.
+ */
+export function flowMark(rects, i, width, gap) {
+  if (!rects.length) return null;
+  const after = i >= rects.length;
+  const r = rects[after ? rects.length - 1 : i];
+  const line = 3;
+  if (r.right - r.left >= width - 1) {
+    const y = after ? r.bottom + gap / 2 : r.top - gap / 2;
+    return { x: r.left, y: y - line / 2, w: r.right - r.left, h: line };
+  }
+  const x = after ? r.right + gap / 2 : r.left - gap / 2;
+  return { x: x - line / 2, y: r.top, w: line, h: r.bottom - r.top };
 }
 
 /** The width in columns for a block pulled to `width` px: the nearest whole number, 1..max. */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { edgeSpeed, flowIndex, listIndex, moveItem, rowIndex, snapSpan, treeZone } from "../js/ui/drag-geometry.js";
+import { edgeSpeed, flowIndex, flowMark, listIndex, moveItem, snapSpan, treeZone, wrapIndex } from "../js/ui/drag-geometry.js";
 
 const rect = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 
@@ -26,11 +26,13 @@ test("a column of items: the place splits each item in halves", () => {
   assert.equal(listIndex([], 10), 0);
 });
 
-test("a row of tabs: by the middle of each", () => {
-  const tabs = [rect(0, 0, 80, 30), rect(80, 0, 120, 30)];
-  assert.equal(rowIndex(tabs, 10), 0);
-  assert.equal(rowIndex(tabs, 50), 1);
-  assert.equal(rowIndex(tabs, 150), 2);
+test("tabs on two lines: by the line, then by the middle of each tab", () => {
+  const tabs = [rect(0, 0, 80, 30), rect(80, 0, 120, 30), rect(0, 30, 90, 30)];
+  assert.equal(wrapIndex(tabs, 10, 15), 0);
+  assert.equal(wrapIndex(tabs, 50, 15), 1);
+  assert.equal(wrapIndex(tabs, 190, 15), 2);
+  assert.equal(wrapIndex(tabs, 20, 45), 2);
+  assert.equal(wrapIndex(tabs, 80, 45), 3);
 });
 
 // A grid of four 100 px columns with 10 px gaps: [1][1][2] / [4] / [1]
@@ -94,4 +96,16 @@ test("moving an item to a place", () => {
   // Its own place, before or after itself: nothing moves.
   assert.deepEqual(moveItem(abc, 1, 1), abc);
   assert.deepEqual(moveItem(abc, 1, 2), abc);
+});
+
+test("the insertion mark: in the gap before a block, across a wide one", () => {
+  // Before the second narrow block: a vertical line in the gap between the two.
+  assert.deepEqual(flowMark(grid, 1, 430, 10), { x: 103.5, y: 0, w: 3, h: 80 });
+  // Before the wide block: a line across it, in the gap above.
+  assert.deepEqual(flowMark(grid, 3, 430, 10), { x: 0, y: 83.5, w: 430, h: 3 });
+  // The end, after a narrow block: to its right.
+  assert.deepEqual(flowMark(grid, 5, 430, 10), { x: 103.5, y: 300, w: 3, h: 80 });
+  // The end after a wide block: under it.
+  assert.deepEqual(flowMark(grid.slice(0, 4), 4, 430, 10), { x: 0, y: 293.5, w: 430, h: 3 });
+  assert.equal(flowMark([], 0, 430, 10), null);
 });

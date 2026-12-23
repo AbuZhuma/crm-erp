@@ -6,7 +6,7 @@ use axum::{
 };
 
 use super::{command, query, ApiCaller, Cmd, Empty};
-use crate::commands::{compatible, forms, pages, templates};
+use crate::commands::{compatible, forms, page_moves, pages, templates};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -57,6 +57,30 @@ pub async fn update_page(
         body.key,
         StatusCode::OK,
         move |tx, j, env, c| pages::update(tx, j, env, c, &ws, &id, body.body),
+    )
+    .await
+}
+
+/// `POST /pages/{id}/blocks/{n}/move`: the block to another page of the section.
+pub async fn move_block(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id, n)): Path<(String, String, usize)>,
+    body: Cmd<page_moves::MoveInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| {
+            let at = page_moves::BlockAt {
+                ws: &ws,
+                page: &id,
+                n,
+            };
+            page_moves::move_block(tx, j, env, c, at, body.body)
+        },
     )
     .await
 }

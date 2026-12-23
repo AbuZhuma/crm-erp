@@ -1,0 +1,100 @@
+/* The builder's page canvas (docs/025): the pages as tabs, the open page as its grid of
+   four columns with blocks as cards, the marks of where a dragged thing lands. */
+
+.pc { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+/* Tabs of the pages --------------------------------------------------------------------- */
+
+.pc-tabs { position: relative; flex: none; display: flex; padding: 0 var(--s4); background: var(--c-panel); border-bottom: 1px solid var(--c-border); }
+/* Tabs wrap onto a second line rather than hide past the edge: each stays a place to drop on. */
+.pc-tablist { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 2px; min-width: 0; }
+.pc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  height: 38px;
+  padding: 0 var(--s3);
+  border-bottom: 3px solid transparent;
+  color: var(--c-text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pc-tab:hover { color: var(--c-text); }
+.pc-tab:focus-visible { outline: none; box-shadow: var(--focus); }
+.pc-tab.is-active { color: var(--c-accent); border-bottom-color: var(--c-accent); }
+.pc-tab.is-target { background: var(--c-selected); outline: 1px dashed var(--c-accent); outline-offset: -1px; }
+.pc-tab-menu { width: 22px; height: 22px; }
+.pc-tab-input { width: 170px; height: 26px; }
+.pc-tab-add { align-self: center; margin-left: var(--s1); }
+.pc-tab-mark { position: absolute; width: 3px; background: var(--c-accent); border-radius: 2px; pointer-events: none; }
+
+/* The open page ------------------------------------------------------------------------- */
+
+.pc-body { position: relative; flex: 1; min-height: 0; overflow: auto; padding: var(--s4); }
+.pc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.pc-grid.is-empty { display: block; }
+.pc-grid .empty-state { background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); }
+.pc-grid.is-over .empty-state { border: 2px dashed var(--c-accent); background: var(--c-selected); }
+.pc-drop-here {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: 220px;
+  padding: var(--s5);
+  border: 2px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+  color: var(--c-text-muted);
+  text-align: center;
+}
+.pc-drop-here .icon { width: 24px; height: 24px; }
+.pc-grid.is-over .pc-drop-here { border-color: var(--c-accent); background: var(--c-selected); color: var(--c-accent); }
+.pc-mark { position: absolute; z-index: 2; background: var(--c-accent); border-radius: 2px; pointer-events: none; }
+.pc-keys { flex: none; margin: 0; padding: 6px var(--s4); background: var(--c-panel); border-top: 1px solid var(--c-border); font-size: 12px; }
+
+/* A block as a card: what it is, never its data ----------------------------------------------- */
+
+.pc-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 104px;
+  padding: var(--s2) 10px 10px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+.pc-block.span-1 { grid-column: span 1; }
+.pc-block.span-2 { grid-column: span 2; }
+.pc-block.span-3 { grid-column: span 3; }
+.pc-block.span-4 { grid-column: span 4; }
+.pc-block:hover { border-color: var(--c-border-strong); }
+.pc-block:focus-visible { outline: none; box-shadow: var(--focus); }
+.pc-block.is-selected { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent); }
+.pc-block.is-target { border-color: var(--c-accent); background: var(--c-selected); }
+.pc-head { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 24px; }
+.pc-grip { width: 14px; color: var(--c-border-strong); }
+.pc-block:hover .pc-grip { color: var(--c-text-muted); }
+.pc-kind { color: var(--c-accent); }
+.pc-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.pc-tools { display: flex; gap: 2px; visibility: hidden; }
+.pc-block:hover .pc-tools, .pc-block.is-selected .pc-tools, .pc-block:focus-within .pc-tools { visibility: visible; }
+.pc-tools .btn-icon { width: 24px; height: 24px; }
+.pc-sub { padding-left: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.pc-body-table, .pc-body-widget { display: flex; flex-direction: column; gap: var(--s1); margin-top: var(--s1); min-width: 0; }
+.pc-cols { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+.pc-cols li { max-width: 180px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--c-page); border: 1px solid var(--c-border); border-radius: 3px; font-size: 12px; line-height: 20px; }
+.pc-cols .pc-more { color: var(--c-text-muted); }
+.pc-facts { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.pc-art { width: 36px; height: 36px; margin: var(--s1) 0; color: var(--c-border-strong); stroke-width: 1.25; }
+
+/* A widget's right edge: pulled, it snaps to whole columns */
+.pc-resize { position: absolute; top: var(--s2); right: -8px; bottom: var(--s2); width: 14px; cursor: ew-resize; touch-action: none; }
+.pc-resize::after { content: ""; position: absolute; top: 50%; left: 5px; width: 4px; height: 28px; margin-top: -14px; background: var(--c-border-strong); border-radius: 2px; visibility: hidden; }
+.pc-block:hover .pc-resize::after, .pc-block.is-selected .pc-resize::after { visibility: visible; }
+.pc-block.is-resizing { border-color: var(--c-accent); }
+.pc-block.is-resizing::after { content: attr(data-width); position: absolute; right: var(--s2); bottom: 6px; padding: 0 6px; background: var(--c-accent); color: var(--c-accent-text); border-radius: var(--radius); font-size: 12px; }

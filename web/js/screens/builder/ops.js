@@ -5,6 +5,7 @@ import * as api from "../../core/api.js";
 import { t } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
 import { toast } from "../../ui/toast.js";
+import { moveItem } from "../../ui/drag-geometry.js";
 
 /** Run a change; a refusal becomes a toast. Resolves to the result or null. */
 async function attempt(run) {
@@ -50,12 +51,29 @@ export function setBlock(store, page, n, block) {
   return updatePage(store, page, { blocks });
 }
 
-export function moveBlock(store, page, n, by) {
-  const j = n + by;
-  if (j < 0 || j >= page.blocks.length) return null;
+/** Put `block` at place `at` of the page (the end when past it). */
+export function insertBlock(store, page, at, block) {
   const blocks = [...page.blocks];
-  [blocks[n], blocks[j]] = [blocks[j], blocks[n]];
+  blocks.splice(Math.min(at, blocks.length), 0, block);
   return updatePage(store, page, { blocks });
+}
+
+/** The block at `from` put at place `to` (counted before the move); the page itself when nothing moves. */
+export function reorderBlocks(store, page, from, to) {
+  const blocks = moveItem(page.blocks, from, to);
+  if (blocks.every((blk, i) => blk === page.blocks[i])) return Promise.resolve(page);
+  return updatePage(store, page, { blocks });
+}
+
+/** Block `n` to another page of the section, at place `at` there: both pages at once. */
+export function moveBlockTo(store, page, n, target, at = null) {
+  return attempt(async () => {
+    const body = { revision: page.revision, to: target.id, to_revision: target.revision, ...(at === null ? {} : { at }) };
+    const r = await api.post(store.path(`/pages/${page.id}/blocks/${n}/move`), body);
+    store.putPage(r.from);
+    store.putPage(r.to);
+    return r;
+  });
 }
 
 /** A new form of a collection: one group with every field, to start from. */
