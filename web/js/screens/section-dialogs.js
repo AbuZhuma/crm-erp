@@ -1,4 +1,5 @@
-// Sections: create, rename, move (dialog, drag and drop, up and down), archive.
+// Sections: create (also from a template dropped into the tree), rename, move (dialog,
+// drag and drop, up and down), archive.
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -38,11 +39,7 @@ export async function createSection(app, parentId, { template = null } = {}) {
     try {
       let s;
       if (pick.value) {
-        const made = await api.post(store.path("/sections/from-template"), { template: pick.value, parent_id: parentId, ...(typed ? { name: typed } : {}) });
-        s = made.section;
-        made.collections.forEach((c) => store.collections.set(c.id, c));
-        made.pages.forEach((p) => store.pages.set(p.id, p));
-        (made.rules ?? []).forEach((r) => store.putRule(r));
+        s = keep(store, await api.post(store.path("/sections/from-template"), { template: pick.value, parent_id: parentId, ...(typed ? { name: typed } : {}) }));
       } else {
         s = await api.post(store.path("/sections"), { name: typed, parent_id: parentId });
       }
@@ -60,6 +57,52 @@ export async function createSection(app, parentId, { template = null } = {}) {
     actions: [{ label: t("cancel") }, { label: t("create"), primary: true, run: make }],
   });
 }
+
+/** What a template made, into the store at once; the section itself is returned. */
+function keep(store, made) {
+  made.collections.forEach((c) => store.collections.set(c.id, c));
+  made.pages.forEach((p) => store.pages.set(p.id, p));
+  (made.rules ?? []).forEach((r) => store.putRule(r));
+  return made.section;
+}
+
+/** The place among the siblings for something put `zone` of `targetId`, by their order now. */
+function placeBy(store, targetId, zone, without = null) {
+  const target = store.sections.get(targetId);
+  if (zone === "inside") return { parent_id: targetId };
+  const parent = target.parent_id ?? null;
+  // The stored positions may still be those from before the last move, until the list is
+  // read again: the order of the siblings is what counts.
+  const siblings = store.childrenOf(parent).filter((s) => s.id !== without);
+  return { parent_id: parent, position: siblings.findIndex((s) => s.id === targetId) + (zone === "after" ? 1 : 0) };
+}
+
+/**
+ * A section template dropped into the tree: the section is made right there, named as
+ * the template; the person stays where they are and may open it from the notice.
+ * `targetId` null puts it last at the top.
+ */
+export async function placeTemplate(app, template, targetId, zone) {
+  const { store } = app;
+  if (targetId && !store.sections.has(targetId)) return null;
+  try {
+    const at = targetId ? placeBy(store, targetId, zone) : { parent_id: null };
+    const s = keep(store, await api.post(store.path("/sections/from-template"), { template, ...at }));
+    store.putSection(s);
+    await reload(app);
+    await store.refreshRights();
+    toast(t("section_made", { name: s.name }), { action: { label: t("section_open"), run: () => app.router.go(`/w/${store.ws.id}/s/${s.id}`) } });
+    return s;
+  } catch (e) {
+    toast(errorText(e), { kind: "error" });
+    return null;
+  }
+}
+
+export const renameSection = (app, id, name) => update(app, id, { name });
+
+/** Last among the top sections. */
+export const moveToTop = (app, id) => update(app, id, { parent_id: null });
 
 async function update(app, id, change) {
   const { store } = app;
@@ -81,13 +124,7 @@ export function moveSection(app, id, targetId, zone) {
   const moved = store.sections.get(id);
   const target = store.sections.get(targetId);
   if (!moved || !target) return;
-  if (zone === "inside") return update(app, id, { parent_id: targetId });
-  const parent = target.parent_id ?? null;
-  // The place among the siblings without the moved one, by their order now: the stored
-  // positions may still be those from before the last move, until the list is read again.
-  const siblings = store.childrenOf(parent).filter((s) => s.id !== id);
-  const at = siblings.findIndex((s) => s.id === targetId) + (zone === "after" ? 1 : 0);
-  return update(app, id, { parent_id: parent, position: at });
+  return update(app, id, placeBy(store, targetId, zone, id));
 }
 
 function step(app, id, by) {
@@ -119,7 +156,7 @@ async function moveDialog(app, id) {
   });
 }
 
-async function archive(app, id) {
+export async function archiveSection(app, id) {
   const { store } = app;
   const s = store.sections.get(id);
   const ok = await confirmDialog(t("section_archive"), t("section_archive_text", { name: s.name }), { confirm: t("section_archive"), danger: true });
@@ -148,6 +185,6 @@ export function sectionMenu(app, id) {
     { label: t("move_down"), run: () => step(app, id, 1) },
     { label: t("section_move"), run: () => moveDialog(app, id) },
     "-",
-    { label: t("section_archive"), danger: true, run: () => archive(app, id) },
+    { label: t("section_archive"), danger: true, run: () => archiveSection(app, id) },
   ];
 }

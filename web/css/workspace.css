@@ -25,6 +25,7 @@
   font-size: var(--fs-sm);
   font-weight: 600;
 }
+.sidebar-head-tools { display: flex; gap: 2px; }
 .sidebar-empty { padding: var(--s2) var(--s4); }
 
 /* The folded group of the workspace's own pages, at the bottom of the panel. */
@@ -48,13 +49,14 @@
 .sidebar-group[open] .sidebar-group-mark { transform: none; }
 .sidebar-group .sidebar-item { padding-top: 6px; padding-bottom: 6px; }
 
+.tree-wrap { position: relative; }
 .tree { list-style: none; margin: 0; padding: 0 0 var(--s2); }
 .tree-row {
   --depth: 0;
   position: relative;
   display: flex;
   align-items: center;
-  padding-left: calc(var(--s2) + var(--depth) * 16px);
+  padding-left: calc(14px + var(--depth) * 16px);
   padding-right: var(--s1);
   border-left: 3px solid transparent;
 }
@@ -82,8 +84,15 @@
 .tree-label.is-active { font-weight: 600; }
 .tree-menu { width: 26px; height: 26px; visibility: hidden; }
 .tree-row:hover .tree-menu, .tree-menu:focus-visible, .tree-menu[aria-expanded="true"] { visibility: visible; }
-.tree-row[data-drop="before"] { box-shadow: inset 0 2px 0 var(--c-accent); }
-.tree-row[data-drop="after"] { box-shadow: inset 0 -2px 0 var(--c-accent); }
+.tree-add { width: 26px; height: 26px; visibility: hidden; }
+.tree-row:hover .tree-add, .tree-add:focus-visible { visibility: visible; }
+/* The handle sits just before the row's toggle, at its level; seen on hover. */
+.tree-grip { position: absolute; left: calc(var(--depth) * 16px + 1px); width: 12px; height: 12px; color: var(--c-text-muted); visibility: hidden; }
+.tree-row:hover .tree-grip { visibility: visible; }
+body.is-dragging .tree-grip { visibility: hidden; }
+/* Where a dragged row lands: a line at its future level, or the future parent marked. */
+.tree-mark { position: absolute; z-index: 1; height: 2px; background: var(--c-accent); border-radius: 1px; pointer-events: none; }
+.tree-mark::before { content: ""; position: absolute; top: -3px; left: -4px; width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--c-accent); border-radius: 50%; background: var(--c-panel); }
 .tree-row[data-drop="inside"] { background: var(--c-selected); outline: 1px dashed var(--c-accent); outline-offset: -1px; }
 
 /* Section: collection tabs, then the table ------------------------------------------------- */

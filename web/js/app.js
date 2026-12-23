@@ -91,6 +91,7 @@ app.router = new Router(
     ["/w/:ws", (p, q) => show(overviewScreen, p, q)],
     ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
     ["/w/:ws/s/:section/build", lazy(() => import("./screens/builder/builder.js"), "BuilderScreen")],
+    ["/w/:ws/structure", lazy(() => import("./screens/structure.js"), "StructureScreen")],
     ["/w/:ws/trash", lazy(() => import("./screens/trash.js"), "trashScreen")],
     ["/w/:ws/people", lazy(() => import("./screens/people/members.js"), "MembersScreen")],
     ["/w/:ws/positions", lazy(() => import("./screens/people/positions.js"), "PositionsScreen")],

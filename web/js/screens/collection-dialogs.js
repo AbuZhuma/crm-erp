@@ -81,11 +81,23 @@ export async function createCollection(app, sectionId, { schema: preset = null, 
 }
 
 function rename(app, id) {
+  const c = app.store.collections.get(id);
+  return nameDialog(t("rename"), c.name, (name) => saveName(app, id, name));
+}
+
+/** A new name of a collection, saved; the error is said in a notice. */
+export async function renameCollection(app, id, name) {
+  try {
+    await saveName(app, id, name);
+  } catch (e) {
+    toast(errorText(e), { kind: "error" });
+  }
+}
+
+async function saveName(app, id, name) {
   const { store } = app;
   const c = store.collections.get(id);
-  return nameDialog(t("rename"), c.name, async (name) => {
-    store.putCollection(await api.patch(store.path(`/collections/${id}`), { revision: c.revision, name }));
-  });
+  store.putCollection(await api.patch(store.path(`/collections/${id}`), { revision: c.revision, name }));
 }
 
 async function archive(app, id) {

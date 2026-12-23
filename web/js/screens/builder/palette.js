@@ -16,8 +16,8 @@ import { detailTitle, itemIcon } from "./names.js";
 import { BLOCK_KINDS, dropItem, formFits, putForm } from "./place.js";
 
 const KINDS = ["schema", "view", "widget", "form", "process", "action", "rule", "template"];
-/** Cards dragged onto the canvas: blocks, and forms onto table blocks. */
-const DRAGGED = new Set([...BLOCK_KINDS, "form"]);
+/** Cards that are dragged: blocks and forms onto the canvas, processes, actions, rules and schemas onto the tables, templates into the section tree. */
+const DRAGGED = new Set([...BLOCK_KINDS, "form", "template", "process", "action", "rule"]);
 const OPEN_KEY = "builder-palette-open";
 
 const packageOf = (id) => id.split(".")[0];
@@ -97,7 +97,7 @@ function card(b, i) {
   );
   const wiki = el("a", { class: "btn btn-ghost btn-icon btn-small pal-help", href: `/wiki/${i.id}`, target: "_blank", rel: "noopener", title: t("wiki_open"), "aria-label": `${t("wiki_open")}: ${name}` }, icon("help"));
   const node = el("li", { class: `pal-item${i.fits ? "" : " is-off"}` }, main, wiki, i.fits ? null : missing(store, i));
-  if (i.fits && DRAGGED.has(i.kind)) draggable(node, { start: () => ({ type: "palette", item: i }), label: () => name, onEnd: () => b.dragEnded() });
+  if (i.fits && DRAGGED.has(i.kind)) draggable(node, { start: () => b.dragStarted({ type: "palette", item: i }), label: () => name, onEnd: () => b.dragEnded() });
   return node;
 }
 
@@ -105,6 +105,9 @@ function card(b, i) {
 function hint(i) {
   if (BLOCK_KINDS.has(i.kind)) return t("pal_hint_block");
   if (i.kind === "form") return t("pal_hint_form");
+  if (i.kind === "process" || i.kind === "action") return t("pal_hint_table");
+  if (i.kind === "rule") return t("pal_hint_rule");
+  if (i.kind === "template") return t("pal_hint_template");
   return null;
 }
 

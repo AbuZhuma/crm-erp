@@ -1,5 +1,6 @@
 // The parts of the screen around the work area: the workspace switcher in the top bar
-// and the section tree on the left, with its actions.
+// and the section tree on the left, with its actions. Section templates dragged from the
+// builder's palette or the structure screen are dropped into the tree too.
 
 import { el, fill } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -7,7 +8,7 @@ import { openMenu, menuButton } from "../ui/menu.js";
 import { Tree } from "../ui/tree.js";
 import { icon } from "../ui/icon.js";
 import { archiveWorkspace, renameWorkspace } from "./workspace-dialogs.js";
-import { createSection, sectionMenu, moveSection } from "./section-dialogs.js";
+import { createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
 
 /** The workspace's own pages, folded under one heading so the sections have the room. */
 const SETTINGS = [
@@ -25,15 +26,24 @@ export class Shell {
     this.app = app;
     const store = app.store;
     this.sidebar = document.getElementById("sidebar");
-    this.tree = new Tree({
+    this.tree = sectionTree(app, {
       label: t("sections"),
-      onMove: (id, target, zone) => moveSection(app, id, target, zone),
-      canDrag: (it) => store.canSection("section.configure", it.id),
-      rowExtra: (it) => (store.canSection("section.configure", it.id) ? menuButton(t("actions"), () => sectionMenu(app, it.id), "btn btn-ghost btn-icon tree-menu") : null),
+      rowExtra: (it) =>
+        store.canSection("section.configure", it.id)
+          ? [
+              el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small tree-add", title: t("section_new_sub"), "aria-label": `${t("section_new_sub")}: ${it.label}`, onclick: () => createSection(app, it.id) }, icon("plus")),
+              menuButton(t("actions"), () => sectionMenu(app, it.id), "btn btn-ghost btn-icon tree-menu"),
+            ]
+          : null,
     });
     document.getElementById("ws-switch")?.addEventListener("click", (e) => openMenu(e.currentTarget, this.switcher()));
     // Redrawn on these changes, and by the app after every move to another address.
     for (const ev of ["sections", "mine"]) store.on(ev, () => this.render());
+  }
+
+  /** The section tree of the workspace, as `items` for a `Tree`. */
+  items() {
+    return sectionItems(this.app.store);
   }
 
   /** The current section from the address. */
@@ -44,20 +54,14 @@ export class Shell {
   render() {
     const { store } = this.app;
     const base = `/w/${store.ws.id}`;
-    const items = [];
-    const walk = (parent) => {
-      for (const s of store.childrenOf(parent)) {
-        items.push({ id: s.id, parent: parent ?? null, label: s.name, href: `${base}/s/${s.id}` });
-        walk(s.id);
-      }
-    };
-    walk(null);
+    const items = this.items();
     this.tree.render(items, this.current());
     const canTop = store.canWorkspace("section.configure") && !store.archived;
     const add = canTop ? el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small", title: t("section_new"), "aria-label": t("section_new"), onclick: () => createSection(this.app, null) }, icon("plus")) : null;
+    const whole = el("a", { class: "btn btn-ghost btn-icon btn-small", href: `${base}/structure`, title: t("structure_title"), "aria-label": t("structure_title") }, icon("folder"));
     fill(
       this.sidebar,
-      el("div", { class: "sidebar-head" }, el("span", {}, t("sections")), add),
+      el("div", { class: "sidebar-head" }, el("span", {}, t("sections")), el("span", { class: "sidebar-head-tools" }, whole, add)),
       items.length ? this.tree.node : el("p", { class: "sidebar-empty text-muted" }, t("no_sections")),
       this.settings(base),
     );
@@ -90,4 +94,36 @@ export class Shell {
     if (store.mine.owner && !store.archived) items.push({ label: t("ws_archive"), danger: true, run: () => archiveWorkspace(this.app) });
     return items;
   }
+}
+
+/** The sections in tree order, as `{ id, parent, label, href }`. */
+export function sectionItems(store) {
+  const base = `/w/${store.ws.id}`;
+  const items = [];
+  const walk = (parent) => {
+    for (const s of store.childrenOf(parent)) {
+      items.push({ id: s.id, parent: parent ?? null, label: s.name, href: `${base}/s/${s.id}` });
+      walk(s.id);
+    }
+  };
+  walk(null);
+  return items;
+}
+
+/** May sections be made somewhere here: at the top, or inside a section one sets up. The server checks the place itself. */
+function canPlace(store) {
+  if (store.archived) return false;
+  return store.canWorkspace("section.configure") || Object.values(store.mine.sections).some((atoms) => atoms.includes("section.configure"));
+}
+
+/** A tree of the sections: rows moved by drag and drop, section templates dropped in. */
+export function sectionTree(app, opts) {
+  const { store } = app;
+  return new Tree({
+    onMove: (id, target, zone) => moveSection(app, id, target, zone),
+    onPlace: (p, target, zone) => placeTemplate(app, p.item.id, target, zone),
+    accepts: (p) => p.type === "tree" || (p.type === "palette" && p.item.kind === "template" && canPlace(store)),
+    canDrag: (it) => store.canSection("section.configure", it.id),
+    ...opts,
+  });
 }

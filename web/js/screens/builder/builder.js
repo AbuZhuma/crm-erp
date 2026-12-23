@@ -16,13 +16,15 @@ import { tabs } from "../../ui/tabs.js";
 import { toast } from "../../ui/toast.js";
 import { Canvas } from "./canvas.js";
 import { drawPalette } from "./palette.js";
-import { drawStructure } from "./structure.js";
+import { TablesMode } from "./tables.js";
 import { drawProps } from "./props.js";
 import { later } from "./later.js";
 import { BuilderLock } from "./lock.js";
 
 const MODES = ["pages", "tables", "scheme"];
 const MODE_KEY = "builder-mode";
+/** Palette kinds that go only onto the tables mode. */
+const TABLE_KINDS = new Set(["process", "action", "rule"]);
 
 export class BuilderScreen {
   constructor(app, params) {
@@ -45,6 +47,7 @@ export class BuilderScreen {
     this.main = el("section", { class: "builder-col builder-main", "aria-label": t("structure") });
     this.props = el("aside", { class: "builder-col builder-props", "aria-label": t("properties") });
     this.canvas = new Canvas(this);
+    this.tables = new TablesMode(this);
     const { store } = app;
     const redraw = () => this.update();
     this.off = [
@@ -95,8 +98,6 @@ export class BuilderScreen {
     // Read only while someone else sets the section up: seen, not touched.
     const busy = Boolean(this.lock?.other);
     for (const col of [this.palette, this.main, this.props]) col.inert = busy;
-    this.palette.parentElement?.classList.toggle("is-scheme", this.mode === "scheme");
-    this.main.classList.toggle("is-canvas", this.mode === "pages");
     fill(this.palette, drawPalette(this));
     this.drawMain();
     fill(this.props, drawProps(this));
@@ -121,7 +122,8 @@ export class BuilderScreen {
       return this.canvas.node;
     }
     if (this.mode === "scheme") return later(this, "scheme", () => import("./scheme.js"), (m) => m.drawScheme(this));
-    return el("div", { class: "builder-tables" }, drawStructure(this));
+    this.tables.draw();
+    return this.tables.node;
   }
 
   setMode(mode) {
@@ -150,8 +152,24 @@ export class BuilderScreen {
     };
   }
 
+  /**
+   * A palette card starts to be dragged: a process, an action or a rule can go only onto
+   * the tables, so they are shown; there, what it fits is lit. Returns the payload.
+   */
+  dragStarted(p) {
+    if (TABLE_KINDS.has(p.item?.kind) && this.mode !== "tables") {
+      this.mode = "tables";
+      localStorage.setItem(MODE_KEY, this.mode);
+      this.pending = true;
+      this.drawMain();
+    }
+    if (this.mode === "tables") this.tables.mark(p);
+    return p;
+  }
+
   /** A drag ended: what changed while it went on is drawn now. */
   dragEnded() {
+    this.tables.unmark();
     if (this.pending) this.draw();
   }
 

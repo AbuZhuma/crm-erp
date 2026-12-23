@@ -1,6 +1,8 @@
 // A tree of items (sections). Keyboard: Up/Down move, Right opens or goes in, Left closes
-// or goes up, Enter opens. Rows can be dragged (ui/drag.js): before or after another row,
-// or into it — never into itself or its own branch.
+// or goes up, Enter opens. Rows are dragged by their handle (ui/drag.js): before or after
+// another row, shown by a line at the level they would land on, or into it, shown by the
+// future parent — never into itself or its own branch. A folded row held over opens.
+// Other things may be dropped too (`accepts`, `onPlace`): a section template, say.
 //
 // `items`: flat `{ id, parent, label, href }` in order; `open`: Set of expanded IDs.
 
@@ -9,23 +11,34 @@ import { draggable, dropZone } from "./drag.js";
 import { treeZone } from "./drag-geometry.js";
 import { icon } from "./icon.js";
 
+/** How long a folded row is held over before it opens, ms. */
+const OPEN_AFTER = 700;
+
 export class Tree {
-  constructor({ label, onMove, rowExtra, canDrag }) {
-    this.node = el("ul", { class: "tree", role: "tree", "aria-label": label });
+  constructor({ label, onMove, onPlace, accepts, rowExtra, canDrag, openKey = "tree-open" }) {
+    this.list = el("ul", { class: "tree", role: "tree", "aria-label": label });
+    this.mark = el("div", { class: "tree-mark", hidden: true });
+    this.node = el("div", { class: "tree-wrap" }, this.list, this.mark);
     this.onMove = onMove;
+    this.onPlace = onPlace;
+    this.accepts = accepts ?? ((p) => p.type === "tree");
     this.rowExtra = rowExtra;
     this.canDrag = canDrag;
-    this.open = new Set(JSON.parse(localStorage.getItem("tree-open") || "[]"));
-    this.node.addEventListener("keydown", (e) => this.key(e));
+    this.openKey = openKey;
+    this.saved = localStorage.getItem(openKey) !== null;
+    this.open = new Set(JSON.parse(localStorage.getItem(openKey) || "[]"));
+    this.hold = null;
+    this.list.addEventListener("keydown", (e) => this.key(e));
     dropZone(this.node, {
       over: (p, x, y) => this.over(p, x, y),
-      leave: () => this.clearDrop(),
-      drop: (p, hint) => this.dropped(p.id, hint),
+      leave: () => this.clearDrop(true),
+      drop: (p, hint) => this.dropped(p, hint),
     });
   }
 
   render(items, current) {
     this.items = items;
+    this.current = current;
     const byParent = new Map();
     for (const it of items) {
       const k = it.parent ?? "";
@@ -43,7 +56,13 @@ export class Tree {
       }
     };
     walk("", 0);
-    this.node.replaceChildren(...rows);
+    this.list.replaceChildren(...rows);
+  }
+
+  /** Every row with children open, unless the person has opened and closed rows here before. */
+  openAll(items) {
+    if (this.saved) return;
+    for (const it of items) if (it.parent) this.open.add(it.parent);
   }
 
   row(it, depth, kids, active) {
@@ -52,14 +71,16 @@ export class Tree {
       ? el("button", { type: "button", class: "tree-toggle", tabindex: "-1", "aria-hidden": "true", onclick: () => this.toggle(it.id) }, icon(this.open.has(it.id) ? "chevron-down" : "chevron-right"))
       : el("span", { class: "tree-toggle" });
     const link = el("a", { class: `tree-label${active ? " is-active" : ""}`, href: it.href, tabindex: active ? "0" : "-1" }, it.label);
+    const drag = this.canDrag?.(it);
     const li = el(
       "li",
       { class: "tree-row", role: "treeitem", "aria-expanded": expanded, "aria-current": active ? "page" : undefined, dataset: { id: it.id, depth: String(depth) } },
+      drag ? icon("grip", "tree-grip") : null,
       toggle,
       link,
       this.rowExtra?.(it),
     );
-    if (this.canDrag?.(it)) draggable(li, { start: () => ({ type: "tree", id: it.id }), label: () => it.label });
+    if (drag) draggable(li, { start: () => ({ type: "tree", id: it.id }), label: () => it.label });
     return li;
   }
 
@@ -67,11 +88,11 @@ export class Tree {
     if (this.open.has(id)) this.open.delete(id);
     else this.open.add(id);
     this.saveOpen();
-    this.render(this.items, this.node.querySelector(".tree-label.is-active")?.closest("li").dataset.id);
+    this.render(this.items, this.current);
   }
 
   key(e) {
-    const links = [...this.node.querySelectorAll(".tree-label")];
+    const links = [...this.list.querySelectorAll(".tree-label")];
     const i = links.indexOf(document.activeElement);
     if (i < 0) return;
     const li = links[i].closest("li");
@@ -87,35 +108,78 @@ export class Tree {
     else if (e.key === "ArrowRight" && li.getAttribute("aria-expanded") === "false") this.toggle(id);
     else if (e.key === "ArrowLeft" && li.getAttribute("aria-expanded") === "true") this.toggle(id);
     else if (e.key === "ArrowLeft" && item?.parent) {
-      const up = this.node.querySelector(`li[data-id="${CSS.escape(item.parent)}"] .tree-label`);
+      const up = this.list.querySelector(`li[data-id="${CSS.escape(item.parent)}"] .tree-label`);
       if (up) focus(up);
     } else return;
     e.preventDefault();
   }
 
-  /** Where a dragged row would go: next to the row under the pointer, or into it. */
+  /** Where a dragged thing would go: next to the row under the pointer, or into it. */
   over(payload, x, y) {
-    this.clearDrop();
-    if (payload.type !== "tree") return null;
+    this.clearDrop(false);
+    if (!this.accepts(payload)) return this.stopHold();
     const row = document.elementFromPoint(x, y)?.closest(".tree-row");
     const target = row?.dataset.id;
-    if (!target || !this.node.contains(row) || this.within(target, payload.id)) return null;
+    if (!target || !this.list.contains(row)) return this.stopHold();
+    if (payload.type === "tree" && this.within(target, payload.id)) {
+      this.stopHold();
+      return null;
+    }
     const zone = treeZone(row.getBoundingClientRect(), y);
-    row.dataset.drop = zone;
+    if (zone === "inside") {
+      row.dataset.drop = "inside";
+      this.holdOver(row, target);
+    } else {
+      this.stopHold();
+      this.showMark(row, zone);
+    }
     return { target, zone };
   }
 
-  /** Dropped into a folded row: it opens, so the moved one stays in sight. */
-  dropped(id, { target, zone }) {
+  /** The line where a row would land: at the target's level, after its open branch. */
+  showMark(row, zone) {
+    let edge = row;
+    if (zone === "after") {
+      const depth = Number(row.dataset.depth);
+      for (let n = row.nextElementSibling; n && Number(n.dataset.depth) > depth; n = n.nextElementSibling) edge = n;
+    }
+    const box = this.node.getBoundingClientRect();
+    const r = edge.getBoundingClientRect();
+    const left = row.querySelector(".tree-toggle").getBoundingClientRect().left - box.left;
+    this.mark.style.left = `${left}px`;
+    this.mark.style.width = `${Math.max(24, box.width - left - 8)}px`;
+    this.mark.style.top = `${(zone === "before" ? r.top : r.bottom) - box.top - 1}px`;
+    this.mark.hidden = false;
+  }
+
+  /** A folded row held over opens, so its children can be reached. */
+  holdOver(row, id) {
+    if (row.getAttribute("aria-expanded") !== "false") return this.stopHold();
+    if (this.hold?.id === id) return;
+    this.stopHold();
+    this.hold = { id, timer: setTimeout(() => ((this.hold = null), this.open.add(id), this.saveOpen(), this.render(this.items, this.current)), OPEN_AFTER) };
+  }
+
+  stopHold() {
+    if (this.hold) clearTimeout(this.hold.timer);
+    this.hold = null;
+    return null;
+  }
+
+  /** Dropped into a folded row: it opens, so what landed there stays in sight. */
+  dropped(payload, { target, zone }) {
+    this.stopHold();
     if (zone === "inside" && !this.open.has(target)) {
       this.open.add(target);
       this.saveOpen();
     }
-    this.onMove?.(id, target, zone);
+    if (payload.type === "tree") this.onMove?.(payload.id, target, zone);
+    else this.onPlace?.(payload, target, zone);
   }
 
   saveOpen() {
-    localStorage.setItem("tree-open", JSON.stringify([...this.open]));
+    this.saved = true;
+    localStorage.setItem(this.openKey, JSON.stringify([...this.open]));
   }
 
   /** Is `id` the item `root` or somewhere in its branch. */
@@ -124,7 +188,9 @@ export class Tree {
     return false;
   }
 
-  clearDrop() {
-    this.node.querySelectorAll("[data-drop]").forEach((n) => delete n.dataset.drop);
+  clearDrop(left) {
+    this.mark.hidden = true;
+    this.list.querySelectorAll("[data-drop]").forEach((n) => delete n.dataset.drop);
+    if (left) this.stopHold();
   }
 }

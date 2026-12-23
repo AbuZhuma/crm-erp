@@ -7,9 +7,9 @@ import { icon } from "../../ui/icon.js";
 import { actionList } from "../../ui/action-list.js";
 import { t, title } from "../../core/i18n.js";
 import { confirmDialog } from "../../ui/dialog.js";
-import { collectionMenu } from "../collection-dialogs.js";
+import { collectionMenu, renameCollection } from "../collection-dialogs.js";
 import { later } from "./later.js";
-import { newForm } from "./structure.js";
+import { newForm } from "./tables.js";
 import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js";
 import { processDef } from "../../core/processes.js";
 import { ruleProps } from "./rules.js";
@@ -48,7 +48,7 @@ function collectionProps(b, c) {
   return el(
     "div",
     { class: "props" },
-    propsTitle("table", t("collection"), c.name),
+    propsTitle("table", t("collection"), c.name, { b, rename: (name) => renameCollection(app, c.id, name) }),
     prop(t("kind_schema"), wikiLink(c.schema, title(schema?.title) || c.schema)),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
     processList(b, c, schema),
@@ -85,8 +85,40 @@ function processList(b, c, schema) {
   ];
 }
 
-/** The head of the settings: what it is, with its icon, and its name. */
-export const propsTitle = (mark, kind, name) => el("div", { class: "props-head" }, icon(mark, "props-icon"), el("div", { class: "props-names" }, el("span", { class: "props-kind text-muted" }, kind), el("h3", { class: "props-title" }, name)));
+/**
+ * The head of the settings: what it is, with its icon, and its name. With `rename` the
+ * name is a button that turns into a field: Enter or leaving it saves, Esc keeps it.
+ */
+export function propsTitle(mark, kind, name, { b = null, rename = null } = {}) {
+  const heading = el("h3", { class: "props-title" }, rename ? null : name);
+  if (rename) {
+    const edit = el("button", { type: "button", class: "props-title-edit", title: t("rename"), onclick: () => editName(b, heading, name, rename) }, el("span", {}, name), icon("edit"));
+    heading.append(edit);
+  }
+  return el("div", { class: "props-head" }, icon(mark, "props-icon"), el("div", { class: "props-names" }, el("span", { class: "props-kind text-muted" }, kind), heading));
+}
+
+function editName(b, heading, name, rename) {
+  const input = el("input", { class: "input props-title-input", value: name, maxlength: "100", "aria-label": t("rename") });
+  const release = b.holdDraw();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const typed = input.value.trim();
+    if (save && typed && typed !== name) await rename(typed);
+    release();
+    b.draw();
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") finish(true);
+    else if (e.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(true));
+  heading.replaceChildren(input);
+  input.focus();
+  input.select();
+}
 
 /** The page: its name, typed in place; its blocks; taking it away comes last. */
 function pageProps(b, page) {
