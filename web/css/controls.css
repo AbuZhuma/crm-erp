@@ -4,12 +4,15 @@
 /* Buttons ------------------------------------------------------------------------ */
 
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn:disabled:hover { background: var(--c-panel); }
-.btn-primary:disabled:hover { background: var(--c-accent); }
+.btn:disabled:hover { background: var(--c-tonal); color: var(--c-accent); }
+.btn-ghost:disabled:hover { background: transparent; }
+.btn-primary:disabled:hover { background: var(--c-accent); color: var(--c-accent-text); }
 .btn-icon { width: var(--control-h); padding: 0; font-size: var(--fs-md); }
-.btn-danger { color: var(--c-error); }
+.btn-danger, .btn-danger:hover, .btn-danger:disabled:hover { color: var(--c-error); }
+.btn-danger:not(.btn-ghost) { background: var(--c-error-bg); }
+.btn-danger:not(.btn-ghost):hover { background: var(--c-error-bg-hover); }
 .btn-danger.btn-primary { background: var(--c-error); border-color: var(--c-error); color: var(--c-accent-text); }
-.btn-danger.btn-primary:hover { background: var(--c-error); filter: brightness(0.9); }
+.btn-danger.btn-primary:hover { background: var(--c-error); color: var(--c-accent-text); filter: brightness(0.9); }
 
 /* Inputs --------------------------------------------------------------------------- */
 
@@ -62,7 +65,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 }
 .select > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-empty { color: var(--c-text-muted); }
-.select-arrow { color: var(--c-text-muted); }
+.select-arrow { width: 14px; height: 14px; color: var(--c-text-muted); }
 .select-box { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s1); }
 .select-search { width: 100%; max-width: none; }
 .select-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
@@ -87,6 +90,9 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 }
 .menu { display: flex; flex-direction: column; padding: var(--s1) 0; }
 .menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   padding: var(--s2) var(--s4);
   border: 0;
   background: none;
@@ -97,6 +103,8 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .menu-item:hover, .menu-item:focus-visible { background: var(--c-hover); box-shadow: none; }
 .menu-item:disabled { color: var(--c-text-muted); cursor: default; }
 .menu-item-danger { color: var(--c-error); }
+.menu-item .icon { color: var(--c-text-muted); }
+.menu-item-danger .icon { color: inherit; }
 .menu-sep { height: 1px; margin: var(--s1) 0; background: var(--c-border); }
 
 /* Calendar --------------------------------------------------------------------------------- */
@@ -199,9 +207,37 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 
 /* Small and link-like buttons ------------------------------------------------------- */
 
-.btn-small { height: 26px; padding: 0 var(--s2); font-size: var(--fs-sm); }
+.btn-small { height: 26px; gap: var(--s1); padding: 0 var(--s2); font-size: var(--fs-sm); }
+.btn-small .icon { width: 14px; height: 14px; }
 .btn-link { height: auto; padding: 0; border: 0; background: none; color: var(--c-accent); }
 .btn-link:hover { background: none; text-decoration: underline; }
 
 /* A filter of the view or block: shown, not removable here. */
 .chip-fixed { padding-right: var(--s2); border-style: dashed; background: var(--c-page); }
+
+/* Dragging (ui/drag.js): the thing stays dimmed in place, a small label follows the
+   pointer, the place it would land is marked by whoever receives it. --------------- */
+
+.is-draggable { cursor: grab; }
+.is-drag-source { opacity: 0.4; }
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none; }
+body.is-dragging.is-drag-blocked, body.is-dragging.is-drag-blocked * { cursor: no-drop !important; }
+.drag-ghost {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  max-width: 280px;
+  padding: var(--s1) var(--s2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--c-panel);
+  border: 1px solid var(--c-accent);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  pointer-events: none;
+}
+.drag-handle { touch-action: none; color: var(--c-text-muted); }

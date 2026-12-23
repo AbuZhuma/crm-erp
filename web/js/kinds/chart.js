@@ -62,6 +62,8 @@ export function draw(w, data) {
   const shown = all.filter((s) => !s.error).slice(0, MAX);
   const { lang } = w.app.ctx;
   if (!shown.length) return el("div", {}, broken.map(errorLine));
+  // Empty axes say nothing: no points, or only nothing and zeros, is said in words.
+  if (shown.every((s) => s.points.every((p) => p.v === null || Number(p.v) === 0))) return el("div", {}, broken.map(errorLine), el("p", { class: "text-muted widget-empty" }, t("widget_no_data")));
   const labels = labelsOf(w, shown[0]);
   const series = shown.map((s) => ({
     name: s.name,

@@ -1,9 +1,13 @@
 // A tree of items (sections). Keyboard: Up/Down move, Right opens or goes in, Left closes
-// or goes up, Enter opens. Rows can be dragged: before or after another row, or into it.
+// or goes up, Enter opens. Rows can be dragged (ui/drag.js): before or after another row,
+// or into it — never into itself or its own branch.
 //
 // `items`: flat `{ id, parent, label, href }` in order; `open`: Set of expanded IDs.
 
 import { el } from "../core/dom.js";
+import { draggable, dropZone } from "./drag.js";
+import { treeZone } from "./drag-geometry.js";
+import { icon } from "./icon.js";
 
 export class Tree {
   constructor({ label, onMove, rowExtra, canDrag }) {
@@ -13,6 +17,11 @@ export class Tree {
     this.canDrag = canDrag;
     this.open = new Set(JSON.parse(localStorage.getItem("tree-open") || "[]"));
     this.node.addEventListener("keydown", (e) => this.key(e));
+    dropZone(this.node, {
+      over: (p, x, y) => this.over(p, x, y),
+      leave: () => this.clearDrop(),
+      drop: (p, hint) => this.dropped(p.id, hint),
+    });
   }
 
   render(items, current) {
@@ -40,7 +49,7 @@ export class Tree {
   row(it, depth, kids, active) {
     const expanded = kids ? String(this.open.has(it.id)) : undefined;
     const toggle = kids
-      ? el("button", { type: "button", class: "tree-toggle", tabindex: "-1", "aria-hidden": "true", onclick: () => this.toggle(it.id) }, this.open.has(it.id) ? "▾" : "▸")
+      ? el("button", { type: "button", class: "tree-toggle", tabindex: "-1", "aria-hidden": "true", onclick: () => this.toggle(it.id) }, icon(this.open.has(it.id) ? "chevron-down" : "chevron-right"))
       : el("span", { class: "tree-toggle" });
     const link = el("a", { class: `tree-label${active ? " is-active" : ""}`, href: it.href, tabindex: active ? "0" : "-1" }, it.label);
     const li = el(
@@ -50,14 +59,14 @@ export class Tree {
       link,
       this.rowExtra?.(it),
     );
-    if (this.canDrag?.(it)) this.draggable(li, it);
+    if (this.canDrag?.(it)) draggable(li, { start: () => ({ type: "tree", id: it.id }), label: () => it.label });
     return li;
   }
 
   toggle(id) {
     if (this.open.has(id)) this.open.delete(id);
     else this.open.add(id);
-    localStorage.setItem("tree-open", JSON.stringify([...this.open]));
+    this.saveOpen();
     this.render(this.items, this.node.querySelector(".tree-label.is-active")?.closest("li").dataset.id);
   }
 
@@ -84,39 +93,35 @@ export class Tree {
     e.preventDefault();
   }
 
-  /* Drag and drop: the upper quarter of a row drops before it, the lower quarter after
-     it, the middle into it. */
-  draggable(li, it) {
-    li.draggable = true;
-    li.addEventListener("dragstart", (e) => {
-      e.dataTransfer.setData("text/x-tree", it.id);
-      e.dataTransfer.effectAllowed = "move";
-      li.classList.add("is-dragging");
-    });
-    li.addEventListener("dragend", () => {
-      li.classList.remove("is-dragging");
-      this.clearDrop();
-    });
-    li.addEventListener("dragover", (e) => {
-      if (!e.dataTransfer.types.includes("text/x-tree")) return;
-      e.preventDefault();
-      this.clearDrop();
-      li.dataset.drop = this.zone(li, e);
-    });
-    li.addEventListener("dragleave", () => delete li.dataset.drop);
-    li.addEventListener("drop", (e) => {
-      e.preventDefault();
-      const moved = e.dataTransfer.getData("text/x-tree");
-      const zone = this.zone(li, e);
-      this.clearDrop();
-      if (moved && moved !== it.id) this.onMove?.(moved, it.id, zone);
-    });
+  /** Where a dragged row would go: next to the row under the pointer, or into it. */
+  over(payload, x, y) {
+    this.clearDrop();
+    if (payload.type !== "tree") return null;
+    const row = document.elementFromPoint(x, y)?.closest(".tree-row");
+    const target = row?.dataset.id;
+    if (!target || !this.node.contains(row) || this.within(target, payload.id)) return null;
+    const zone = treeZone(row.getBoundingClientRect(), y);
+    row.dataset.drop = zone;
+    return { target, zone };
   }
 
-  zone(li, e) {
-    const r = li.getBoundingClientRect();
-    const y = (e.clientY - r.top) / r.height;
-    return y < 0.25 ? "before" : y > 0.75 ? "after" : "inside";
+  /** Dropped into a folded row: it opens, so the moved one stays in sight. */
+  dropped(id, { target, zone }) {
+    if (zone === "inside" && !this.open.has(target)) {
+      this.open.add(target);
+      this.saveOpen();
+    }
+    this.onMove?.(id, target, zone);
+  }
+
+  saveOpen() {
+    localStorage.setItem("tree-open", JSON.stringify([...this.open]));
+  }
+
+  /** Is `id` the item `root` or somewhere in its branch. */
+  within(id, root) {
+    for (let at = id; at; at = this.items.find((i) => i.id === at)?.parent) if (at === root) return true;
+    return false;
   }
 
   clearDrop() {

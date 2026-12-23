@@ -1,8 +1,9 @@
 // A menu of actions under a button. Arrows move, Enter runs, Esc closes.
-// Items: `{ label, run, danger?, disabled? }` or `"-"` for a separator.
+// Items: `{ label, run, icon?, danger?, disabled? }` or `"-"` for a separator.
 
 import { el } from "../core/dom.js";
 import { popover } from "./popover.js";
+import { icon } from "./icon.js";
 
 export function openMenu(anchor, items) {
   const buttons = [];
@@ -26,6 +27,7 @@ export function openMenu(anchor, items) {
           item.run();
         },
       },
+      item.icon ? icon(item.icon) : null,
       item.label,
     );
     buttons.push(b);
@@ -48,8 +50,8 @@ export function openMenu(anchor, items) {
   return pop;
 }
 
-/** A small "⋯" button (or one showing `text`) that opens a menu built when clicked. */
-export function menuButton(label, items, className = "btn btn-ghost btn-icon", text = "⋯") {
+/** A small "⋯" button (or one showing `content`) that opens a menu built when clicked. */
+export function menuButton(label, items, className = "btn btn-ghost btn-icon", content = icon("more")) {
   const b = el("button", {
     type: "button",
     class: className,
@@ -61,6 +63,6 @@ export function menuButton(label, items, className = "btn btn-ghost btn-icon", t
       e.stopPropagation();
       openMenu(b, items());
     },
-  }, text);
+  }, content);
   return b;
 }

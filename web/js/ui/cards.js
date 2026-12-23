@@ -32,7 +32,8 @@ export class CardGrid {
     this.rows = rows;
     this.more = more;
     this.empty.hidden = rows.length > 0;
-    this.empty.textContent = emptyText ?? "";
+    // A line of text, or a whole empty state with its action.
+    this.empty.replaceChildren(emptyText ?? "");
     this.node.scrollTop = 0;
     this.draw();
   }

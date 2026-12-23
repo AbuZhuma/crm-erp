@@ -60,7 +60,8 @@ export class DataTable {
     this.selected.clear();
     this.active.row = Math.min(this.active.row, Math.max(0, rows.length - 1));
     this.empty.hidden = rows.length > 0;
-    this.empty.textContent = emptyText ?? "";
+    // A line of text, or a whole empty state with its action.
+    this.empty.replaceChildren(emptyText ?? "");
     this.scroller.scrollTop = 0;
     this.draw();
     this.selectionChanged();

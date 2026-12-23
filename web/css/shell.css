@@ -72,13 +72,17 @@
   border-right: 1px solid var(--c-border);
 }
 .sidebar-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   padding: var(--s2) var(--s4);
   border-left: 3px solid transparent;
   color: var(--c-text);
 }
 .sidebar-item:hover { background: var(--c-hover); color: var(--c-text); text-decoration: none; }
 .sidebar-item.is-active { background: var(--c-selected); border-left-color: var(--c-accent); font-weight: 600; }
+.sidebar-item .icon { color: var(--c-text-muted); }
+.sidebar-item.is-active .icon { color: var(--c-accent); }
 
 /* Work area ---------------------------------------------------------------- */
 

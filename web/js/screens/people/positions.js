@@ -12,6 +12,7 @@ import { toast } from "../../ui/toast.js";
 import { nameDialog } from "../workspace-dialogs.js";
 import { actionList } from "../../ui/action-list.js";
 import { loadOrg, positionName, positionTree } from "./org.js";
+import { icon } from "../../ui/icon.js";
 
 export class PositionsScreen {
   constructor(app, params, query) {
@@ -79,7 +80,7 @@ export class PositionsScreen {
   }
 
   draw() {
-    fill(this.app.actions, this.org && this.can() ? el("button", { type: "button", class: "btn btn-primary", onclick: () => this.create(null) }, `+ ${t("position")}`) : null);
+    fill(this.app.actions, this.org && this.can() ? el("button", { type: "button", class: "btn btn-primary", onclick: () => this.create(null) }, icon("plus"), t("position")) : null);
     if (this.error) return fill(this.tree, el("p", { class: "message message-error" }, this.error));
     if (!this.org) return fill(this.tree, el("p", { class: "text-muted" }, t("loading")));
     const list = positionTree(this.org);
@@ -116,7 +117,7 @@ export class PositionsScreen {
       holders.length ? el("ul", { class: "plain-list" }, holders.map((m) => el("li", {}, m.user.username, " ", el("span", { class: "text-muted" }, m.user.public_id)))) : el("p", { class: "text-muted" }, t("position_empty")),
       this.can()
         ? actionList([
-            { label: `+ ${t("position_new_sub")}`, run: () => this.create(p.id) },
+            { label: t("position_new_sub"), icon: "plus", run: () => this.create(p.id) },
             { label: t("rename"), run: () => nameDialog(t("rename"), p.name, (name) => this.change(() => api.patch(this.store.path(`/positions/${p.id}`), { revision: p.revision, name }))) },
             { label: t("move"), run: () => this.moveDialog(p) },
             { label: t("position_archive"), danger: true, run: () => this.archive(p) },

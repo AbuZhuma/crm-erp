@@ -8,6 +8,8 @@ import { errorText } from "../core/errors.js";
 import { confirmDialog } from "../ui/dialog.js";
 import { toast } from "../ui/toast.js";
 import { createSection } from "./section-dialogs.js";
+import { icon } from "../ui/icon.js";
+import { emptyState } from "../ui/empty.js";
 
 /** Every section of the template in one command; then the first one opens. */
 async function useTemplate(app, space) {
@@ -57,17 +59,14 @@ export class overviewScreen {
     if (first) return queueMicrotask(() => this.app.router.go(`/w/${store.ws.id}/s/${first.id}`, { replace: true }));
     this.app.setTitle(store.ws.name);
     const canCreate = store.canWorkspace("section.configure") && !store.archived;
-    fill(
-      this.app.body,
-      el(
-        "div",
-        { class: "empty-state" },
-        el("h2", {}, t("ws_empty")),
-        el("p", { class: "text-muted" }, canCreate ? t("ws_empty_text") : t("ws_empty_reader")),
-        canCreate ? el("button", { type: "button", class: "btn btn-primary", onclick: () => createSection(this.app, null) }, t("section_new")) : null,
-        templates(this.app),
-      ),
-    );
+    const start = emptyState({
+      icon: "folder",
+      title: t("ws_empty"),
+      text: canCreate ? t("ws_empty_text") : t("ws_empty_reader"),
+      actions: [canCreate ? el("button", { type: "button", class: "btn btn-primary", onclick: () => createSection(this.app, null) }, icon("plus"), t("section_new")) : null],
+    });
+    start.append(templates(this.app) ?? "");
+    fill(this.app.body, start);
   }
 
   destroy() {

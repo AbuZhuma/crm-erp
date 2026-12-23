@@ -6,6 +6,7 @@ import { el } from "../core/dom.js";
 import { t, language } from "../core/i18n.js";
 import { openCalendar } from "../ui/datepicker.js";
 import { addDays, read, setDay, shown, value, watch } from "./today-data.js";
+import { icon } from "../ui/icon.js";
 
 const LOCALES = { ru: "ru-RU", en: "en-US" };
 
@@ -42,9 +43,9 @@ export function draw(w, data) {
   const nav = el(
     "div",
     { class: "today-nav" },
-    el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("today_prev"), title: t("today_prev"), onclick: () => go(addDays(data.day, -1)) }, "‹"),
+    el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("today_prev"), title: t("today_prev"), onclick: () => go(addDays(data.day, -1)) }, icon("chevron-left")),
     el("button", { type: "button", class: "btn btn-ghost today-day", "aria-haspopup": "dialog", title: t("today_pick"), onclick: pick }, dayTitle(data.day)),
-    el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("today_next"), title: t("today_next"), onclick: () => go(addDays(data.day, 1)) }, "›"),
+    el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("today_next"), title: t("today_next"), onclick: () => go(addDays(data.day, 1)) }, icon("chevron-right")),
     isToday ? el("span", { class: "today-badge" }, t("today_is_today")) : el("button", { type: "button", class: "btn btn-small", onclick: () => go(data.today) }, t("today_back")),
   );
   const note = data.day > data.today ? el("p", { class: "text-muted today-note" }, t("today_ahead")) : null;

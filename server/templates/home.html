@@ -10,27 +10,39 @@
     <p class="message message-error" role="alert">{{ e }}</p>
     {%- endif %}
     <form class="home-new-form" method="post" action="/workspaces/new">
-      <label class="field">
-        <span class="field-label">{{ t.home_new_name }}</span>
-        <input class="input" name="name" value="{{ name }}" maxlength="100" required autocomplete="off">
-      </label>
+      <div class="home-new-row">
+        <label class="field">
+          <span class="field-label">{{ t.home_new_name }}</span>
+          <input class="input" name="name" value="{{ name }}" maxlength="100" required autocomplete="off">
+        </label>
+        <button type="submit" class="btn btn-primary">{{ t.home_create }}</button>
+      </div>
       {%- if !spaces.is_empty() %}
-      <label class="field">
-        <span class="field-label">{{ t.home_new_template }}</span>
-        <select class="input" name="template">
-          <option value="">{{ t.home_template_none }}</option>
+      <fieldset class="tpl-pick">
+        <legend class="field-label">{{ t.home_new_template }}</legend>
+        <div class="tpl-list">
+          <label class="tpl-card">
+            <input type="radio" name="template" value=""{% if template.is_empty() %} checked{% endif %}>
+            <span class="tpl-name">{{ t.home_template_none }}</span>
+            <span class="tpl-text">{{ t.home_template_none_text }}</span>
+          </label>
           {%- for s in spaces %}
-          <option value="{{ s.0 }}">{{ s.1 }}</option>
+          <label class="tpl-card">
+            <input type="radio" name="template" value="{{ s.id }}"{% if template == s.id %} checked{% endif %}>
+            <span class="tpl-name">{{ s.title }}</span>
+            <span class="tpl-text">{{ s.description }}</span>
+            <span class="tpl-meta">{{ s.sections }}</span>
+          </label>
           {%- endfor %}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       {%- endif %}
-      <button type="submit" class="btn btn-primary">{{ t.home_create }}</button>
     </form>
     <p class="text-muted home-limit">{{ limit_text }}</p>
   </section>
   {%- if active.is_empty() && archived.is_empty() %}
   <section class="panel empty-state">
+    <svg class="icon empty-state-icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-folder"/></svg>
     <h2 class="empty-state-title">{{ t.home_empty_title }}</h2>
     <p class="text-muted">{{ t.home_empty_text }}</p>
   </section>

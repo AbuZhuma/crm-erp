@@ -6,6 +6,7 @@ import { t, title } from "../core/i18n.js";
 import { formatValue } from "../fields/index.js";
 import { formatDateTime } from "../core/format.js";
 import { sourceCollection, sourceRecords } from "./records.js";
+import { icon } from "../ui/icon.js";
 
 export const load = (w) => sourceRecords(w);
 
@@ -27,7 +28,7 @@ function cell(w, col, row) {
 export function draw(w, data) {
   const { store } = w.app;
   const coll = sourceCollection(w);
-  if (store.canCollection("records.create", coll) && !store.archived) w.tools(el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => w.add(coll) }, `+ ${t("widget_add")}`));
+  if (store.canCollection("records.create", coll) && !store.archived) w.tools(el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => w.add(coll) }, icon("plus"), t("widget_add")));
   if (!data.items.length) return el("p", { class: "text-muted widget-empty" }, t("records_none"));
   const cols = columnsOf(w, coll);
   const [first, ...rest] = cols;

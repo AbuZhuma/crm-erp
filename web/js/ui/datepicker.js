@@ -5,6 +5,7 @@ import { el } from "../core/dom.js";
 import { t, language } from "../core/i18n.js";
 import { formatDate, isoDate, parseDate } from "../core/format.js";
 import { popover } from "./popover.js";
+import { icon } from "./icon.js";
 
 const LOCALES = { ru: "ru-RU", en: "en-US" };
 
@@ -53,9 +54,9 @@ export function openCalendar(anchor, value, onPick) {
   const draw = () => {
     const [y, m] = focus.split("-").map(Number);
     head.replaceChildren(
-      el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("cal_prev"), onclick: () => move(addMonths(focus, -1)) }, "‹"),
+      el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("cal_prev"), onclick: () => move(addMonths(focus, -1)) }, icon("chevron-left")),
       el("span", { class: "cal-title" }, monthName.format(new Date(Date.UTC(y, m - 1, 1)))),
-      el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("cal_next"), onclick: () => move(addMonths(focus, 1)) }, "›"),
+      el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("cal_next"), onclick: () => move(addMonths(focus, 1)) }, icon("chevron-right")),
     );
     const days = monthGrid(y, m, mondayFirst);
     const names = days.slice(0, 7).map((d) => el("span", { class: "cal-dow" }, dayName.format(new Date(`${d.iso}T00:00:00Z`))));
@@ -103,7 +104,7 @@ export function openCalendar(anchor, value, onPick) {
 export function dateInput({ value = null, label, onChange }) {
   const lang = language();
   const input = el("input", { class: "input date-input", value: value ? formatDate(value, lang) : "", placeholder: t("date_placeholder"), "aria-label": label, autocomplete: "off" });
-  const button = el("button", { type: "button", class: "btn btn-ghost btn-icon date-button", tabindex: "-1", "aria-label": t("cal_open") }, "▦");
+  const button = el("button", { type: "button", class: "btn btn-ghost btn-icon date-button", tabindex: "-1", "aria-label": t("cal_open") }, icon("calendar"));
   const node = el("span", { class: "date-field" }, input, button);
   const get = () => parseDate(input.value, lang);
   const set = (iso) => {

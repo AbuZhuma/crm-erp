@@ -15,10 +15,27 @@
   align-items: start;
 }
 
-/* Empty state ---------------------------------------------------------------- */
+/* Empty state: an icon, what will be here, one action to start with (ui/empty.js) ---- */
 
-.empty-state { padding: var(--s6) var(--s5); text-align: center; }
+.empty-state { display: flex; flex-direction: column; align-items: center; padding: var(--s6) var(--s5); text-align: center; }
+.empty-state-icon { width: 32px; height: 32px; margin-bottom: var(--s3); color: var(--c-border-strong); stroke-width: 1.25; }
 .empty-state-title { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.empty-state .text-muted { max-width: 480px; }
+.empty-actions { display: flex; justify-content: center; gap: var(--s2); margin-top: var(--s4); }
+
+/* Icons from web/icons.svg (ui/icon.js): lines in the colour of the text around them --- */
+
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -3px;
+}
 
 /* Text ------------------------------------------------------------------------ */
 
@@ -39,28 +56,31 @@
 .message-warning { color: var(--c-warning); background: var(--c-warning-bg); }
 .message-info { color: var(--c-info); background: var(--c-info-bg); }
 
-/* Buttons ------------------------------------------------------------------------- */
+/* Buttons: one filled main action on a screen; the rest have no frame, a light tint
+   (.btn) or none (.btn-ghost, for toolbars and icons). Danger is red text. ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   height: var(--control-h);
-  padding: 0 var(--s4);
-  border: 1px solid var(--c-border-strong);
+  padding: 0 var(--s3);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--c-panel);
+  background: var(--c-tonal);
   color: var(--c-accent);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
-.btn:hover { background: var(--c-hover); text-decoration: none; }
+.btn:hover { background: var(--c-tonal-hover); color: var(--c-accent-hover); text-decoration: none; }
 .btn-primary { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-accent-text); }
 .btn-primary:hover { background: var(--c-accent-hover); border-color: var(--c-accent-hover); color: var(--c-accent-text); }
-.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost { background: transparent; }
+.btn-ghost:hover { background: var(--c-hover); }
 .btn-on-dark { color: var(--c-shell-text); }
-.btn-on-dark:hover { background: rgba(255, 255, 255, 0.12); }
+.btn-on-dark:hover { background: rgba(255, 255, 255, 0.12); color: var(--c-shell-text); }
 
 /* Forms ---------------------------------------------------------------------------- */
 

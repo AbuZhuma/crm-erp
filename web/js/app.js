@@ -73,6 +73,8 @@ function lazy(load, name) {
   let Kind = null;
   return async (params, query) => {
     const mine = ++asked;
+    // The side panel marks where the person is at once, not after the module comes.
+    app.shell.render();
     try {
       Kind ??= (await load())[name];
     } catch {

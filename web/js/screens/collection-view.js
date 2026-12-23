@@ -12,6 +12,8 @@ import { formatValue, typeOf } from "../fields/index.js";
 import { DataTable } from "../ui/table/table.js";
 import { CardGrid } from "../ui/cards.js";
 import { menuButton, openMenu } from "../ui/menu.js";
+import { icon } from "../ui/icon.js";
+import { emptyState } from "../ui/empty.js";
 import { toast } from "../ui/toast.js";
 import { exportItems } from "./export.js";
 import { META, isDefault, loadState, nextSort, resetState, saveState } from "./table-state.js";
@@ -65,7 +67,7 @@ export class CollectionView {
     this.selection = el("div", { class: "cv-selection", hidden: true });
     this.right = el("div", { class: "cv-tools" });
     this.live = new LiveRows(this);
-    this.node = el("div", { class: "cv" }, el("div", { class: "cv-bar" }, this.search, el("button", { type: "button", class: "btn", onclick: () => this.addFilter() }, `+ ${t("filter")}`), this.chips, this.selection, el("span", { class: "cv-spacer" }), this.count, this.right), this.live.node, this.table.node);
+    this.node = el("div", { class: "cv" }, el("div", { class: "cv-bar" }, this.search, el("button", { type: "button", class: "btn btn-ghost", onclick: () => this.addFilter() }, icon("filter"), t("filter")), this.chips, this.selection, el("span", { class: "cv-spacer" }), this.count, this.right), this.live.node, this.table.node);
     const { store } = app;
     this.off = [
       // Without a collection: all were read again (a change that came in real time).
@@ -160,12 +162,23 @@ export class CollectionView {
     const cards = this.kind === "core.cards";
     fill(
       this.right,
-      el("button", { type: "button", class: "btn", "aria-haspopup": "dialog", onclick: (e) => openColumns(e.currentTarget, this.state.columns, (id) => this.labelOf(id), (columns) => this.setState({ columns }, false)) }, cards ? t("card_fields") : t("columns")),
-      cards ? menuButton(t("sort_by"), () => this.sortMenu(), "btn cv-sort", `${t("sort_by")} ▾`) : null,
+      el("button", { type: "button", class: "btn btn-ghost", "aria-haspopup": "dialog", onclick: (e) => openColumns(e.currentTarget, this.state.columns, (id) => this.labelOf(id), (columns) => this.setState({ columns }, false)) }, icon("columns"), cards ? t("card_fields") : t("columns")),
+      cards ? menuButton(t("sort_by"), () => this.sortMenu(), "btn btn-ghost cv-sort", [icon("sort"), t("sort_by")]) : null,
       menuButton(t("view_more"), () => [{ label: t("view_reset"), run: () => this.reset() }, ...exportItems(this)]),
       ...tableActions(this.app, this.id),
-      this.can("records.create") ? el("button", { type: "button", class: "btn btn-primary", title: `${t("record_new")} (N)`, onclick: () => this.onNew() }, `+ ${t("record")}`) : null,
+      this.can("records.create") ? el("button", { type: "button", class: "btn btn-primary", title: `${t("record_new")} (N)`, onclick: () => this.onNew() }, icon("plus"), t("record")) : null,
     );
+  }
+
+  /** What an empty table says: nothing made yet, or nothing fits what is asked. */
+  emptyNote(filtered) {
+    if (filtered) {
+      const own = this.state.filters.length || this.state.q.trim();
+      const clear = own ? el("button", { type: "button", class: "btn", onclick: () => ((this.search.value = ""), this.setState({ q: "", filters: [] })) }, t("filters_clear")) : null;
+      return emptyState({ icon: "search", title: t("nothing_found"), text: own ? t("nothing_found_text") : null, actions: [clear] });
+    }
+    const add = this.can("records.create") ? el("button", { type: "button", class: "btn", onclick: () => this.onNew() }, icon("plus"), t("record_new")) : null;
+    return emptyState({ icon: "table", title: t("records_none"), text: t("records_none_text"), actions: [add] });
   }
 
   /** Cards have no header to click: sort is chosen from a menu. */
@@ -248,7 +261,7 @@ export class CollectionView {
     if (seq !== this.seq) return;
     this.cursor = page.next_cursor;
     const filtered = this.state.filters.length || this.state.q.trim() || this.fixed.length;
-    this.table.setRows(page.items, Boolean(page.next_cursor), filtered ? t("nothing_found") : t("records_none"));
+    this.table.setRows(page.items, Boolean(page.next_cursor), page.items.length ? null : this.emptyNote(filtered));
     this.countRows(seq, page);
   }
 

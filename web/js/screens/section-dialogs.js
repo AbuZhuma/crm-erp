@@ -83,8 +83,10 @@ export function moveSection(app, id, targetId, zone) {
   if (!moved || !target) return;
   if (zone === "inside") return update(app, id, { parent_id: targetId });
   const parent = target.parent_id ?? null;
-  let at = target.position + (zone === "after" ? 1 : 0);
-  if ((moved.parent_id ?? null) === parent && moved.position < at) at -= 1;
+  // The place among the siblings without the moved one, by their order now: the stored
+  // positions may still be those from before the last move, until the list is read again.
+  const siblings = store.childrenOf(parent).filter((s) => s.id !== id);
+  const at = siblings.findIndex((s) => s.id === targetId) + (zone === "after" ? 1 : 0);
   return update(app, id, { parent_id: parent, position: at });
 }
 

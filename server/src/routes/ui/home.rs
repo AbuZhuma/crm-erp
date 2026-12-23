@@ -37,8 +37,17 @@ struct HomeTpl {
     limit_text: String,
     error: Option<String>,
     name: String,
-    /// Workspace templates: ID and title.
-    spaces: Vec<(String, String)>,
+    /// The template chosen before a refusal; empty for none.
+    template: String,
+    spaces: Vec<SpaceItem>,
+}
+
+/// A workspace template as the form offers it.
+struct SpaceItem {
+    id: String,
+    title: String,
+    description: String,
+    sections: String,
 }
 
 #[derive(Deserialize)]
@@ -46,7 +55,7 @@ pub struct HomeQuery {
     error: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct NewWorkspace {
     name: String,
     /// A workspace template; empty for none.
@@ -71,7 +80,10 @@ pub async fn show(
 ) -> AppResult {
     let code = q.error.as_deref().map(known_error);
     let who = user.clone();
-    personal(page(&state, t, user, code, String::new()).await, &who)
+    personal(
+        page(&state, t, user, code, NewWorkspace::default()).await,
+        &who,
+    )
 }
 
 /// Error codes come back through the address, so only known ones are shown.
@@ -100,7 +112,7 @@ async fn page(
     t: Locale,
     user: User,
     error: Option<&'static str>,
-    name: String,
+    typed: NewWorkspace,
 ) -> AppResult {
     let c = caller(user.clone());
     let list = state
@@ -123,7 +135,14 @@ async fn page(
         .reg
         .spaces
         .values()
-        .map(|s| (s.id.clone(), s.title.get(t.code).to_string()))
+        .map(|s| SpaceItem {
+            id: s.id.clone(),
+            title: s.title.get(t.code).to_string(),
+            description: s.description.get(t.code).to_string(),
+            sections: t
+                .home_template_sections
+                .replace("{}", &s.sections.len().to_string()),
+        })
         .collect();
     let page = HomeTpl {
         spaces,
@@ -132,7 +151,8 @@ async fn page(
         limit_text: t.home_limit.replace("{}", &limit.to_string()),
         active,
         archived,
-        name,
+        name: typed.name,
+        template: typed.template,
         t,
     };
     render(StatusCode::OK, page)
@@ -159,7 +179,7 @@ pub async fn create(
             let id = ws["id"].as_str().unwrap_or_default();
             Ok(Redirect::to(&format!("/w/{id}")).into_response())
         }
-        Err(code) => page(&state, t, user, Some(code), form.name).await,
+        Err(code) => page(&state, t, user, Some(code), form).await,
     }
 }
 

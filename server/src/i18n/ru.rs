@@ -62,6 +62,8 @@ pub static STRINGS: Strings = Strings {
     home_new_name: "Название",
     home_new_template: "Шаблон",
     home_template_none: "Пустое пространство",
+    home_template_none_text: "Разделы соберёте сами: из шаблонов разделов или с нуля.",
+    home_template_sections: "Разделов: {}",
     home_create: "Создать",
     home_limit: "Своих активных пространств — до {}.",
     home_mine: "моё",

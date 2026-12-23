@@ -61,6 +61,8 @@ pub static STRINGS: Strings = Strings {
     home_new_name: "Name",
     home_new_template: "Template",
     home_template_none: "Empty workspace",
+    home_template_none_text: "You put the sections together yourself: from section templates or from scratch.",
+    home_template_sections: "Sections: {}",
     home_create: "Create",
     home_limit: "Up to {} active workspaces of your own.",
     home_mine: "mine",

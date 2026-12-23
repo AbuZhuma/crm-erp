@@ -10,6 +10,7 @@ import { menuButton } from "../../ui/menu.js";
 import { tabs } from "../../ui/tabs.js";
 import { loadOrg, positionName, table } from "./org.js";
 import { inviteDialog, leaveDialog, positionsDialog, removeDialog, revokeInvitation, transferDialog } from "./member-dialogs.js";
+import { icon } from "../../ui/icon.js";
 
 const GROUPS = {
   active: ["active"],
@@ -69,7 +70,7 @@ export class MembersScreen {
     fill(
       this.app.actions,
       live && this.org && !store.mine.owner ? el("button", { type: "button", class: "btn", onclick: () => leaveDialog(this.app, this.org) }, t("leave")) : null,
-      live && this.org && store.canWorkspace("members.invite") ? el("button", { type: "button", class: "btn btn-primary", onclick: () => inviteDialog(this.app, this.org, () => this.load()) }, `+ ${t("invite")}`) : null,
+      live && this.org && store.canWorkspace("members.invite") ? el("button", { type: "button", class: "btn btn-primary", onclick: () => inviteDialog(this.app, this.org, () => this.load()) }, icon("plus"), t("invite")) : null,
     );
   }
 

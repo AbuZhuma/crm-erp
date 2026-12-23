@@ -78,6 +78,7 @@ button.dt-head-button:hover { color: var(--c-text); }
 .dt:not(:focus-within) .dt-cell.is-active { box-shadow: none; }
 .dt-loading { color: var(--c-text-muted); }
 .dt-empty { padding: var(--s6) var(--s5); text-align: center; color: var(--c-text-muted); }
+.dt-empty:has(.empty-state) { padding: 0; color: var(--c-text); }
 
 /* Editing in a cell: the editor floats over the cell */
 .dt-editor {

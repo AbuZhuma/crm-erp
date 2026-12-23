@@ -10,6 +10,7 @@ import { confirmDialog } from "../../ui/dialog.js";
 import { toast } from "../../ui/toast.js";
 import { actionList } from "../../ui/action-list.js";
 import { LEVELS, atomLabel, atoms, isActionAtom, isStepAtom, levelLabel, loadOrg, roleName } from "./org.js";
+import { icon } from "../../ui/icon.js";
 
 const NEW = "new";
 
@@ -61,7 +62,7 @@ export class RolesScreen {
   }
 
   draw() {
-    fill(this.app.actions, this.org && this.can() ? el("button", { type: "button", class: "btn btn-primary", onclick: () => this.choose(NEW) }, `+ ${t("role")}`) : null);
+    fill(this.app.actions, this.org && this.can() ? el("button", { type: "button", class: "btn btn-primary", onclick: () => this.choose(NEW) }, icon("plus"), t("role")) : null);
     if (this.error) return fill(this.list, el("p", { class: "message message-error" }, this.error));
     if (!this.org) return fill(this.list, el("p", { class: "text-muted" }, t("loading")));
     const roles = [...this.org.roles.values()];

@@ -4,6 +4,7 @@
 import { el, debounce } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { popover } from "./popover.js";
+import { icon } from "./icon.js";
 
 export class Select {
   constructor({ options = [], load, value = null, label, empty = t("choose"), allowClear = true, onChange, disabled = false }) {
@@ -44,7 +45,7 @@ export class Select {
 
   show() {
     const o = this.known.get(this.value);
-    this.node.replaceChildren(el("span", { class: o ? "" : "select-empty" }, o ? o.label : this.value ?? this.empty), el("span", { class: "select-arrow", "aria-hidden": "true" }, "▾"));
+    this.node.replaceChildren(el("span", { class: o ? "" : "select-empty" }, o ? o.label : this.value ?? this.empty), icon("chevron-down", "select-arrow"));
   }
 
   async openList(typed = "") {

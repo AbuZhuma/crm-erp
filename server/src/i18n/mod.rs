@@ -104,6 +104,8 @@ strings! {
     home_new_name,
     home_new_template,
     home_template_none,
+    home_template_none_text,
+    home_template_sections,
     home_create,
     home_limit,
     home_mine,

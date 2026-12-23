@@ -7,6 +7,7 @@ import { t } from "../core/i18n.js";
 import { formatDate } from "../core/format.js";
 import { menuButton } from "../ui/menu.js";
 import { daysBetween, read, shown, tableName, value, watch } from "./today-data.js";
+import { icon } from "../ui/icon.js";
 
 export const load = read;
 
@@ -19,8 +20,8 @@ function addTools(w, data) {
   const skip = new Set(w.block.skip ?? []);
   const tables = data.sources.filter((s) => s.role === "dated" && s.create && !skip.has(s.collection)).map((s) => s.collection);
   const add = (coll) => w.add(coll, { day: data.day });
-  if (tables.length === 1) w.tools(el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => add(tables[0]) }, `+ ${t("widget_add")}`));
-  else if (tables.length > 1) w.tools(menuButton(t("widget_add"), () => tables.map((c) => ({ label: tableName(store, c), run: () => add(c) })), "btn btn-ghost btn-small", `+ ${t("widget_add")} ▾`));
+  if (tables.length === 1) w.tools(el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => add(tables[0]) }, icon("plus"), t("widget_add")));
+  else if (tables.length > 1) w.tools(menuButton(t("widget_add"), () => tables.map((c) => ({ label: tableName(store, c), run: () => add(c) })), "btn btn-ghost btn-small", [icon("plus"), t("widget_add"), icon("chevron-down")]));
 }
 
 function ofDay(w, data) {

@@ -10,6 +10,7 @@ import { confirmDialog, openDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import { nameDialog } from "./workspace-dialogs.js";
+import { icon } from "../ui/icon.js";
 
 const LATIN = {
   а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k",
@@ -198,7 +199,7 @@ export async function userFieldsDialog(app, collId) {
   await openDialog({
     title: t("own_fields_of", { name: c.name }),
     wide: true,
-    body: el("div", { class: "form" }, el("p", { class: "text-muted" }, t("own_fields_text")), list, el("div", {}, el("button", { type: "button", class: "btn", onclick: () => addField(app, collId) }, `+ ${t("field_new")}`))),
+    body: el("div", { class: "form" }, el("p", { class: "text-muted" }, t("own_fields_text")), list, el("div", {}, el("button", { type: "button", class: "btn", onclick: () => addField(app, collId) }, icon("plus"), t("field_new")))),
     actions: [{ label: t("close"), primary: true }],
   });
   off();

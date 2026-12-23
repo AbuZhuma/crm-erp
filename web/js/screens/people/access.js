@@ -13,6 +13,7 @@ import { tabs } from "../../ui/tabs.js";
 import { toast } from "../../ui/toast.js";
 import { atomLabel, effectBadge, loadOrg, roleName, scopeLabel, scopeOptions, subjectLabel, subjectOptions, table } from "./org.js";
 import { addAssignment, addGrant, addRule } from "./access-dialogs.js";
+import { icon } from "../../ui/icon.js";
 
 const TABS = ["assignments", "grants", "visibility"];
 
@@ -66,7 +67,7 @@ export class AccessScreen {
     const add = { assignments: addAssignment, grants: addGrant, visibility: addRule }[this.tab];
     const label = { assignments: t("assignment_new"), grants: t("grant_new"), visibility: t("rule_new") }[this.tab];
     const can = this.org && this.store.canWorkspace("access.manage") && !this.store.archived;
-    fill(this.app.actions, explain, can ? el("button", { type: "button", class: "btn btn-primary", onclick: () => add(this.app, this.org, () => this.load()) }, `+ ${label}`) : null);
+    fill(this.app.actions, explain, can ? el("button", { type: "button", class: "btn btn-primary", onclick: () => add(this.app, this.org, () => this.load()) }, icon("plus"), label) : null);
   }
 
   draw() {
@@ -120,7 +121,7 @@ export class AccessScreen {
         toast(errorText(e), { kind: "error" });
       }
     };
-    return { cls: "table-actions", node: el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("delete"), title: t("delete"), onclick: run }, "×") };
+    return { cls: "table-actions", node: el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("delete"), title: t("delete"), onclick: run }, icon("close")) };
   }
 
   assignments() {

@@ -5,6 +5,8 @@
 import { el, fill } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { menuButton } from "../ui/menu.js";
+import { icon } from "../ui/icon.js";
+import { emptyState } from "../ui/empty.js";
 import { tabs } from "../ui/tabs.js";
 import { CollectionView } from "./collection-view.js";
 import { PageView } from "./page-view.js";
@@ -61,8 +63,8 @@ export class SectionScreen {
     this.app.setTitle(section.name);
     fill(
       this.app.actions,
-      this.canConfigure() ? el("a", { class: "btn", href: `${this.base}/build` }, t("builder")) : null,
-      this.canConfigure() ? menuButton(t("actions"), () => sectionMenu(this.app, this.id), "btn btn-icon") : null,
+      this.canConfigure() ? el("a", { class: "btn", href: `${this.base}/build` }, icon("builder"), t("builder")) : null,
+      this.canConfigure() ? menuButton(t("actions"), () => sectionMenu(this.app, this.id), "btn btn-ghost btn-icon") : null,
     );
     this.pages = store.pagesIn(this.id);
     if (this.pages.length) this.showPage(query);
@@ -125,7 +127,7 @@ export class SectionScreen {
     const { store } = this;
     const list = this.collections();
     const canAdd = this.canConfigure();
-    const add = canAdd ? el("button", { type: "button", class: "tab tab-add", title: t("collection_new"), "aria-label": t("collection_new"), onclick: () => createCollection(this.app, this.id) }, "+") : null;
+    const add = canAdd ? el("button", { type: "button", class: "tab tab-add", title: t("collection_new"), "aria-label": t("collection_new"), onclick: () => createCollection(this.app, this.id) }, icon("plus")) : null;
     const configure = this.current && store.canCollection("section.configure", this.current) && !store.archived ? menuButton(t("actions"), () => collectionMenu(this.app, this.current), "btn btn-ghost btn-icon tab-menu") : null;
     if (!list.length && !canAdd) return fill(this.tabsNode);
     fill(this.tabsNode, tabs(list.map((c) => ({ id: c.id, label: c.name, href: `${this.base}?c=${c.id}` })), this.current, { label: t("collections"), extra: [configure, add].filter(Boolean) }));
@@ -136,13 +138,17 @@ export class SectionScreen {
     const canAdd = this.canConfigure();
     fill(
       this.main,
-      el(
-        "div",
-        { class: "empty-state" },
-        el("h2", {}, t("section_empty")),
-        el("p", { class: "text-muted" }, canAdd ? t("section_empty_text") : t("section_empty_reader")),
-        canAdd ? el("div", { class: "empty-actions" }, el("button", { type: "button", class: "btn btn-primary", onclick: () => createCollection(this.app, this.id) }, t("collection_new")), el("a", { class: "btn", href: `${this.base}/build` }, t("builder"))) : null,
-      ),
+      emptyState({
+        icon: "table",
+        title: t("section_empty"),
+        text: canAdd ? t("section_empty_text") : t("section_empty_reader"),
+        actions: canAdd
+          ? [
+              el("button", { type: "button", class: "btn btn-primary", onclick: () => createCollection(this.app, this.id) }, icon("plus"), t("collection_new")),
+              el("a", { class: "btn", href: `${this.base}/build` }, icon("builder"), t("builder")),
+            ]
+          : [],
+      }),
     );
   }
 

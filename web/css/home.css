@@ -1,8 +1,33 @@
 /* The home page: making a workspace and the list of workspaces. */
 
-.home { display: flex; flex-direction: column; gap: var(--s4); max-width: 1080px; }
-.home-new-form { display: flex; align-items: flex-end; gap: var(--s3); flex-wrap: wrap; }
-.home-new-form .input { width: 320px; }
+.home { display: flex; flex-direction: column; gap: var(--s4); }
+.home-new-form { display: flex; flex-direction: column; gap: var(--s4); }
+.home-new-row { display: flex; align-items: flex-end; gap: var(--s3); flex-wrap: wrap; }
+.home-new-row .input { width: 360px; }
+
+/* Templates as cards to choose from: a radio button each, so it works without scripts. */
+.tpl-pick { margin: 0; padding: 0; border: 0; min-width: 0; }
+.tpl-pick legend { padding: 0; margin-bottom: var(--s1); }
+.tpl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s3); }
+.tpl-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s1) var(--s2);
+  align-content: start;
+  padding: var(--s3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-panel);
+  cursor: pointer;
+}
+.tpl-card:hover { border-color: var(--c-border-strong); background: var(--c-hover); }
+.tpl-card:has(input:checked) { border-color: var(--c-accent); background: var(--c-selected); }
+.tpl-card:has(input:focus-visible) { box-shadow: var(--focus); }
+.tpl-card input { grid-row: 1 / span 3; align-self: start; margin: 3px 0 0; accent-color: var(--c-accent); }
+.tpl-card > span { grid-column: 2; }
+.tpl-name { font-weight: 600; }
+.tpl-text { color: var(--c-text-muted); font-size: var(--fs-sm); }
+.tpl-meta { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .home-limit { margin: var(--s2) 0 0; font-size: var(--fs-sm); }
 .home-subtitle { font-size: var(--fs-md); margin-top: var(--s2); }
 

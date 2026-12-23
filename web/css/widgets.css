@@ -14,9 +14,11 @@
 }
 .widget-head { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s2) var(--s3) 0; }
 .widget-title { flex: 1; min-width: 0; font-size: var(--fs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.widget-tools { display: flex; gap: var(--s1); }
+/* The tools' text lines up with the edge of what the widget shows, not their padding. */
+.widget-tools { display: flex; gap: var(--s1); margin-right: calc(-1 * var(--s2)); }
 .widget-body { flex: 1; padding: var(--s2) var(--s3) var(--s3); min-width: 0; }
 .widget-error, .widget-empty { margin: 0; }
+.widget-empty { padding: var(--s2) 0; }
 
 /* Numbers and shares */
 .widget-numbers { display: flex; flex-direction: column; gap: var(--s2); }
