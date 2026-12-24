@@ -1,0 +1,5 @@
+id = "study.goals"
+title = { ru = "Цели", en = "Goals" }
+kind = "core.table"
+requires = ["study.goal"]
+columns = ["metric", "value", "period", "note"]

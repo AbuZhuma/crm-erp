@@ -2,7 +2,7 @@
 //! in time, choices to make a series by option. The same rules check package files and
 //! the field series a block chooses.
 
-use super::def::{Agg, MetricDef};
+use super::def::{Agg, MetricDef, Part};
 use crate::fields::Field;
 use crate::views::Fields;
 
@@ -66,6 +66,13 @@ fn splits(fields: &Fields, id: &str) -> bool {
         .is_some_and(|f| matches!(f.def.type_id.as_str(), "core.choice" | "core.ref"))
 }
 
+fn op_name(op: Agg) -> String {
+    serde_json::to_value(op)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
 /// What is wrong with a metric over these fields; empty: nothing.
 pub fn problems(m: &MetricDef, fields: &Fields) -> Vec<String> {
     let mut out = Vec::new();
@@ -83,10 +90,20 @@ pub fn problems(m: &MetricDef, fields: &Fields) -> Vec<String> {
         (None, false) => {}
     }
     match &m.by {
-        Some(by) => match (date_kind(fields, &by.field), by.period) {
-            (Some(_), None) => out.push(format!("by: `{}` is a date; add a period", by.field)),
-            (None, Some(_)) => out.push(format!("by: `{}` is not a date field", by.field)),
-            (None, None) if !splits(fields, &by.field) => out.push(format!(
+        Some(by) => match (date_kind(fields, &by.field), by.period, by.part) {
+            (_, Some(_), Some(_)) => out.push("by: a period or a part, not both".into()),
+            (Some(DateKind::Day), None, Some(Part::Hour)) => out.push(format!(
+                "by: `{}` is a date without time: no hours",
+                by.field
+            )),
+            (Some(_), None, None) => out.push(format!(
+                "by: `{}` is a date; add a period or a part",
+                by.field
+            )),
+            (None, Some(_), _) | (None, _, Some(_)) => {
+                out.push(format!("by: `{}` is not a date field", by.field))
+            }
+            (None, None, None) if !splits(fields, &by.field) => out.push(format!(
                 "by: `{}` is not a date, choice or reference field",
                 by.field
             )),
@@ -96,7 +113,37 @@ pub fn problems(m: &MetricDef, fields: &Fields) -> Vec<String> {
         None => {}
     }
     if op == Agg::Streak && m.by.as_ref().is_some_and(|b| b.period.is_none()) {
-        out.push("streak: `by` must be a date".into());
+        out.push("streak: `by` must be a date with a period".into());
+    }
+    if let Some(split) = &m.split {
+        if !splits(fields, &split.field) {
+            out.push(format!(
+                "split: `{}` is not a choice or reference field",
+                split.field
+            ));
+        }
+        if m.by.as_ref().is_some_and(|b| b.field == split.field) {
+            out.push("split: the same field as `by`".into());
+        }
+        if op == Agg::Streak {
+            out.push("split: not for a streak".into());
+        }
+    }
+    if let Some(d) = &m.date {
+        if date_kind(fields, d).is_none() {
+            out.push(format!("date: `{d}` is not a date field"));
+        }
+    }
+    if op.by_days() {
+        if m.range_field().is_none() {
+            out.push(format!("{}: give a date (`by` or `date`)", op_name(op)));
+        }
+        if m.by.as_ref().is_some_and(|b| b.period.is_none()) {
+            out.push(format!(
+                "{}: `by` may only be periods of a date",
+                op_name(op)
+            ));
+        }
     }
     if let Some(sign) = &m.sign {
         if op != Agg::Sum {

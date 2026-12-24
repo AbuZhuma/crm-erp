@@ -81,6 +81,8 @@ impl Loader {
                 lines: f.lines,
                 source: f.source,
                 chart: f.chart,
+                ratio: f.ratio,
+                transform: f.transform,
             },
         );
         Ok(())
@@ -134,6 +136,9 @@ impl Loader {
                 None => out.push(format!("`{}` shows records: give [source]", w.kind)),
             }
         }
+        if w.transform.is_some() && w.kind != "core.chart" {
+            out.push("transform: for charts".into());
+        }
         if w.lines.len() > MAX_LINES || (!w.lines.is_empty() && w.kind != "core.chart") {
             out.push(format!("lines: up to {MAX_LINES}, on charts only"));
         }
@@ -148,11 +153,15 @@ impl Loader {
 
     fn series_problems(&self, w: &WidgetDef) -> Vec<String> {
         let mut out = Vec::new();
-        let want = match w.kind.as_str() {
-            "core.number" => 1..=1,
-            "core.progress" => 2..=2,
+        let want = match (w.kind.as_str(), w.ratio) {
+            (_, Some(_)) => 2..=2,
+            ("core.number" | "core.calendar" | "core.share" | "core.pivot", _) => 1..=1,
+            ("core.progress", _) => 2..=2,
             _ => 1..=MAX_SERIES,
         };
+        if w.ratio.is_some() && !matches!(w.kind.as_str(), "core.number" | "core.chart") {
+            out.push("ratio: for numbers and charts".into());
+        }
         if !want.contains(&w.series.len()) {
             out.push(format!(
                 "series: {} to {} for `{}`",

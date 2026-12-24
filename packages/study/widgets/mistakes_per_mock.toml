@@ -1,0 +1,21 @@
+id = "study.mistakes_per_mock"
+kind = "core.chart"
+title = { ru = "Ошибок на пробник ОРТ", en = "Mistakes per ORT mock" }
+chart = "bar"
+ratio = "per"
+
+[[targets]]
+key = "mistakes"
+requires = ["study.mistake"]
+
+[[targets]]
+key = "mocks"
+requires = ["study.ort_mock"]
+
+[[series]]
+metric = "study.mistakes_weekly"
+target = "mistakes"
+
+[[series]]
+metric = "study.ort_mocks_weekly"
+target = "mocks"

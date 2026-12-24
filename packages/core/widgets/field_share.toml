@@ -1,0 +1,11 @@
+id = "core.field_share"
+kind = "core.share"
+title = { ru = "Доля по полю", en = "Field share" }
+
+[[targets]]
+key = "table"
+requires = ["*"]
+
+[[series]]
+metric = "core.field_series"
+target = "table"

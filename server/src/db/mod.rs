@@ -95,6 +95,28 @@ fn configure(conn: &Connection) -> rusqlite::Result<()> {
             })
         },
     )?;
+    // `crm_part(date or moment, part, tz)`: the weekday or the hour, for metrics by
+    // part of the day or week (docs/027).
+    conn.create_scalar_function(
+        "crm_part",
+        3,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| {
+            use rusqlite::types::ValueRef;
+            let part: String = ctx.get(1)?;
+            let tz: String = ctx.get(2)?;
+            Ok(match ctx.get_raw(0) {
+                ValueRef::Text(t) => {
+                    let day = std::str::from_utf8(t).ok();
+                    crate::metrics::buckets::sql_part(day, None, &part, &tz)
+                }
+                ValueRef::Integer(ms) => {
+                    crate::metrics::buckets::sql_part(None, Some(ms), &part, &tz)
+                }
+                _ => None,
+            })
+        },
+    )?;
     extra::register(conn)
 }
 

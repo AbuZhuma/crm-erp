@@ -45,6 +45,18 @@
   --c-series-2: #f47230;
   --c-series-3: #00b894;
   --c-series-4: #f2a600;
+  /* 5 to 8 for groups of a second breakdown; every pair of the eight stays apart for
+     protan, deutan and tritan sight (OKLab distance 8 or more, docs/027) */
+  --c-series-5: #6c4bb4;
+  --c-series-6: #c2408a;
+  --c-series-7: #8c6239;
+  --c-series-8: #1b3f8b;
+  /* one hue from light to dark, for amounts: the calendar of days */
+  --c-heat-0: #eef1f4;
+  --c-heat-1: #cfe1f7;
+  --c-heat-2: #94bdee;
+  --c-heat-3: #4f8fdf;
+  --c-heat-4: #1d5fb8;
   --c-goal: #5b6f82;
 
   /* type */

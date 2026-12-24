@@ -1,0 +1,11 @@
+id = "study.time_pivot"
+kind = "core.pivot"
+title = { ru = "Направления × недели", en = "Directions × weeks" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_split"
+target = "sessions"

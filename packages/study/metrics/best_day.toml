@@ -1,0 +1,5 @@
+id = "study.best_day"
+title = { ru = "Лучший день", en = "Best day" }
+requires = ["study.session"]
+value = { op = "best", field = "duration" }
+date = "start"

@@ -8,6 +8,7 @@ pub mod cache;
 pub mod def;
 pub mod fields;
 pub mod result;
+pub mod transform;
 pub mod widget;
 
 /// A target every schema fits: the general field chart works on any table.

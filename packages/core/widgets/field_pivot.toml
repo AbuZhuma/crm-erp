@@ -1,0 +1,11 @@
+id = "core.field_pivot"
+kind = "core.pivot"
+title = { ru = "Сводная по полю", en = "Field pivot" }
+
+[[targets]]
+key = "table"
+requires = ["*"]
+
+[[series]]
+metric = "core.field_series"
+target = "table"

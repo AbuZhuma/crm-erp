@@ -1,0 +1,11 @@
+id = "study.best_day_number"
+kind = "core.number"
+title = { ru = "Лучший день", en = "Best day" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.best_day"
+target = "sessions"

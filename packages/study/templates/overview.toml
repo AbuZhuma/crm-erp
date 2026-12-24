@@ -43,3 +43,71 @@ width = 2
 widget = "study.mistakes_chart"
 targets = { ort = "study.ort/mistakes", ielts = "study.ielts/mistakes", sat = "study.sat/mistakes", kyrgyz = "study.kyrgyz/mistakes" }
 width = 4
+
+[[pages]]
+name = { ru = "Время и цели", en = "Time and goals" }
+
+[[pages.blocks]]
+widget = "study.time_number"
+targets = { sessions = "study.schedule/sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.per_day_number"
+targets = { sessions = "study.schedule/sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.best_day_number"
+targets = { sessions = "study.schedule/sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.mocks_number"
+targets = { mocks = "study.ort/mocks" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.time_stacked"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_share_bars"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_days"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "today.plan_fact"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_weekdays"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_hours"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_calendar"
+targets = { sessions = "study.schedule/sessions" }
+width = 4
+
+[[pages.blocks]]
+widget = "study.time_pivot"
+targets = { sessions = "study.schedule/sessions" }
+width = 4
+
+[[pages.blocks]]
+widget = "study.mistakes_per_mock"
+targets = { mistakes = "study.ort/mistakes", mocks = "study.ort/mocks" }
+width = 2

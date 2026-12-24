@@ -1,0 +1,6 @@
+id = "study.time_share"
+title = { ru = "Доля времени по направлениям", en = "Share of time by direction" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "direction" }
+date = "start"

@@ -1,0 +1,12 @@
+id = "study.time_days"
+kind = "core.chart"
+title = { ru = "Время по дням, среднее за 7 дней", en = "Time by day, 7-day average" }
+transform = "avg7"
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_daily"
+target = "sessions"

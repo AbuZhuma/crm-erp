@@ -6,7 +6,7 @@ use rusqlite::types::Value as Sql;
 use rusqlite::{params_from_iter, Connection};
 
 use super::record_list::{filters_sql, Filter};
-use crate::metrics::def::{Agg, Period};
+use crate::metrics::def::{Agg, Part, Period};
 use crate::packages::Schema;
 
 /// How rows are grouped.
@@ -16,6 +16,12 @@ pub enum Key {
     Bucket {
         column: String,
         period: Period,
+        tz: String,
+    },
+    /// By the weekday or the hour of a date column, in the zone `tz`.
+    Part {
+        column: String,
+        part: Part,
         tz: String,
     },
     /// By the value of a choice column.
@@ -36,6 +42,8 @@ pub struct MetricSql<'a> {
     /// A choice column and a JSON list of its options that count negative.
     pub sign: Option<(String, String)>,
     pub key: Key,
+    /// The column of the second breakdown: one group per its value.
+    pub split: Option<String>,
     /// `column >= from AND column < to`: the range of the series.
     pub range: Option<(String, Sql, Sql)>,
     /// What "latest" means for `last`: a date column or `created_at`.
@@ -44,9 +52,11 @@ pub struct MetricSql<'a> {
 
 /// One group: its key (a period start or an option), its currency, the aggregate (none
 /// for counts) and the number of values in it.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     pub key: Option<String>,
+    /// The value of the second breakdown.
+    pub group: Option<String>,
     pub currency: Option<String>,
     pub value: Option<i64>,
     pub n: i64,
@@ -58,6 +68,7 @@ fn q(c: &str) -> String {
 
 struct Built {
     key: String,
+    group: String,
     currency: String,
     value: String,
     cond: String,
@@ -84,10 +95,23 @@ fn build(m: &MetricSql) -> Built {
             let z = push(&mut values, Sql::Text(tz.clone()));
             format!("crm_bucket({}, {p}, {z})", q(column))
         }
+        Key::Part { column, part, tz } => {
+            cond += &format!(" AND {} IS NOT NULL", q(column));
+            let p = push(&mut values, Sql::Text(part.name().to_string()));
+            let z = push(&mut values, Sql::Text(tz.clone()));
+            format!("crm_part({}, {p}, {z})", q(column))
+        }
         Key::Column(c) => {
             cond += &format!(" AND {} IS NOT NULL", q(c));
             q(c)
         }
+    };
+    let group = match &m.split {
+        Some(c) => {
+            cond += &format!(" AND {} IS NOT NULL", q(c));
+            q(c)
+        }
+        None => "NULL".to_string(),
     };
     if let Some((column, from, to)) = &m.range {
         let f = push(&mut values, from.clone());
@@ -112,6 +136,7 @@ fn build(m: &MetricSql) -> Built {
     let currency = m.currency.as_deref().map_or("NULL".to_string(), q);
     Built {
         key,
+        group,
         currency,
         value,
         cond,
@@ -125,9 +150,10 @@ pub fn aggregate(conn: &Connection, m: &MetricSql) -> Result<Vec<Row>> {
     let table = q(&m.schema.table);
     let sql = if m.agg == Agg::Last {
         format!(
-            "SELECT k, c, v, 1 FROM (SELECT {k} AS k, {c} AS c, {v} AS v, ROW_NUMBER() OVER \
-             (PARTITION BY {k}, {c} ORDER BY {o} DESC, id DESC) AS rn FROM {table}{cond}) WHERE rn = 1",
+            "SELECT k, g, c, v, 1 FROM (SELECT {k} AS k, {g} AS g, {c} AS c, {v} AS v, ROW_NUMBER() OVER \
+             (PARTITION BY {k}, {g}, {c} ORDER BY {o} DESC, id DESC) AS rn FROM {table}{cond}) WHERE rn = 1",
             k = b.key,
+            g = b.group,
             c = b.currency,
             v = b.value,
             o = q(&m.order),
@@ -136,13 +162,16 @@ pub fn aggregate(conn: &Connection, m: &MetricSql) -> Result<Vec<Row>> {
     } else {
         let agg = match m.agg {
             Agg::Count | Agg::Streak => "NULL".to_string(),
-            Agg::Sum | Agg::Avg | Agg::Last => format!("SUM({})", b.value),
+            Agg::Sum | Agg::Avg | Agg::Last | Agg::PerDay | Agg::Best => {
+                format!("SUM({})", b.value)
+            }
             Agg::Min => format!("MIN({})", b.value),
             Agg::Max => format!("MAX({})", b.value),
         };
         format!(
-            "SELECT {k} AS k, {c} AS c, {agg}, COUNT(*) FROM {table}{cond} GROUP BY k, c",
+            "SELECT {k} AS k, {g} AS g, {c} AS c, {agg}, COUNT(*) FROM {table}{cond} GROUP BY k, g, c",
             k = b.key,
+            g = b.group,
             c = b.currency,
             cond = b.cond
         )
@@ -151,9 +180,10 @@ pub fn aggregate(conn: &Connection, m: &MetricSql) -> Result<Vec<Row>> {
     let rows = stmt.query_map(params_from_iter(b.values), |r| {
         Ok(Row {
             key: r.get(0)?,
-            currency: r.get(1)?,
-            value: r.get(2)?,
-            n: r.get(3)?,
+            group: r.get(1)?,
+            currency: r.get(2)?,
+            value: r.get(3)?,
+            n: r.get(4)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -178,4 +208,31 @@ pub fn version(conn: &Connection, collection_id: &str) -> Result<i64> {
     Ok(conn
         .prepare_cached("SELECT COALESCE(MAX(seq), 0) FROM changes WHERE collection_id = ?1")?
         .query_row([collection_id], |r| r.get(0))?)
+}
+
+/// The earliest value of a date column among a collection's live records.
+pub enum Earliest {
+    Text(String),
+    Ms(i64),
+}
+
+pub fn earliest(
+    conn: &Connection,
+    table: &str,
+    collection_id: &str,
+    column: &str,
+) -> Result<Option<Earliest>> {
+    let sql = format!(
+        "SELECT MIN({c}) FROM {t} WHERE collection_id = ?1 AND deleted_at IS NULL",
+        c = q(column),
+        t = q(table)
+    );
+    let v: rusqlite::types::Value = conn
+        .prepare_cached(&sql)?
+        .query_row([collection_id], |r| r.get(0))?;
+    Ok(match v {
+        Sql::Text(s) => Some(Earliest::Text(s)),
+        Sql::Integer(ms) => Some(Earliest::Ms(ms)),
+        _ => None,
+    })
 }

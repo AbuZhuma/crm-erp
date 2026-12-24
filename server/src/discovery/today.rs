@@ -20,6 +20,14 @@ pub fn add(doc: &mut Json) {
     paths["/workspaces/{ws}/today/report"] = json!({
         "put": op("today.report", TAG, "The report of a task on a day (not ahead of today), found or made in one command: never two for one task and day", vec![ws(), idempotency_key()], Some(reference("TodayReport")), vec![ok("200", "The report", reference("TodayItem"))]),
     });
+    paths["/workspaces/{ws}/today/plan"] = json!({
+        "get": op("today.plan", TAG, "Plan and fact of duties over days: each day a task repeats on (from the day it was made, up to today) is one duty, done when its report of that day says so; misses are past duties not done", vec![
+            ws(),
+            query_param("from", "A date, YYYY-MM-DD; this week's Monday without it", json!({ "type": "string", "format": "date" })),
+            query_param("to", "A date, YYYY-MM-DD; at most 400 days after `from`", json!({ "type": "string", "format": "date" })),
+            query_param("by", "A field of the tasks to group by; `direction` without it", json!({ "type": "string" })),
+        ], None, vec![ok("200", "Planned, done, missed and pending; groups, days and the latest 50 misses", json!({ "type": "object" }))]),
+    });
     paths["/workspaces/{ws}/collections/{id}/export"] = json!({
         "get": op("collections.export", TAG, "The table as CSV (up to 50 000 rows): the filters and sort of the record list, only fields you read; dates and money as stored", vec![
             ws(), path_param("id", "Collection ID"),

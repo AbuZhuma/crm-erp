@@ -238,6 +238,10 @@ pub fn router() -> Router<AppState> {
             get(metrics::of_collection),
         )
         .route(
+            &format!("{ws}/collections/{{id}}/query"),
+            post(metrics::query_collection),
+        )
+        .route(
             &format!("{ws}/pages/{{id}}/blocks/{{n}}/data"),
             get(metrics::block_data),
         )
@@ -248,6 +252,7 @@ pub fn router() -> Router<AppState> {
         )
         .route(&format!("{ws}/today"), get(today::day))
         .route(&format!("{ws}/today/report"), put(today::report))
+        .route(&format!("{ws}/today/plan"), get(today::plan))
         .route(
             &format!("{ws}/stopwatch"),
             get(stopwatch::mine)

@@ -1,0 +1,18 @@
+id = "core.goal"
+title = { ru = "Цель", en = "Goal" }
+
+# A goal of a metric (docs/027): «10 hours of ORT a week», «ORT score 235». The options
+# of `metric` are IDs of metrics; `period` is day, week, month, quarter or year, none for
+# a value that does not add up (a score). A goal of time is in hours.
+
+[[fields]]
+id = "metric"
+type = "core.choice"
+
+[[fields]]
+id = "value"
+type = "core.decimal"
+
+[[fields]]
+id = "period"
+type = "core.choice"

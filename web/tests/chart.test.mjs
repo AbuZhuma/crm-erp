@@ -73,3 +73,20 @@ test("a point with no neighbours gets a dot", () => {
   ]);
   assert.deepEqual(alonePoints([], x, y), []);
 });
+
+test("stacked bars sit one on another and the axis holds their totals", async () => {
+  const { chartLayout, stackTotals } = await import("../js/ui/chart-layout.js");
+  const series = [
+    [1, 2, null],
+    [3, 0, 4],
+  ];
+  assert.deepEqual(stackTotals(series), [4, 2, 4]);
+  const lay = chartLayout({ series, width: 400, height: 200, stacked: true });
+  const [low, high] = lay.marks.map((m) => m.bars);
+  // The second sits on the first: its bottom is the first's top.
+  assert.equal(Math.round(high[0].y + high[0].h), Math.round(low[0].y));
+  assert.equal(high[1], null, "zero is no bar");
+  assert.equal(low[2], null);
+  assert.equal(low[0].x, high[0].x, "one column per point");
+  assert.ok(lay.ticks.at(-1).v >= 4);
+});

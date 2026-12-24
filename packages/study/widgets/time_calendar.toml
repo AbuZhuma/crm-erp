@@ -1,0 +1,11 @@
+id = "study.time_calendar"
+kind = "core.calendar"
+title = { ru = "Календарь занятий", en = "Study calendar" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_daily"
+target = "sessions"

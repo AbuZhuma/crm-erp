@@ -1,0 +1,5 @@
+id = "study.time_daily"
+title = { ru = "Время по дням", en = "Time by day" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", period = "day" }

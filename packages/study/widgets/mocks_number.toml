@@ -1,0 +1,11 @@
+id = "study.mocks_number"
+kind = "core.number"
+title = { ru = "Пробников ОРТ", en = "ORT mocks" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.ort_mock"]
+
+[[series]]
+metric = "study.ort_mock_count"
+target = "mocks"

@@ -2,7 +2,8 @@
 // section with the block's settings over the view's own. The block a person last worked
 // in is the active one: "N" makes a record there, and its form shows records of its
 // collection in the panel. Widget blocks one after another share a grid of four columns,
-// each as wide as its block says (docs/023).
+// each as wide as its block says (docs/023). Over them, the range of days they show
+// (docs/027), loaded with its module only on a page that counts something.
 
 import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
@@ -20,6 +21,9 @@ export class PageView {
     this.widgets = [];
     this.active = null;
     this.node = el("div", { class: "page-blocks" });
+    this.range = null;
+    const counts = page.blocks.some((b) => b.widget && countsDays(app.store, b.widget));
+    this.ranged = counts ? this.rangeBar() : null;
     page.blocks.forEach((b, n) => (b.widget ? this.addWidget(b, n, onOpen, onNew) : this.add(b, n, onOpen, onNew)));
     this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length);
     if (!this.blocks.length && !this.widgets.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
@@ -52,11 +56,31 @@ export class PageView {
   /** A widget; its records open in the panel like those of a table on the page. */
   addWidget(b, n, onOpen, onNew) {
     const pick = (collId) => (this.active = { n, collId, form: null });
-    const w = new WidgetBlock(this.app, this.page, n, b, { onOpen: (row, collId) => (pick(collId), onOpen(row, this.active)), onNew: (collId, start) => (pick(collId), onNew(this.active, start)) });
+    const w = new WidgetBlock(this.app, this.page, n, b, {
+      onOpen: (row, collId) => (pick(collId), onOpen(row, this.active)),
+      onNew: (collId, start) => (pick(collId), onNew(this.active, start)),
+      range: () => this.range,
+      ranged: this.ranged,
+    });
     let grid = this.node.lastElementChild;
     if (!grid?.classList.contains("widget-grid")) this.node.append((grid = el("div", { class: "widget-grid" })));
     grid.append(w.node);
     this.widgets.push(w);
+  }
+
+  /** The range bar at the top; widgets ask again when it changes. */
+  async rangeBar() {
+    try {
+      const { RangeBar } = await import("./range-bar.js");
+      const bar = new RangeBar(this.app, this.page.id, (range) => {
+        this.range = range;
+        for (const w of this.widgets) w.view.reload();
+      });
+      this.range = bar.range;
+      this.node.prepend(bar.node);
+    } catch {
+      // Without the bar the widgets show their own ranges.
+    }
   }
 
   /** The block records of a collection are shown from: the active one if it fits. */
@@ -82,4 +106,10 @@ export class PageView {
     for (const b of this.blocks) b.view.destroy();
     for (const w of this.widgets) w.destroy();
   }
+}
+
+/** Does a widget count over days, so the page's range applies: metrics, or plan and fact. */
+function countsDays(store, id) {
+  const def = store.catalog.widgets.find((w) => w.id === id);
+  return Boolean(def?.series?.length) || def?.widget_kind === "today.plan";
 }

@@ -1,7 +1,8 @@
 // A widget block of a page (docs/023): its frame and title, and the kind that draws it,
 // loaded the first time a page shows one. What it shows is read again when records of
 // its tables change — at most once a second, and only while the block is on screen and
-// the tab is open; changes seen while hidden are read once it is shown again.
+// the tab is open; changes seen while hidden are read once it is shown again. The page's
+// range of days (docs/027) goes with every question; the server keeps a block's own.
 
 import * as api from "../core/api.js";
 import { el, fill } from "../core/dom.js";
@@ -22,8 +23,11 @@ function kindModule(store, kind) {
 }
 
 export class WidgetBlock {
-  /** `onOpen(row, collId)`, `onNew(collId)`: what a list does with its records. */
-  constructor(app, page, n, block, { onOpen, onNew }) {
+  /**
+   * `onOpen(row, collId)`, `onNew(collId)`: what a list does with its records; `range()`:
+   * the page's range of days, once `ranged` (a promise) has settled.
+   */
+  constructor(app, page, n, block, { onOpen, onNew, range = () => null, ranged = null }) {
     this.app = app;
     this.page = page;
     this.n = n;
@@ -41,13 +45,22 @@ export class WidgetBlock {
     this.state = {};
     this.toolsNode = el("div", { class: "widget-tools" });
     this.body = el("div", { class: "widget-body" }, el("p", { class: "text-muted" }, t("loading")));
-    const name = this.def ? title(this.def.title) : block.widget;
+    const name = block.title || (this.def ? title(this.def.title) : block.widget);
     this.node = el("section", { class: `widget span-${Math.min(4, Math.max(1, block.width ?? 2))}`, "aria-label": name }, el("header", { class: "widget-head" }, el("h2", { class: "widget-title" }, name), this.toolsNode), this.body);
+    this.ranged = ranged;
+    const url = () => this.app.store.path(`/pages/${this.page.id}/blocks/${this.n}/data`);
     this.view = {
       app,
       def: this.def,
       block,
       state: this.state,
+      get range() {
+        return range();
+      },
+      today: () => range()?.today ?? null,
+      /** The block's data with these query parameters instead of the page's range. */
+      data: (params) => api.get(url(), params),
+      params: () => range()?.params ?? [],
       open: onOpen,
       add: onNew,
       tools: (...nodes) => this.toolsNode.append(...nodes),
@@ -94,8 +107,9 @@ export class WidgetBlock {
     let kind;
     let data;
     try {
+      if (this.ranged) await this.ranged;
       kind = await kindModule(this.app.store, this.def.widget_kind);
-      data = kind.load ? await kind.load(this.view) : await api.get(this.app.store.path(`/pages/${this.page.id}/blocks/${this.n}/data`));
+      data = kind.load ? await kind.load(this.view) : await this.view.data(this.view.params());
       // What a kind needs besides the data (titles of records) is read before drawing.
       if (kind.ready && seq === this.seq) await kind.ready(this.view, data);
     } catch (e) {

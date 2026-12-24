@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::def::{FieldSeries, Period};
+use super::def::{FieldSeries, Period, Transform};
 use crate::fields::I18n;
 use crate::process::rule::RuleTarget;
 use crate::views::{Filter, Sort};
@@ -30,6 +30,9 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
     ("core.number", "number", Data::Metrics),
     ("core.chart", "chart", Data::Metrics),
     ("core.progress", "progress", Data::Metrics),
+    ("core.calendar", "calendar", Data::Metrics),
+    ("core.pivot", "pivot", Data::Metrics),
+    ("core.share", "share", Data::Metrics),
     ("core.countdown", "countdown", Data::Records),
     ("core.list", "list", Data::Records),
     ("today.header", "today-head", Data::Own(&["today.task"])),
@@ -41,6 +44,7 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
         "today-dated",
         Data::Own(&["today.deadline", "today.countdown"]),
     ),
+    ("today.plan", "today-plan", Data::Own(&["today.task"])),
 ];
 
 pub fn kind_module(kind: &str) -> Option<String> {
@@ -73,6 +77,7 @@ pub fn shows_metrics(kind: &str) -> bool {
 pub const MAX_SERIES: usize = 4;
 pub const MAX_LINES: usize = 4;
 pub const MAX_WIDTH: u8 = 4;
+pub const MAX_TITLE: usize = 120;
 
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -120,6 +125,18 @@ pub enum ChartStyle {
     #[default]
     Line,
     Bar,
+    /// Bars of the series one on another: groups of a second breakdown.
+    Stacked,
+}
+
+/// Two series as one: the first divided by the second, per point.
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Ratio {
+    /// In percent: done of planned.
+    Percent,
+    /// As a number: mistakes per mock.
+    Per,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -139,6 +156,10 @@ pub struct WidgetDef {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
     pub chart: ChartStyle,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ratio: Option<Ratio>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Transform>,
 }
 
 impl WidgetDef {
@@ -163,6 +184,9 @@ fn two() -> u8 {
 #[serde(deny_unknown_fields)]
 pub struct WidgetBlock {
     pub widget: String,
+    /// Its own title instead of the widget's: what a chosen field counts, in words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// Target key → collection ID, anywhere in the workspace.
     pub targets: BTreeMap<String, String>,
     /// Columns of the widget grid it takes, 1 to 4.
@@ -185,4 +209,17 @@ pub struct WidgetBlock {
     /// Tables a widget that finds its own leaves out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skip: Vec<String>,
+    /// Own style of a chart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chart: Option<ChartStyle>,
+    /// Own running total or average of a series in time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Transform>,
+}
+
+impl WidgetBlock {
+    /// Has the block its own range of days, so the page's range does not apply?
+    pub fn pinned(&self) -> bool {
+        self.from.is_some() || self.to.is_some()
+    }
 }

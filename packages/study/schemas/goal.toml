@@ -1,0 +1,47 @@
+id = "study.goal"
+title = { ru = "Цель", en = "Goal" }
+implements = ["core.goal"]
+
+[[fields]]
+id = "metric"
+type = "core.choice"
+title = { ru = "Показатель", en = "Metric" }
+required = true
+options = [
+  { id = "time_total", title = { ru = "Время занятий, часов", en = "Time studied, hours" } },
+  { id = "time_per_day", title = { ru = "Время в среднем в день, часов", en = "Time a day on average, hours" } },
+  { id = "minutes_ort", title = { ru = "Время ОРТ, часов", en = "ORT time, hours" } },
+  { id = "minutes_ielts", title = { ru = "Время IELTS, часов", en = "IELTS time, hours" } },
+  { id = "minutes_kyrgyz", title = { ru = "Время кыргызского, часов", en = "Kyrgyz time, hours" } },
+  { id = "minutes_rust", title = { ru = "Время Rust, часов", en = "Rust time, hours" } },
+  { id = "ort_mock_count", title = { ru = "Пробников ОРТ", en = "ORT mocks" } },
+  { id = "ort_total", title = { ru = "Балл ОРТ", en = "ORT score" } },
+  { id = "ielts_overall", title = { ru = "Балл IELTS", en = "IELTS band" } },
+  { id = "sat_total", title = { ru = "Балл SAT", en = "SAT score" } },
+]
+
+[[fields]]
+id = "value"
+type = "core.decimal"
+title = { ru = "Сколько", en = "How much" }
+required = true
+scale = 2
+min = "0"
+
+[[fields]]
+id = "period"
+type = "core.choice"
+title = { ru = "За период", en = "Per period" }
+options = [
+  { id = "day", title = { ru = "в день", en = "a day" } },
+  { id = "week", title = { ru = "в неделю", en = "a week" } },
+  { id = "month", title = { ru = "в месяц", en = "a month" } },
+  { id = "quarter", title = { ru = "в квартал", en = "a quarter" } },
+  { id = "year", title = { ru = "в год", en = "a year" } },
+]
+
+[[fields]]
+id = "note"
+type = "core.text"
+title = { ru = "Заметка", en = "Note" }
+max_len = 200

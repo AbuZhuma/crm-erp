@@ -300,6 +300,10 @@ pub struct MetricFile {
     pub sign: Option<crate::metrics::def::Sign>,
     #[serde(default)]
     pub within: Option<crate::metrics::def::Within>,
+    #[serde(default)]
+    pub split: Option<crate::metrics::def::Split>,
+    #[serde(default)]
+    pub date: Option<String>,
 }
 
 /// `widgets/*.toml` (docs/023).
@@ -319,4 +323,8 @@ pub struct WidgetFile {
     pub source: Option<crate::metrics::widget::Source>,
     #[serde(default)]
     pub chart: crate::metrics::widget::ChartStyle,
+    #[serde(default)]
+    pub ratio: Option<crate::metrics::widget::Ratio>,
+    #[serde(default)]
+    pub transform: Option<crate::metrics::def::Transform>,
 }

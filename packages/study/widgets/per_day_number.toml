@@ -1,0 +1,11 @@
+id = "study.per_day_number"
+kind = "core.number"
+title = { ru = "В среднем в день", en = "A day on average" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_per_day"
+target = "sessions"

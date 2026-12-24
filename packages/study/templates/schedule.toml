@@ -17,6 +17,11 @@ schema = "study.session"
 name = { ru = "Занятия", en = "Sessions" }
 
 [[collections]]
+key = "goals"
+schema = "study.goal"
+name = { ru = "Цели", en = "Goals" }
+
+[[collections]]
 key = "exams"
 schema = "study.exam"
 name = { ru = "Экзамены", en = "Exams" }
@@ -53,3 +58,10 @@ width = 2
 [[pages.blocks]]
 view = "study.exams"
 collection = "exams"
+
+[[pages]]
+name = { ru = "Цели", en = "Goals" }
+
+[[pages.blocks]]
+view = "study.goals"
+collection = "goals"

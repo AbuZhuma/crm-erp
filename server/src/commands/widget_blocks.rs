@@ -13,7 +13,7 @@ use crate::error::ApiError;
 use crate::metrics::buckets;
 use crate::metrics::def::{MetricDef, Period, FIELD_SERIES};
 use crate::metrics::fields::problems;
-use crate::metrics::widget::{reads, WidgetBlock, WidgetDef, MAX_WIDTH};
+use crate::metrics::widget::{reads, WidgetBlock, WidgetDef, MAX_TITLE, MAX_WIDTH};
 
 const MAX_SKIP: usize = 100;
 use crate::packages::Registry;
@@ -22,7 +22,7 @@ pub fn parse_day(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
 }
 
-/// Does the widget show a series in time, so a period and a range apply to it?
+/// Does the widget show a series in time, so a period applies to it?
 pub fn in_time(reg: &Registry, w: &WidgetDef) -> bool {
     w.series.iter().any(|s| {
         s.metric == FIELD_SERIES
@@ -30,6 +30,17 @@ pub fn in_time(reg: &Registry, w: &WidgetDef) -> bool {
                 .metrics
                 .get(&s.metric)
                 .is_some_and(|m| m.period().is_some())
+    })
+}
+
+/// Does a range of days apply to what the widget counts?
+pub fn ranged(reg: &Registry, w: &WidgetDef) -> bool {
+    w.series.iter().any(|s| {
+        s.metric == FIELD_SERIES
+            || reg
+                .metrics
+                .get(&s.metric)
+                .is_some_and(|m| m.range_field().is_some())
     })
 }
 
@@ -46,6 +57,14 @@ pub fn check(
         .get(&b.widget)
         .ok_or_else(|| bad(at("widget"), format!("no widget `{}`", b.widget)))?;
     check_targets(conn, reg, a, &w.targets, &b.targets, false)?;
+    if let Some(t) = &b.title {
+        if t.trim().is_empty() || t.chars().count() > MAX_TITLE || t.trim() != t {
+            return Err(bad(
+                at("title"),
+                format!("1 to {MAX_TITLE} characters, no spaces at the ends"),
+            ));
+        }
+    }
     if !(1..=MAX_WIDTH).contains(&b.width) {
         return Err(bad(at("width"), format!("1 to {MAX_WIDTH} columns")));
     }
@@ -81,9 +100,17 @@ pub fn check(
             }
         }
     }
-    let timed = in_time(reg, w);
-    if !timed && (b.period.is_some() || b.from.is_some() || b.to.is_some()) {
+    if !in_time(reg, w) && b.period.is_some() {
         return Err(bad(at("period"), "the widget shows no series in time"));
+    }
+    if !ranged(reg, w) && b.pinned() {
+        return Err(bad(at("from"), "the widget counts no dates"));
+    }
+    if b.chart.is_some() && w.kind != "core.chart" {
+        return Err(bad(at("chart"), "a style is for charts"));
+    }
+    if b.transform.is_some() && (w.kind != "core.chart" || !in_time(reg, w)) {
+        return Err(bad(at("transform"), "for charts of a series in time"));
     }
     let day = |s: &Option<String>, what: &str| -> Result<Option<NaiveDate>, ApiError> {
         s.as_deref()

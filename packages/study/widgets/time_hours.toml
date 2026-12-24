@@ -1,0 +1,12 @@
+id = "study.time_hours"
+kind = "core.chart"
+title = { ru = "Когда занимаетесь: часы", en = "When you study: hours" }
+chart = "bar"
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_hour"
+target = "sessions"

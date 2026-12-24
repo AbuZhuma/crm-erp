@@ -1,0 +1,11 @@
+id = "study.time_share_bars"
+kind = "core.share"
+title = { ru = "Доля времени по направлениям", en = "Share of time by direction" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_share"
+target = "sessions"

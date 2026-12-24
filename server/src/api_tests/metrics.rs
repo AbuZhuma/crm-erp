@@ -82,8 +82,14 @@ async fn sums_are_exact_by_currency_and_month() {
         10,
         "{weeks}"
     );
-    let r = a
+    // Decades by days are more points than an answer holds: shown by longer periods.
+    let long = a
         .get(&format!("/workspaces/{ws}/collections/{}/metrics/dashboard.payments_by_month?from=1990-01-01&to=2026-12-31&period=day", s.payments))
+        .await
+        .ok();
+    assert_ne!(long["period"], "day", "{long}");
+    let r = a
+        .get(&format!("/workspaces/{ws}/collections/{}/metrics/dashboard.payments_by_month?from=2026-12-31&to=2026-01-01", s.payments))
         .await;
     assert_eq!(r.code(), "invalid_range");
     let r = a

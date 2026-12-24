@@ -1,0 +1,11 @@
+id = "core.field_number"
+kind = "core.number"
+title = { ru = "Число по полю", en = "Field number" }
+
+[[targets]]
+key = "table"
+requires = ["*"]
+
+[[series]]
+metric = "core.field_series"
+target = "table"

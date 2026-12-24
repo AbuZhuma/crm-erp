@@ -1,0 +1,5 @@
+id = "study.time_per_day"
+title = { ru = "В среднем в день", en = "A day on average" }
+requires = ["study.session"]
+value = { op = "per_day", field = "duration" }
+date = "start"

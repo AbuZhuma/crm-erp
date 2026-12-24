@@ -1,0 +1,5 @@
+id = "study.time_weekday"
+title = { ru = "Время по дням недели", en = "Time by weekday" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", part = "weekday" }

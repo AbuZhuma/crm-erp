@@ -24,6 +24,19 @@ pub async fn day(
     .await
 }
 
+/// Query parameters: `from`, `to` (this week without them), `by` (`direction`).
+pub async fn plan(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    p: Params,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        crate::commands::today_plan(conn, env, &c, &ws, &p.0)
+    })
+    .await
+}
+
 pub async fn report(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,

@@ -1,0 +1,5 @@
+id = "study.ort_mock_count"
+title = { ru = "Пробников ОРТ", en = "ORT mocks" }
+requires = ["study.ort_mock"]
+value = { op = "count" }
+date = "day"

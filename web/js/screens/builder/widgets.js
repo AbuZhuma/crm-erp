@@ -14,12 +14,12 @@ import { targetsDialog } from "./actions.js";
 import { detailTitle, widgetIcon } from "./names.js";
 import { put, removeBlock } from "./place.js";
 import { defaultTargets, targetChoices } from "../../core/rules.js";
+import { QueryForm } from "../analytics-form.js";
 
 const FIELD_SERIES = "core.field_series";
-const NUMERIC = new Set(["core.integer", "core.duration", "core.decimal", "core.money"]);
-const DATES = new Set(["core.date", "core.datetime"]);
-const OPS = ["sum", "avg", "last", "min", "max", "count"];
-const PERIODS = ["day", "week", "month"];
+const PERIODS = ["day", "week", "month", "quarter", "year"];
+const STYLES = ["line", "bar", "stacked"];
+const TRANSFORMS = ["cumulative", "avg7"];
 
 const defOf = (store, id) => store.catalog.widgets.find((w) => w.id === id) ?? null;
 const fieldSeriesTarget = (def) => def.series?.find((s) => s.metric === FIELD_SERIES)?.target ?? null;
@@ -29,37 +29,35 @@ function inTime(store, def) {
   return (def.series ?? []).some((s) => s.metric === FIELD_SERIES || Boolean(store.catalog.metrics.find((m) => m.id === s.metric)?.by?.period));
 }
 
-/** Fields a metric may count and date by: those of the table's schema, as metrics read them. */
-function seriesFields(store, collId) {
-  const fields = store.fieldsOf(collId).filter((f) => f.source === "fields");
-  const numbers = fields.filter((f) => NUMERIC.has(f.type)).map((f) => ({ id: f.id, label: title(f.title) }));
-  const dates = [...fields.filter((f) => DATES.has(f.type)).map((f) => ({ id: f.id, label: title(f.title) })), { id: "created_at", label: t("col_created") }, { id: "updated_at", label: t("col_updated") }];
-  return { numbers, dates };
+/** Does a range of days apply to what the widget counts? */
+function ranged(store, def) {
+  return (def.series ?? []).some((s) => {
+    if (s.metric === FIELD_SERIES) return true;
+    const m = store.catalog.metrics.find((x) => x.id === s.metric);
+    return Boolean(m?.by?.period || m?.by?.part || m?.date || m?.within);
+  });
 }
 
-/** What a field chart counts: `{ field?, date, op }`, or null when cancelled. */
-function fieldDialog(store, collId, current = null) {
-  const { numbers, dates } = seriesFields(store, collId);
-  const op = new Select({ options: OPS.map((o) => ({ id: o, label: t(`widget_op_${o}`) })), value: current?.op ?? (numbers.length ? "sum" : "count"), label: t("widget_op"), allowClear: false });
-  const field = new Select({ options: numbers, value: current?.field ?? numbers[0]?.id ?? null, label: t("widget_field"), empty: t("widget_no_numbers") });
-  const date = new Select({ options: dates, value: current?.date ?? dates[0].id, label: t("widget_date"), allowClear: false });
+/** What a field widget counts: `{ fs, period }`, or null when cancelled. */
+function fieldDialog(store, collId, current = null, period = null) {
+  const form = new QueryForm(store, collId, { query: current, period });
   const error = el("p", { class: "field-error", role: "alert" });
-  const row = (label, s) => el("label", { class: "field" }, el("span", { class: "field-label" }, label), s.node);
   return openDialog({
     title: t("widget_field_title"),
-    body: el("div", { class: "form" }, row(t("widget_op"), op), row(t("widget_field"), field), row(t("widget_date"), date), error),
+    body: el("div", { class: "form" }, form.node, error),
     actions: [
       { label: t("cancel") },
       {
         label: t("apply"),
         primary: true,
         run: () => {
-          if (op.value !== "count" && !field.value) return (error.textContent = t("widget_field_needed")), false;
-          return { fs: { ...(op.value === "count" ? {} : { field: field.value }), date: date.value, op: op.value } };
+          const v = form.value();
+          if (v.error) return (error.textContent = v.error), false;
+          return { fs: v.query, period: v.period };
         },
       },
     ],
-  }).then((a) => (a && typeof a === "object" ? a.fs : null));
+  }).then((a) => (a && typeof a === "object" ? a : null));
 }
 
 /** The tables of a widget without asking, when each target has only one that fits. */
@@ -81,9 +79,10 @@ export async function addWidget(b, id, page = null, at = null) {
   const block = { widget: id, targets: answer.targets, width: 2 };
   const key = fieldSeriesTarget(def);
   if (key) {
-    const fs = await fieldDialog(store, answer.targets[key]);
-    if (!fs) return;
-    block.field = fs;
+    const got = await fieldDialog(store, answer.targets[key]);
+    if (!got) return;
+    block.field = got.fs;
+    if (got.period) block.period = got.period;
   }
   await put(b, page ?? store.pagesIn(b.id)[0] ?? null, at, block);
 }
@@ -114,8 +113,10 @@ export function widgetProps(b, page, n) {
     def ? targetsSetting(b, def, block, save) : el("p", { class: "message message-warning" }, t("widget_unknown")),
     def && ownKind(store, def) ? skipSetting(store, def, block, save) : null,
     field(t("widget_width"), width.node),
+    def ? titleSetting(def, block, save) : null,
     def?.lines?.length ? linesSetting(def, block, save) : null,
-    def && inTime(store, def) ? timeSetting(block, save) : null,
+    def && ranged(store, def) ? timeSetting(block, save, inTime(store, def)) : null,
+    def?.widget_kind === "core.chart" ? chartSetting(def, block, save, inTime(store, def)) : null,
     def && fieldSeriesTarget(def) ? fieldSetting(store, def, block, save) : null,
     actionList([{ label: t("block_remove"), danger: true, run: () => removeBlock(b, page, n) }]),
   );
@@ -136,8 +137,8 @@ function targetsSetting(b, def, block, save) {
       onChange: async (id) => {
         const targets = { ...block.targets, [tg.key]: id };
         if (tg.key !== fsKey) return save({ targets });
-        const fs = await fieldDialog(store, id, block.field);
-        if (fs) save({ targets, field: fs });
+        const got = await fieldDialog(store, id, block.field, block.period);
+        if (got) save({ targets, field: got.fs, period: got.period ?? undefined });
         else b.draw();
       },
     });
@@ -164,6 +165,13 @@ function skipSetting(store, def, block, save) {
   return [el("h4", { class: "props-sub" }, t("widget_tables")), rows.length ? rows : el("p", { class: "text-muted props-note" }, t("widget_no_tables"))];
 }
 
+/** The block's own title; empty is the widget's. */
+function titleSetting(def, block, save) {
+  const input = el("input", { class: "input", maxlength: "120", value: block.title ?? "", placeholder: title(def.title), "aria-label": t("widget_title") });
+  input.addEventListener("change", () => save({ title: input.value.trim() || undefined }));
+  return el("label", { class: "field" }, el("span", { class: "field-label" }, t("widget_title")), input);
+}
+
 /** Own values of the goal lines; empty is the widget's own value. */
 function linesSetting(def, block, save) {
   const own = block.lines ?? [];
@@ -178,8 +186,16 @@ function linesSetting(def, block, save) {
   return [el("h4", { class: "props-sub" }, t("widget_goals")), def.lines.map((l, i) => el("label", { class: "field" }, el("span", { class: "field-label" }, title(l.title)), inputs[i]))];
 }
 
+/** The chart's style, and a running total or average of seven for a series in time. */
+function chartSetting(def, block, save, timed) {
+  const style = new Select({ options: STYLES.map((v) => ({ id: v, label: t(`widget_style_${v}`) })), value: block.chart ?? null, label: t("widget_style"), empty: `${t("widget_as_widget")}: ${t(`widget_style_${def.chart ?? "line"}`)}`, onChange: (v) => save({ chart: v ?? undefined }) });
+  const transform = timed ? new Select({ options: TRANSFORMS.map((v) => ({ id: v, label: t(`widget_transform_${v}`) })), value: block.transform ?? null, label: t("widget_transform"), empty: def.transform ? `${t("widget_as_widget")}: ${t(`widget_transform_${def.transform}`)}` : t("widget_transform_none"), onChange: (v) => save({ transform: v ?? undefined }) }) : null;
+  const row = (label, s) => el("div", { class: "field" }, el("span", { class: "field-label" }, label), s.node);
+  return [el("h4", { class: "props-sub" }, t("widget_style")), row(t("widget_style"), style), transform ? row(t("widget_transform"), transform) : null];
+}
+
 /** The period and the range of dates; not set is as the metric counts by default. */
-function timeSetting(block, save) {
+function timeSetting(block, save, timed = true) {
   const period = new Select({ options: PERIODS.map((p) => ({ id: p, label: t(`widget_period_${p}`) })), value: block.period ?? null, label: t("widget_period"), empty: t("widget_as_metric"), onChange: (v) => save({ period: v ?? undefined }) });
   const day = (key) => {
     const d = dateInput({ value: block[key] ?? null, label: t(`widget_${key}`) });
@@ -189,17 +205,19 @@ function timeSetting(block, save) {
     });
     return el("label", { class: "field" }, el("span", { class: "field-label" }, t(`widget_${key}`)), d.node);
   };
-  return [el("h4", { class: "props-sub" }, t("widget_time")), el("div", { class: "field" }, el("span", { class: "field-label" }, t("widget_period")), period.node), el("div", { class: "props-inline" }, day("from"), day("to")), el("p", { class: "text-muted props-note" }, t("widget_range_hint"))];
+  return [el("h4", { class: "props-sub" }, t("widget_time")), timed ? el("div", { class: "field" }, el("span", { class: "field-label" }, t("widget_period")), period.node) : null, el("div", { class: "props-inline" }, day("from"), day("to")), el("p", { class: "text-muted props-note" }, t("widget_range_hint"))];
 }
 
 function fieldSetting(store, def, block, save) {
   const collId = block.targets[fieldSeriesTarget(def)];
   const fs = block.field;
   const name = (id) => (id === "created_at" ? t("col_created") : id === "updated_at" ? t("col_updated") : title(store.fieldsOf(collId).find((f) => f.id === id)?.title) || id);
-  const text = fs ? `${t(`widget_op_${fs.op}`)}${fs.field ? ` · ${name(fs.field)}` : ""} · ${name(fs.date)}` : t("widget_field_needed");
+  const by = fs?.by ? ` · ${t("analytics_by", { what: name(fs.by) })}` : fs?.part ? ` · ${t(`query_by_${fs.part}`)}` : "";
+  const split = fs?.split ? ` · ${t("analytics_by", { what: name(fs.split) })}` : "";
+  const text = fs ? `${t(`widget_op_${fs.op}`)}${fs.field ? ` · ${name(fs.field)}` : ""} · ${name(fs.date)}${by}${split}` : t("widget_field_needed");
   const change = async () => {
-    const next = await fieldDialog(store, collId, fs);
-    if (next) save({ field: next });
+    const next = await fieldDialog(store, collId, fs, block.period);
+    if (next) save({ field: next.fs, period: next.period ?? undefined });
   };
   return [el("h4", { class: "props-sub" }, t("widget_field_title")), el("p", { class: "props-value" }, text), el("button", { type: "button", class: "btn btn-small", onclick: change }, t("widget_field_change"))];
 }

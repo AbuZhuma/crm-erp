@@ -1,0 +1,11 @@
+id = "study.time_number"
+kind = "core.number"
+title = { ru = "Время занятий", en = "Time studied" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.time_total"
+target = "sessions"

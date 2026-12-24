@@ -1,0 +1,96 @@
+/* Analytics (docs/027): the range of a page, series 5 to 8, stacked bars, the calendar of
+   days, pivot tables, shares, plan and fact, and the analytics screen. Linked the first
+   time one of them is shown: the pages most opened do not carry it. */
+
+/* The range of a page's widgets */
+.range-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) var(--s5) 0; background: var(--c-page); }
+.range-bar .segmented { display: inline-flex; border: 1px solid var(--c-border-strong); border-radius: var(--radius); overflow: hidden; background: var(--c-panel); }
+.range-bar .segmented button { padding: 4px 10px; border: 0; border-right: 1px solid var(--c-border); background: none; font: inherit; font-size: var(--fs-sm); color: var(--c-text); cursor: pointer; }
+.range-bar .segmented button:last-child { border-right: 0; }
+.range-bar .segmented button:hover { background: var(--c-hover); }
+.range-bar .segmented button[aria-pressed="true"] { background: var(--c-accent); color: var(--c-accent-text); }
+.range-bar .segmented button:focus-visible { outline: none; box-shadow: inset var(--focus); }
+.range-text { color: var(--c-text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.range-dates { display: inline-flex; align-items: center; gap: var(--s1); }
+.range-dates .input { width: 120px; }
+
+/* Series 5 to 8 */
+.chart-line.chart-series-5 { stroke: var(--c-series-5); }
+.chart-line.chart-series-6 { stroke: var(--c-series-6); }
+.chart-line.chart-series-7 { stroke: var(--c-series-7); }
+.chart-line.chart-series-8 { stroke: var(--c-series-8); }
+.chart-dot.chart-series-5, .chart-point.chart-series-5, .chart-bars.chart-series-5, .chart-key.chart-series-5, .share-fill.chart-series-5 { fill: var(--c-series-5); background: var(--c-series-5); }
+.chart-dot.chart-series-6, .chart-point.chart-series-6, .chart-bars.chart-series-6, .chart-key.chart-series-6, .share-fill.chart-series-6 { fill: var(--c-series-6); background: var(--c-series-6); }
+.chart-dot.chart-series-7, .chart-point.chart-series-7, .chart-bars.chart-series-7, .chart-key.chart-series-7, .share-fill.chart-series-7 { fill: var(--c-series-7); background: var(--c-series-7); }
+.chart-dot.chart-series-8, .chart-point.chart-series-8, .chart-bars.chart-series-8, .chart-key.chart-series-8, .share-fill.chart-series-8 { fill: var(--c-series-8); background: var(--c-series-8); }
+/* Segments of a stack apart by a line of the panel's colour. */
+.chart-bars.is-stacked rect { stroke: var(--c-panel); stroke-width: 1; }
+
+/* A number compared and against its goal */
+.widget-delta.is-up { color: var(--c-success); }
+.widget-delta.is-down { color: var(--c-error); }
+.widget-goal { display: flex; flex-direction: column; gap: var(--s1); font-size: var(--fs-sm); color: var(--c-text-muted); }
+
+/* The calendar of days: weeks are columns, weekdays rows */
+.heat { position: relative; display: flex; gap: var(--s2); outline: none; overflow-x: auto; }
+.heat:focus-visible { box-shadow: var(--focus); border-radius: var(--radius); }
+.heat-days { display: grid; grid-template-rows: repeat(7, 11px); gap: 2px; font-size: 10px; color: var(--c-text-muted); line-height: 11px; }
+.heat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px); grid-auto-columns: 11px; gap: 2px; }
+.heat-cell { width: 11px; height: 11px; border-radius: 2px; background: var(--c-heat-0); }
+.heat-cell.is-1 { background: var(--c-heat-1); }
+.heat-cell.is-2 { background: var(--c-heat-2); }
+.heat-cell.is-3 { background: var(--c-heat-3); }
+.heat-cell.is-4 { background: var(--c-heat-4); }
+.heat-cell.is-out { background: none; }
+.heat-cell.is-at { outline: 2px solid var(--c-text); outline-offset: 1px; }
+.heat-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); font-size: var(--fs-sm); color: var(--c-text-muted); }
+.heat-scale { display: inline-flex; align-items: center; gap: 2px; }
+
+/* Pivot and shares */
+.pivot { overflow: auto; max-height: 360px; }
+.pivot table { border-collapse: collapse; font-size: var(--fs-sm); min-width: 100%; }
+.pivot th, .pivot td { padding: 3px var(--s2); border-bottom: 1px solid var(--c-border); white-space: nowrap; text-align: right; font-weight: normal; font-variant-numeric: tabular-nums; }
+.pivot thead th { position: sticky; top: 0; background: var(--c-panel); color: var(--c-text-muted); }
+.pivot tbody th { text-align: left; }
+.pivot .is-total { font-weight: 600; }
+.pivot tfoot td, .pivot tfoot th { border-top: 1px solid var(--c-border-strong); }
+.pivot tfoot th { text-align: left; }
+.shares { display: flex; flex-direction: column; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.share-row { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; align-items: center; gap: var(--s2); font-size: var(--fs-sm); }
+.share-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-bar { height: 10px; background: var(--c-hover); border-radius: 2px; overflow: hidden; }
+.share-fill { display: block; height: 100%; border-radius: 0 2px 2px 0; }
+.share-fill.chart-series-1 { background: var(--c-series-1); }
+.share-fill.chart-series-2 { background: var(--c-series-2); }
+.share-fill.chart-series-3 { background: var(--c-series-3); }
+.share-fill.chart-series-4 { background: var(--c-series-4); }
+.share-value { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* Plan and fact */
+.plan { display: flex; flex-direction: column; gap: var(--s3); }
+.plan-counts { display: flex; flex-wrap: wrap; gap: var(--s4); }
+.plan-count { display: flex; flex-direction: column; }
+.plan-count b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan-count span { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.plan-count.is-missed b { color: var(--c-error); }
+.plan-missed { margin: 0; padding: 0; list-style: none; max-height: 180px; overflow: auto; font-size: var(--fs-sm); }
+.plan-missed li { display: flex; gap: var(--s2); padding: 2px 0; border-bottom: 1px solid var(--c-border); }
+.plan-missed time { flex: none; width: 72px; color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
+
+/* The analytics screen */
+.analytics { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) var(--s5); min-height: 100%; background: var(--c-page); }
+.analytics-form { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3); background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); align-self: start; }
+.analytics-form h2 { margin: 0; font-size: var(--fs-md); }
+.analytics-result { display: flex; flex-direction: column; min-width: 0; }
+.analytics-result .widget { flex: 1; }
+.analytics-result .range-bar { padding: 0 0 var(--s2); }
+.analytics-filters { display: flex; flex-direction: column; gap: var(--s2); }
+.analytics-filter { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); align-items: center; padding-bottom: var(--s2); border-bottom: 1px solid var(--c-border); }
+.analytics-filter-value { grid-column: 1 / -1; display: flex; gap: var(--s1); align-items: center; }
+.analytics-filter-value > :first-child { flex: 1; min-width: 0; }
+.analytics-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.analytics-show { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+
+/* "Other": the series past the eighth, added up, in a neutral grey */
+.chart-line.chart-series-other { stroke: var(--c-goal); }
+.chart-dot.chart-series-other, .chart-point.chart-series-other, .chart-bars.chart-series-other, .chart-key.chart-series-other, .share-fill.chart-series-other { fill: var(--c-goal); background: var(--c-goal); }

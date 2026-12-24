@@ -48,22 +48,31 @@ export function labelEvery(n, plotWidth) {
   return Math.max(1, Math.ceil(n / room));
 }
 
+/** Totals of each point over the series, for the axis of a stack. */
+export function stackTotals(series) {
+  const n = series[0]?.length ?? 0;
+  return Array.from({ length: n }, (_, i) => series.reduce((sum, s) => sum + (has(s[i]) && s[i] > 0 ? s[i] : 0), 0));
+}
+
 /**
  * `series`: arrays of numbers or null, all as long as there are points; `lines`: goal
- * values. Returns the axes and, per series, a line path or bars.
+ * values. Returns the axes and, per series, a line path or bars; `stacked` puts the bars
+ * of a point one on another (only values above zero are stacked).
  */
-export function chartLayout({ series, lines = [], width, height, bar = false }) {
+export function chartLayout({ series, lines = [], width, height, bar = false, stacked = false }) {
   const n = series[0]?.length ?? 0;
   const w = Math.max(1, width - PAD.left - PAD.right);
   const h = Math.max(1, height - PAD.top - PAD.bottom);
+  if (stacked) bar = true;
   const all = [];
-  for (const s of series) for (const v of s) all.push(v);
+  if (stacked) all.push(...stackTotals(series));
+  else for (const s of series) for (const v of s) all.push(v);
   const axis = valueTicks([...all, ...lines]);
   const y = (v) => PAD.top + h - ((v - axis.lo) / (axis.hi - axis.lo)) * h;
   // Bars sit in the middle of their slot; line points spread to the edges.
   const slot = n ? w / n : w;
   const x = bar ? (i) => PAD.left + slot * (i + 0.5) : (i) => PAD.left + (n > 1 ? (w * i) / (n - 1) : w / 2);
-  const marks = series.map((s, k) => (bar ? bars(s, k, series.length, slot, x, y, axis) : { path: linePath(s, x, y), alone: alonePoints(s, x, y) }));
+  const marks = stacked ? stackBars(series, slot, x, y) : series.map((s, k) => (bar ? bars(s, k, series.length, slot, x, y, axis) : { path: linePath(s, x, y), alone: alonePoints(s, x, y) }));
   return {
     n,
     x,
@@ -132,4 +141,20 @@ export function nearestPoint(px, n, layout) {
     if (d < dist) [best, dist] = [i, d];
   }
   return best;
+}
+
+/** Bars of every series at a point, one on another from the base: series order is stack order. */
+function stackBars(series, slot, x, y) {
+  const each = Math.max(1, Math.min(BAR_MAX, slot * 0.7));
+  const n = series[0]?.length ?? 0;
+  const below = new Array(n).fill(0);
+  return series.map((s) => ({
+    bars: s.map((v, i) => {
+      if (!has(v) || v <= 0) return null;
+      const bottom = y(below[i]);
+      below[i] += v;
+      const top = y(below[i]);
+      return { i, x: round(x(i) - each / 2), y: round(top), w: round(each), h: round(Math.max(1, bottom - top)) };
+    }),
+  }));
 }

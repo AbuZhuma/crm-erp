@@ -1,0 +1,6 @@
+id = "study.time_split"
+title = { ru = "Время по направлениям и периодам", en = "Time by direction and period" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", period = "week" }
+split = { field = "direction" }

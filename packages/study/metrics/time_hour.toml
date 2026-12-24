@@ -1,0 +1,5 @@
+id = "study.time_hour"
+title = { ru = "Время по часам", en = "Time by hour" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", part = "hour" }

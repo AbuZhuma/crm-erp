@@ -2,6 +2,7 @@
 
 mod access;
 mod actions;
+mod analytics;
 mod builder;
 mod field_types;
 mod fields;

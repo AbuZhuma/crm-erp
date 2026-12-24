@@ -16,6 +16,16 @@ pub(super) struct Space {
 }
 
 impl Space {
+    /// The ID of the section named `name`.
+    pub fn section(&self, name: &str) -> String {
+        let s = self
+            .sections
+            .iter()
+            .find(|s| s["name"] == name)
+            .unwrap_or_else(|| panic!("no section {name}"));
+        id(s)
+    }
+
     /// The collection of `schema` in the section named `section`.
     pub fn coll(&self, section: &str, schema: &str) -> String {
         let sec = self

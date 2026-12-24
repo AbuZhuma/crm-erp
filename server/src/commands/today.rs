@@ -74,11 +74,11 @@ pub struct Day {
     pub countdowns: Vec<Item>,
 }
 
-fn bad_day() -> ApiError {
+pub(super) fn bad_day() -> ApiError {
     ApiError::bad_request("invalid_day", "a date like 2026-12-31").field("day")
 }
 
-fn now_in(caller: &Caller) -> chrono::DateTime<chrono_tz::Tz> {
+pub(super) fn now_in(caller: &Caller) -> chrono::DateTime<chrono_tz::Tz> {
     chrono::Utc::now().with_timezone(&tz_of(caller))
 }
 

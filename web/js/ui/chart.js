@@ -4,8 +4,9 @@
 // series slots in tokens.css, in a fixed order: a series keeps its color.
 //
 // `labels`: the text of each point (axis and tooltip may differ: `{ axis, full }`).
-// `series`: `[{ name, values: [number|null], texts: [string] }]`; `lines`: `[{ value,
-// title, text }]`. Values are numbers for drawing; what is read is `texts`, exact.
+// `series`: `[{ name, values: [number|null], texts: [string], slot? }]` (`slot`: its colour,
+// 1 to 8); `lines`: `[{ value, title }]`. Values are numbers for drawing; what is read is
+// `texts`, exact. `stacked`: bars one on another, the tooltip with their `totals`.
 
 import { el } from "../core/dom.js";
 import { chartLayout, nearestPoint } from "./chart-layout.js";
@@ -22,11 +23,13 @@ function svg(tag, attrs = {}, ...children) {
 
 export class Chart {
   /** `format(v)` writes a tick value; `label`: what the chart shows, for a screen reader. */
-  constructor({ labels, series, lines = [], bar = false, format = String, label = "" }) {
+  constructor({ labels, series, lines = [], bar = false, stacked = false, totals = null, format = String, label = "" }) {
     this.labels = labels;
     this.series = series;
     this.lines = lines;
-    this.bar = bar;
+    this.stacked = stacked;
+    this.totals = totals;
+    this.bar = bar || stacked;
     this.format = format;
     this.at = -1;
     this.svg = svg("svg", { class: "chart-svg", role: "img", "aria-label": label });
@@ -47,7 +50,7 @@ export class Chart {
     if (!width) return;
     if (width === this.width) return;
     this.width = width;
-    const lay = chartLayout({ series: this.series.map((s) => s.values), lines: this.lines.map((l) => l.value), width, height: HEIGHT, bar: this.bar });
+    const lay = chartLayout({ series: this.series.map((s) => s.values), lines: this.lines.map((l) => l.value), width, height: HEIGHT, bar: this.bar, stacked: this.stacked });
     this.layout = lay;
     this.svg.setAttribute("viewBox", `0 0 ${width} ${HEIGHT}`);
     this.svg.setAttribute("width", width);
@@ -59,14 +62,21 @@ export class Chart {
     for (let i = 0; i < lay.n; i += lay.every) xs.push(svg("text", { class: "chart-tick", x: lay.x(i), y: plot.top + plot.height + 16, "text-anchor": "middle" }, this.axisLabel(i)));
     const goals = lay.lines.map((g, k) => [svg("line", { class: "chart-goal", x1: plot.left, x2: right, y1: g.y, y2: g.y }), svg("text", { class: "chart-goal-text", x: right, y: g.y - 4, "text-anchor": "end" }, this.lines[k].title)]);
     const marks = lay.marks.map((m, k) => {
-      const cls = `chart-series-${k + 1}`;
+      const cls = this.cls(k);
       if (m.path !== undefined) return [svg("path", { class: `chart-line ${cls}`, d: m.path }), m.alone.map((p) => svg("circle", { class: `chart-point ${cls}`, cx: p.x, cy: p.y, r: 4 }))];
-      return svg("g", { class: `chart-bars ${cls}` }, m.bars.filter(Boolean).map((b) => svg("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: Math.min(2, b.w / 2) })));
+      // Segments of a stack are square; a single bar has its end rounded.
+      const rx = (b) => (this.stacked ? 0 : Math.min(2, b.w / 2));
+      return svg("g", { class: `chart-bars ${cls}${this.stacked ? " is-stacked" : ""}` }, m.bars.filter(Boolean).map((b) => svg("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: rx(b) })));
     });
     this.cursor = svg("line", { class: "chart-cursor", y1: plot.top, y2: plot.top + plot.height, visibility: "hidden" });
-    this.dots = this.bar ? [] : this.series.map((_, k) => svg("circle", { class: `chart-dot chart-series-${k + 1}`, r: 4, visibility: "hidden" }));
+    this.dots = this.bar ? [] : this.series.map((_, k) => svg("circle", { class: `chart-dot ${this.cls(k)}`, r: 4, visibility: "hidden" }));
     this.svg.replaceChildren(svg("g", {}, grid), svg("g", {}, xs), svg("g", {}, goals), svg("g", {}, marks), this.cursor, ...this.dots);
     this.show(this.at);
+  }
+
+  /** The colour class of series `k`: its own slot, else its place. */
+  cls(k) {
+    return `chart-series-${this.series[k].slot ?? k + 1}`;
   }
 
   axisLabel(i) {
@@ -115,8 +125,12 @@ export class Chart {
       dot.setAttribute("visibility", v === null ? "hidden" : "visible");
       if (v !== null) (dot.setAttribute("cx", x), dot.setAttribute("cy", lay.y(v)));
     });
-    const rows = this.series.map((s, k) => el("div", { class: "chart-tip-row" }, el("span", { class: `chart-key chart-series-${k + 1}` }), el("span", {}, s.name), el("b", {}, s.texts[i] || "—")));
-    this.tip.replaceChildren(el("div", { class: "chart-tip-head" }, this.fullLabel(i)), ...rows);
+    // A stack is read from the top down, as it is drawn.
+    const order = this.series.map((s, k) => k);
+    if (this.stacked) order.reverse();
+    const rows = order.map((k) => el("div", { class: "chart-tip-row" }, el("span", { class: `chart-key ${this.cls(k)}` }), el("span", {}, this.series[k].name), el("b", {}, this.series[k].texts[i] || "—")));
+    const total = this.totals ? el("div", { class: "chart-tip-row" }, el("span", {}, this.totals.label), el("b", {}, this.totals.texts[i] || "—")) : null;
+    this.tip.replaceChildren(el("div", { class: "chart-tip-head" }, this.fullLabel(i)), ...rows, total);
     this.tip.hidden = false;
     // Beside the point, on the side with room.
     const w = this.tip.offsetWidth;

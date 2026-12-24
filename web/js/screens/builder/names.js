@@ -15,12 +15,12 @@ export function detailTitle(store, id) {
 }
 
 const KIND_ICONS = { schema: "schema", view: "view", widget: "widget", form: "form", process: "process", action: "action", rule: "rule", template: "template" };
-const WIDGET_ICONS = { "core.number": "number", "core.progress": "progress", "core.countdown": "timer", "core.list": "list" };
+const WIDGET_ICONS = { "core.number": "number", "core.progress": "progress", "core.countdown": "timer", "core.list": "list", "core.calendar": "calendar", "core.pivot": "table", "core.share": "progress", "today.plan": "check" };
 
 /** The icon of a widget: by its kind, a chart by its lines or bars; the day's widgets a calendar. */
 export function widgetIcon(def) {
   if (!def) return "widget";
-  if (def.widget_kind === "core.chart") return def.chart === "bar" ? "chart-bar" : "chart-line";
+  if (def.widget_kind === "core.chart") return def.chart === "line" ? "chart-line" : "chart-bar";
   return WIDGET_ICONS[def.widget_kind] ?? (def.widget_kind?.startsWith("today.") ? "calendar" : "widget");
 }
 

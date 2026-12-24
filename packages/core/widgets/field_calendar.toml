@@ -1,0 +1,11 @@
+id = "core.field_calendar"
+kind = "core.calendar"
+title = { ru = "Календарь по полю", en = "Field calendar" }
+
+[[targets]]
+key = "table"
+requires = ["*"]
+
+[[series]]
+metric = "core.field_series"
+target = "table"
