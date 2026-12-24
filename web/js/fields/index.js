@@ -7,7 +7,7 @@
 
 import text from "./text.js";
 import number from "./number.js";
-import money from "./money.js";
+import money, { currency } from "./money.js";
 import time from "./time.js";
 import choice from "./choice.js";
 import ref from "./ref.js";
@@ -21,6 +21,7 @@ const TYPES = {
   "core.decimal": number.decimal,
   "core.duration": number.duration,
   "core.money": money,
+  "core.currency": currency,
   "core.date": time.date,
   "core.datetime": time.datetime,
   "core.bool": choice.bool,

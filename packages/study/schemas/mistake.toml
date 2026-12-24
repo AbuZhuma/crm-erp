@@ -18,9 +18,9 @@ max_len = 300
 
 [[fields]]
 id = "topic"
-type = "core.text"
+type = "core.choice"
 title = { ru = "Тема", en = "Topic" }
-max_len = 200
+open = true
 
 [[fields]]
 id = "cause"

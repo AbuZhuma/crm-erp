@@ -17,9 +17,9 @@ index = true
 
 [[fields]]
 id = "place"
-type = "core.text"
+type = "core.choice"
 title = { ru = "Место", en = "Place" }
-max_len = 200
+open = true
 
 [[fields]]
 id = "status"

@@ -47,9 +47,9 @@ index = true
 
 [[fields]]
 id = "counterparty"
-type = "core.text"
+type = "core.choice"
 title = { ru = "Контрагент", en = "Counterparty" }
-max_len = 200
+open = true
 
 [[fields]]
 id = "note"

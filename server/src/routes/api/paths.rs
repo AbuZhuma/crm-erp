@@ -242,6 +242,10 @@ pub fn router() -> Router<AppState> {
             get(metrics::block_data),
         )
         .route(&format!("{ws}/collections/{{id}}/export"), get(export::csv))
+        .route(
+            &format!("{ws}/collections/{{id}}/values/{{field}}"),
+            get(records::used_values),
+        )
         .route(&format!("{ws}/today"), get(today::day))
         .route(&format!("{ws}/today/report"), put(today::report))
         .route(

@@ -1,5 +1,6 @@
 // A choice with search: a button showing the chosen option; the list opens with a search
 // box. Options: `{ id, label, hint? }`, or a `load(query)` that returns them (references).
+// With `adds`, what is typed and not on the list can be taken as a new value.
 
 import { el, debounce } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -7,8 +8,9 @@ import { popover } from "./popover.js";
 import { icon } from "./icon.js";
 
 export class Select {
-  constructor({ options = [], load, value = null, label, empty = t("choose"), allowClear = true, onChange, disabled = false }) {
+  constructor({ options = [], load, value = null, label, empty = t("choose"), allowClear = true, onChange, disabled = false, adds = false }) {
     this.options = options;
+    this.adds = adds;
     this.load = load;
     this.value = value;
     this.empty = empty;
@@ -57,7 +59,7 @@ export class Select {
     const pick = (o) => {
       pop.close();
       this.value = o ? o.id : null;
-      if (o) this.known.set(o.id, o);
+      if (o) this.known.set(o.id, o.added ? { id: o.id, label: o.id } : o);
       this.show();
       this.node.focus();
       this.onChange?.(this.value);
@@ -82,6 +84,10 @@ export class Select {
     const filter = async () => {
       const q = search.value.trim().toLowerCase();
       shown = this.load ? await this.load(q) : this.options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(q));
+      const typed = search.value.trim();
+      if (this.adds && typed && !shown.some((o) => o.label.toLowerCase() === q || o.id === typed)) {
+        shown = [...shown, { id: typed, label: t("choice_add", { value: typed }), added: true }];
+      }
       active = Math.max(0, shown.findIndex((o) => o.id === this.value));
       draw();
     };

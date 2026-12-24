@@ -1,4 +1,5 @@
-//! «Сегодня», CSV and workspace templates in the reference (docs/023).
+//! «Сегодня», CSV, values of open choices and workspace templates in the reference
+//! (docs/023, docs/027).
 
 use serde_json::{json, Value as Json};
 
@@ -25,6 +26,11 @@ pub fn add(doc: &mut Json) {
             text("columns", "Field IDs and @owner, @created_at, @updated_at, comma-separated; every readable field without it"),
             text("view", "A view whose own CSV format to use, e.g. study.words"),
         ], None, vec![("200".to_string(), json!({ "description": "CSV in UTF-8", "content": { "text/csv": { "schema": { "type": "string" } } } }))]),
+    });
+    paths["/workspaces/{ws}/collections/{id}/values/{field}"] = json!({
+        "get": op("collections.used_values", TAG, "Values people already gave an open choice field (open = true) in this table, from the records you see, the most frequent first (up to 200); the field's options are left out", vec![
+            ws(), path_param("id", "Collection ID"), path_param("field", "Field ID"),
+        ], None, vec![ok("200", "Values", json!({ "type": "object", "properties": { "values": { "type": "array", "items": { "type": "object", "properties": { "value": { "type": "string" }, "n": { "type": "integer" } } } } } }))]),
     });
     paths["/workspaces/{ws}/template"] = json!({
         "post": op("workspaces.apply_template", TAG, "Start a workspace without sections from a workspace template of the catalog (workspace.configure): its sections in order, in one command", vec![ws(), idempotency_key()], Some(reference("ApplySpace")), vec![ok("201", "The sections made", json!({ "type": "object" }))]),

@@ -293,3 +293,70 @@ fn money_may_have_a_least_amount() {
     );
     assert!(def_error("core.money", json!({"min": 1.5})).contains("min"));
 }
+
+#[test]
+fn an_open_choice_takes_values_of_ones_own() {
+    let opts = json!([{"id": "bishkek", "title": "Бишкек"}]);
+    let closed = field("core.choice", json!({ "options": opts }));
+    assert_eq!(round(&closed, json!("Ош")), Err("unknown_option".into()));
+    let open = field("core.choice", json!({ "options": opts, "open": true }));
+    assert_eq!(round(&open, json!("bishkek")), Ok(json!("bishkek")));
+    assert_eq!(round(&open, json!("ЦООМО, Ош")), Ok(json!("ЦООМО, Ош")));
+    assert_eq!(
+        round(&open, json!(" Ош")),
+        Err("invalid_value".into()),
+        "no spaces at the ends"
+    );
+    assert_eq!(round(&open, json!("a\tb")), Err("invalid_value".into()));
+    assert_eq!(
+        round(&open, json!("я".repeat(101))),
+        Err("invalid_value".into())
+    );
+    assert!(open.ty.filter("Ош").is_ok());
+    // An open choice may have no options at all; a closed one may not.
+    let free = field("core.choice", json!({ "open": true }));
+    assert_eq!(
+        round(&free, json!("Старший бухгалтер")),
+        Ok(json!("Старший бухгалтер"))
+    );
+    assert_eq!(free.ty.schema()["maxLength"], 100);
+    assert!(def_error("core.choice", json!({})).contains("options"));
+    assert!(def_error("core.text", json!({ "open": true })).contains("open"));
+}
+
+#[test]
+fn open_tags_follow_the_options_in_alphabetical_order() {
+    let tags = field(
+        "core.multi",
+        json!({ "options": [{"id": "urgent", "title": "Срочно"}], "open": true }),
+    );
+    assert_eq!(
+        round(&tags, json!(["food", "urgent", "Anki"])),
+        Ok(json!(["urgent", "Anki", "food"]))
+    );
+    assert_eq!(
+        round(&tags, json!(["food", "food"])),
+        Err("invalid_value".into())
+    );
+    let closed = field(
+        "core.multi",
+        json!({ "options": [{"id": "urgent", "title": "Срочно"}] }),
+    );
+    assert_eq!(
+        round(&closed, json!(["food"])),
+        Err("unknown_option".into())
+    );
+}
+
+#[test]
+fn a_currency_is_picked_from_iso_4217() {
+    let any = field("core.currency", json!({}));
+    assert_eq!(round(&any, json!("KGS")), Ok(json!("KGS")));
+    assert_eq!(round(&any, json!("kgs")), Err("unknown_currency".into()));
+    assert_eq!(round(&any, json!("XYZ")), Err("unknown_currency".into()));
+    assert!(any.ty.filter("USD").is_ok());
+    let two = field("core.currency", json!({ "currencies": ["KGS", "USD"] }));
+    assert_eq!(round(&two, json!("EUR")), Err("unknown_currency".into()));
+    assert!(def_error("core.currency", json!({ "currencies": ["ABC"] })).contains("ISO 4217"));
+    assert!(def_error("core.currency", json!({ "max_len": 3 })).contains("max_len"));
+}

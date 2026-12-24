@@ -79,6 +79,9 @@ pub struct Options {
     pub options: Option<Vec<Choice>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
+    /// Choices: people may add their own values besides the options (docs/027).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub open: Option<bool>,
 }
 
 impl Options {
@@ -98,6 +101,7 @@ impl Options {
         add("currencies", self.currencies.is_some());
         add("options", self.options.is_some());
         add("target", self.target.is_some());
+        add("open", self.open.is_some());
         set
     }
 

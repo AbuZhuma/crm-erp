@@ -124,8 +124,8 @@ export class Store {
     const rights = this.mine.collections[collectionId]?.fields ?? {};
     const schema = this.schemaOf(c);
     const list = [
-      ...(schema?.fields ?? []).map((f) => ({ ...f, source: "fields" })),
-      ...c.fields.map((f) => ({ ...f, source: "extra" })),
+      ...(schema?.fields ?? []).map((f) => ({ ...f, source: "fields", collection: collectionId })),
+      ...c.fields.map((f) => ({ ...f, source: "extra", collection: collectionId })),
     ];
     // A state field is changed by steps only.
     const states = new Set(this.processesOf(collectionId).map((p) => p.field));

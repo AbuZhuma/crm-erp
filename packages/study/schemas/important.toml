@@ -22,9 +22,9 @@ max_len = 300
 
 [[fields]]
 id = "where"
-type = "core.text"
+type = "core.choice"
 title = { ru = "Где", en = "Where" }
-max_len = 200
+open = true
 
 [[fields]]
 id = "due"

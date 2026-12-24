@@ -17,6 +17,7 @@ mod page_moves;
 mod people;
 mod perf;
 mod perf_access;
+mod pickers;
 mod pipeline;
 mod processes;
 mod records;

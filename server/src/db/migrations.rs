@@ -8,6 +8,9 @@
 use anyhow::{bail, Context, Result};
 use rusqlite::{Connection, Transaction};
 
+#[path = "migrations_code.rs"]
+mod code;
+
 /// Index + 1 is the schema version after the migration.
 const MIGRATIONS: &[&str] = &[
     // 1: accounts known to this service and their browser sessions.
@@ -286,7 +289,8 @@ const MIGRATIONS: &[&str] = &[
          PRIMARY KEY (workspace_id, member_id)
      ) STRICT;
      CREATE INDEX stopwatches_user ON stopwatches(user_id);",
-    // 10: code, see `CODE`.
+    // 10, 11: code, see `CODE`.
+    "",
     "",
 ];
 
@@ -294,42 +298,7 @@ const MIGRATIONS: &[&str] = &[
 type Step = fn(&Transaction) -> Result<()>;
 
 /// Migrations written in code, by version; their SQL above is empty.
-const CODE: &[(usize, Step)] = &[(10, drop_report_minutes)];
-
-/// 10: time is kept in sessions now (docs/027): the minutes of the study package's day
-/// reports go. Only where that table has the column; a report with minutes stops the
-/// start rather than losing them (none were kept when this was written).
-fn drop_report_minutes(tx: &Transaction) -> Result<()> {
-    let has: bool = tx.query_row(
-        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('d_study__report') WHERE name = 'minutes')",
-        [],
-        |r| r.get(0),
-    )?;
-    if !has {
-        return Ok(());
-    }
-    let kept: i64 = tx.query_row(
-        "SELECT COUNT(*) FROM d_study__report WHERE minutes IS NOT NULL",
-        [],
-        |r| r.get(0),
-    )?;
-    if kept > 0 {
-        bail!("{kept} study reports have minutes; move them to sessions before this version");
-    }
-    tx.execute_batch("ALTER TABLE d_study__report DROP COLUMN minutes;")?;
-    let columns: String = tx.query_row(
-        "SELECT columns FROM schema_tables WHERE schema_id = 'study.report'",
-        [],
-        |r| r.get(0),
-    )?;
-    let mut list: Vec<serde_json::Value> = serde_json::from_str(&columns)?;
-    list.retain(|c| c["name"] != "minutes");
-    tx.execute(
-        "UPDATE schema_tables SET columns = ?1 WHERE schema_id = 'study.report'",
-        [serde_json::to_string(&list)?],
-    )?;
-    Ok(())
-}
+const CODE: &[(usize, Step)] = &[(10, code::drop_report_minutes), (11, code::pickers)];
 
 pub fn run(conn: &mut Connection) -> Result<()> {
     let applied: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;

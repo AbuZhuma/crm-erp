@@ -19,6 +19,7 @@ pub mod compatible;
 mod entries;
 pub mod export;
 pub mod feed;
+pub mod field_values;
 pub mod forms;
 pub mod grants;
 mod journal;

@@ -9,6 +9,7 @@
 mod boolean;
 mod choice;
 mod clock;
+mod currency;
 mod def;
 mod member;
 mod money;
@@ -164,6 +165,7 @@ pub const TYPES: &[(&str, Build)] = &[
     ("core.integer", number::integer),
     ("core.decimal", number::decimal),
     ("core.money", money::money),
+    ("core.currency", currency::currency),
     ("core.bool", boolean::boolean),
     ("core.date", time::date),
     ("core.datetime", time::datetime),

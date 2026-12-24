@@ -65,3 +65,13 @@ test("durations", () => {
 test("money", () => {
   assert.equal(f.formatMoney({ amount: "10.50", currency: "KGS" }, "en"), "10.50 KGS");
 });
+
+test("currencies are offered frequent first, with their names", async () => {
+  const { currencyOptions } = await import("../js/fields/money.js");
+  const list = currencyOptions(["AED", "USD", "KGS", "EUR"], "ru", true);
+  assert.deepEqual(list.map((o) => o.id), ["KGS", "USD", "EUR", "AED"]);
+  assert.match(list[0].label, /^KGS — /);
+  const short = currencyOptions(["KGS"], "en");
+  assert.equal(short[0].label, "KGS");
+  assert.match(short[0].hint, /som/i);
+});

@@ -1,23 +1,26 @@
 //! `core.multi`: several options from a fixed list. Stored as a JSON list of option IDs
 //! in the order of the options, so the same set is always the same value. The filter
-//! `contains:<option>` finds records that have the option.
+//! `contains:<option>` finds records that have the option. With `open`, people's own
+//! values may be listed too; they follow the options, in alphabetical order.
 
 use rusqlite::types::Value as Sql;
 use serde_json::{json, Value as Json};
 
-use super::choice::{checked_options, find_option};
+use super::choice::{checked_options, find_value, value_schema};
 use super::{Choice, Column, FieldError, FieldType, Op, Options, TEXT_COLUMN};
 
 const MULTI_OPS: &[Op] = &[Op::Contains, Op::Empty, Op::NotEmpty];
 
 struct Multi {
     options: Vec<Choice>,
+    open: bool,
 }
 
 pub fn multi(o: &Options) -> Result<Box<dyn FieldType>, String> {
-    o.allow(&["options"])?;
+    o.allow(&["options", "open"])?;
     Ok(Box::new(Multi {
         options: checked_options(o)?,
+        open: o.open == Some(true),
     }))
 }
 
@@ -41,18 +44,25 @@ impl FieldType for Multi {
             let Json::String(id) = item else {
                 return Err(FieldError::invalid("expected a list of option IDs"));
             };
-            find_option(&self.options, id)?;
+            find_value(&self.options, self.open, id)?;
             if picked.contains(&id.as_str()) {
                 return Err(FieldError::invalid(format!("`{id}` is listed twice")));
             }
             picked.push(id.as_str());
         }
-        let ordered: Vec<&str> = self
+        let mut ordered: Vec<&str> = self
             .options
             .iter()
             .map(|o| o.id.as_str())
             .filter(|id| picked.contains(id))
             .collect();
+        let mut own: Vec<&str> = picked
+            .iter()
+            .copied()
+            .filter(|v| !self.options.iter().any(|o| o.id == *v))
+            .collect();
+        own.sort_unstable();
+        ordered.extend(own);
         Ok(vec![Sql::Text(json!(ordered).to_string())])
     }
 
@@ -64,12 +74,13 @@ impl FieldType for Multi {
     }
 
     fn schema(&self) -> Json {
-        let ids: Vec<&str> = self.options.iter().map(|o| o.id.as_str()).collect();
+        let item = value_schema(&self.options, self.open);
+        let example = item["example"].clone();
         json!({
             "type": "array",
-            "items": {"type": "string", "enum": ids},
+            "items": item,
             "uniqueItems": true,
-            "example": [ids[0]],
+            "example": [example],
         })
     }
 
@@ -78,7 +89,7 @@ impl FieldType for Multi {
     }
 
     fn filter(&self, raw: &str) -> Result<Sql, FieldError> {
-        find_option(&self.options, raw)?;
+        find_value(&self.options, self.open, raw)?;
         Ok(Sql::Text(needle(raw)))
     }
 }

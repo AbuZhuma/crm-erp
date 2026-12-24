@@ -11,10 +11,9 @@ index = true
 
 [[fields]]
 id = "currency"
-type = "core.text"
+type = "core.currency"
 title = { ru = "Валюта", en = "Currency" }
 required = true
-pattern = "^[A-Z]{3}$"
 
 [[fields]]
 id = "number"

@@ -814,4 +814,7 @@ pub const UI: &[(&str, &str)] = &[
     ("err_sw_no_table", "The workspace has no table of sessions. Add one to the section with tasks (schema «Session»)."),
     ("err_sw_duration", "The duration is more than zero, no longer than the stopwatch ran and at most a day"),
     ("err_not_on_day", "The task is not scheduled on that day"),
+    // Choices with values of one's own (docs/027)
+    ("choice_add", "Add “{value}”"),
+    ("choice_more", "Add…"),
 ];

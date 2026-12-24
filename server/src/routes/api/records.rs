@@ -118,3 +118,15 @@ pub async fn history(
 ) -> ApiResult {
     query(&state, move |conn, env| q::history(conn, env, &c, &ws, &id)).await
 }
+
+/// Values people already gave an open choice in the table (docs/027).
+pub async fn used_values(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id, field)): Path<(String, String, String)>,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        crate::commands::field_values::used(conn, env, &c, &ws, &id, &field)
+    })
+    .await
+}

@@ -32,6 +32,6 @@ index = true
 
 [[fields]]
 id = "tags"
-type = "core.text"
+type = "core.multi"
 title = { ru = "Метки", en = "Tags" }
-max_len = 200
+open = true
