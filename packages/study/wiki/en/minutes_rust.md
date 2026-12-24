@@ -1,3 +1,3 @@
-# Minutes a week: Rust
+# Time a week: Rust
 
-Minutes of day reports in the direction Rust, by week.
+The sum of session durations in the direction Rust, by week.

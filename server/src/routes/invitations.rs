@@ -78,9 +78,10 @@ pub async fn show(
         Some(_) => (Some(t.inv_failed), true),
         None => (None, false),
     };
+    let shell = Shell::watched(&state, user, "invitations", PATH, t.code).await;
     let page = InvitationsTpl {
         t,
-        shell: Shell::new(user, "invitations", PATH),
+        shell,
         invitations,
         notice,
         failed,

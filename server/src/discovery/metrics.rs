@@ -34,7 +34,7 @@ pub fn schemas() -> Json {
     let s = || json!({ "type": "string" });
     json!({
         "Metric": { "type": "object", "required": ["metric", "unit", "scale", "series"], "properties": {
-            "metric": s(), "unit": { "enum": ["count", "number", "money", "days"] }, "scale": { "type": "integer" },
+            "metric": s(), "unit": { "enum": ["count", "number", "money", "days", "duration"] }, "scale": { "type": "integer" },
             "period": { "enum": ["day", "week", "month"] }, "from": s(), "to": s(),
             "series": { "type": "array", "description": "One per currency for money, else one", "items": { "type": "object", "properties": {
                 "currency": s(),

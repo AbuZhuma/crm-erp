@@ -408,16 +408,22 @@ fn coll_schema(
 /// Values a new report takes from its task: fields both have, with the same ID and type,
 /// besides those of the interfaces — a direction, for one.
 fn shared(task: &Schema, report: &Schema, values: &Map<String, Json>) -> Vec<(String, Json)> {
-    let own = |id: &str| {
-        [
-            "task", "day", "done", "fact", "title", "repeat", "start", "end",
-        ]
-        .contains(&id)
-    };
-    report
+    shared_values(task, report, values, &["task", "day", "done", "fact"])
+}
+
+/// Values a record made for a task takes from it: fields both schemas have, with the same
+/// ID and type, besides the task's interface fields and the target's `own`.
+pub fn shared_values(
+    task: &Schema,
+    target: &Schema,
+    values: &Map<String, Json>,
+    own: &[&str],
+) -> Vec<(String, Json)> {
+    let skip = |id: &str| own.contains(&id) || ["title", "repeat", "start", "end"].contains(&id);
+    target
         .fields
         .iter()
-        .filter(|f| !own(f.id()))
+        .filter(|f| !skip(f.id()))
         .filter(|f| {
             task.field(f.id())
                 .is_some_and(|tf| tf.def.type_id == f.def.type_id)

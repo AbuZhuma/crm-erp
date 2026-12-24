@@ -1,28 +1,28 @@
 id = "study.minutes_chart"
 kind = "core.chart"
-title = { ru = "Минуты по направлениям", en = "Minutes by direction" }
+title = { ru = "Время по направлениям", en = "Time by direction" }
 chart = "bar"
 
 [[targets]]
-key = "reports"
-requires = ["study.report"]
+key = "sessions"
+requires = ["study.session"]
 
 [[series]]
 metric = "study.minutes_ort"
-target = "reports"
+target = "sessions"
 title = { ru = "ОРТ", en = "ORT" }
 
 [[series]]
 metric = "study.minutes_ielts"
-target = "reports"
+target = "sessions"
 title = { ru = "IELTS", en = "IELTS" }
 
 [[series]]
 metric = "study.minutes_kyrgyz"
-target = "reports"
+target = "sessions"
 title = { ru = "Кыргызский", en = "Kyrgyz" }
 
 [[series]]
 metric = "study.minutes_rust"
-target = "reports"
+target = "sessions"
 title = { ru = "Rust", en = "Rust" }

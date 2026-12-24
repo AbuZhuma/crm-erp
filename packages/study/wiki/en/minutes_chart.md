@@ -1,3 +1,3 @@
-# Minutes by direction
+# Time by direction
 
-Minutes of study by direction each week, from day reports.
+Time of sessions by direction each week, in hours.

@@ -69,6 +69,7 @@ impl Hub {
                     }
                     ToHub::Wake => wake = true,
                     ToHub::Lock(l, held) => notes.push((l, held)),
+                    ToHub::Personal(user, m) => self.tell(&user, m),
                 }
                 msg = rx.try_recv().ok();
             }
@@ -146,6 +147,13 @@ impl Hub {
     }
 
     /// Locks taken or ended, to the followers who see their objects.
+    fn tell(&mut self, user: &str, msg: String) {
+        self.followers.retain(|f| {
+            f.reader.caller.user.public_id != user
+                || f.tx.try_send(Out::Message(msg.clone())).is_ok()
+        });
+    }
+
     async fn tell_locks(&mut self, notes: Vec<(Lock, bool)>) {
         if self.followers.is_empty() {
             return;

@@ -28,13 +28,6 @@ type = "core.long_text"
 title = { ru = "Факт / отчёт", en = "Fact / report" }
 
 [[fields]]
-id = "minutes"
-type = "core.integer"
-title = { ru = "Минут", en = "Minutes" }
-min = 0
-max = 1440
-
-[[fields]]
 id = "direction"
 type = "core.choice"
 title = { ru = "Направление", en = "Direction" }

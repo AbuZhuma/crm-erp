@@ -1,7 +1,7 @@
 // Tasks of «Сегодня» (docs/023): the schedule — tasks with a start, in order, the block
 // going on now marked — and the duties without a time. A task is marked in one click;
-// when the table of reports has fields of its own ("minutes"), the mark opens a form.
-// Days ahead are a plan: nothing to mark.
+// when the table of reports has fields of its own, the mark opens a form. "▶" starts the
+// stopwatch at the task. Days ahead are a plan: nothing to mark or time.
 
 import { el } from "../core/dom.js";
 import { t } from "../core/i18n.js";
@@ -9,6 +9,7 @@ import { errorText } from "../core/errors.js";
 import { RecordForm } from "../ui/form.js";
 import { openDialog } from "../ui/dialog.js";
 import { toast } from "../ui/toast.js";
+import { icon } from "../ui/icon.js";
 import { mark, read, shown, value, watch } from "./today-data.js";
 
 export const load = read;
@@ -64,6 +65,16 @@ async function reportForm(w, data, task, coll, done) {
   });
 }
 
+/** "▶": time the task with the stopwatch in the top bar; on its day only. */
+function playButton(w, data, task, name) {
+  const { store } = w.app;
+  if (data.day !== data.today || store.archived || !w.app.stopwatch) return null;
+  const sessions = [...store.collections.values()].some((c) => store.fits(c.schema, "today.session") && store.canCollection("records.create", c.id));
+  if (!sessions) return null;
+  const label = t("sw_play", { name });
+  return el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small today-play", title: label, "aria-label": label, onclick: () => w.app.stopwatch.start({ task: task.record.id }) }, icon("play"));
+}
+
 function row(w, data, task, canMark, timed) {
   const { store } = w.app;
   const r = task.record;
@@ -114,6 +125,7 @@ function row(w, data, task, canMark, timed) {
       plan ? el("p", { class: "today-plan text-muted" }, plan) : null,
       fact ? el("p", { class: "today-fact" }, fact) : null,
     ),
+    playButton(w, data, task, name),
     coll ? el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => reportForm(w, data, task, coll, done || !report) }, t("today_report")) : null,
   );
 }

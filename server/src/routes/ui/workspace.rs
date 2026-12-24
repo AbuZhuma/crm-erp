@@ -85,9 +85,12 @@ async fn show(
                 collection,
                 page,
             };
-            Ok(boot(conn, &env, &c, &ws, at, lang.code()))
+            let watches =
+                crate::commands::stopwatch::of_user(conn, &env, &c).map_err(anyhow::Error::from)?;
+            Ok((boot(conn, &env, &c, &ws, at, lang.code()), watches))
         })
         .await?;
+    let (built, watches) = built;
     let boot = match built {
         Ok(b) => b,
         Err(e) if e.status == StatusCode::NOT_FOUND => return pages::not_found(t).await,
@@ -100,7 +103,9 @@ async fn show(
         .map_or_else(|| boot.workspace.name.clone(), |s| s.name.clone());
     let who = user.clone();
     let page = WorkspaceTpl {
-        shell: Shell::new(user, "workspace", uri.path()).in_workspace(&boot.workspace),
+        shell: Shell::new(user, "workspace", uri.path())
+            .in_workspace(&boot.workspace)
+            .with_stopwatch(watches, t.code),
         tree: tree(&boot.sections),
         current: section_id,
         ws_id: boot.workspace.id.clone(),

@@ -1,0 +1,25 @@
+id = "today.session"
+title = { ru = "Занятие", en = "Session" }
+
+# Time spent on a task (docs/027): a stopwatch writes one when it stops, or a person
+# adds one by hand. The time is counted only here, never in a report of the day.
+
+[[fields]]
+id = "task"
+type = "core.ref"
+
+[[fields]]
+id = "start"
+type = "core.datetime"
+
+[[fields]]
+id = "end"
+type = "core.datetime"
+
+[[fields]]
+id = "duration"
+type = "core.duration"
+
+[[fields]]
+id = "note"
+type = "core.long_text"

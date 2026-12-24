@@ -4,10 +4,9 @@
 
 import { el } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
-import { formatDecimal } from "../core/format.js";
 import { Chart } from "../ui/chart.js";
 import { refTitle } from "../fields/ref.js";
-import { errorLine, optionLabel, periodLabel, seriesOf, valueText } from "./common.js";
+import { errorLine, optionLabel, periodLabel, plotted, seriesOf, valueText } from "./common.js";
 
 const MAX = 4;
 
@@ -36,10 +35,10 @@ function labelsOf(w, s) {
   });
 }
 
-/** Tick values: round numbers, grouped as the language groups them. */
-const tickFormat = (lang) => {
+/** Tick values: round numbers, grouped as the language groups them; time in hours. */
+const tickFormat = (lang, unit) => {
   const f = new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 });
-  return (v) => f.format(v);
+  return unit === "duration" ? (v) => `${f.format(v)} ${t("dur_h")}` : (v) => f.format(v);
 };
 
 function table(labels, series, lang) {
@@ -67,11 +66,11 @@ export function draw(w, data) {
   const labels = labelsOf(w, shown[0]);
   const series = shown.map((s) => ({
     name: s.name,
-    values: s.points.map((p) => (p.v === null ? null : Number(p.v))),
+    values: s.points.map((p) => (p.v === null ? null : plotted(p.v, s))),
     texts: s.points.map((p) => (p.v === null ? "" : valueText(p.v, s, lang))),
   }));
-  const lines = (data.lines ?? []).map((l) => ({ value: Number(l.value), title: `${title(l.title)}: ${formatDecimal(l.value, lang)}` }));
-  const chart = new Chart({ labels, series, lines, bar: w.def.chart === "bar", format: tickFormat(lang), label: title(w.def.title) });
+  const lines = (data.lines ?? []).map((l) => ({ value: plotted(l.value, shown[0]), title: `${title(l.title)}: ${valueText(l.value, shown[0], lang)}` }));
+  const chart = new Chart({ labels, series, lines, bar: w.def.chart === "bar", format: tickFormat(lang, shown[0].unit), label: title(w.def.title) });
   w.onDestroy(() => chart.destroy());
   const legend = series.length > 1 ? el("ul", { class: "chart-legend" }, series.map((s, k) => el("li", {}, el("span", { class: `chart-key chart-series-${k + 1}` }), s.name))) : null;
   const body = el("div", { class: "widget-chart" }, legend, chart.node);

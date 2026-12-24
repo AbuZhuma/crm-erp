@@ -1,10 +1,12 @@
 //! Schema changes, applied in order at start. The database remembers how many were applied
 //! (`PRAGMA user_version`). Rules:
 //! - never edit or reorder a migration that has been deployed; add a new one;
-//! - each migration runs in its own transaction, together with the version bump.
+//! - each migration runs in its own transaction, together with the version bump;
+//! - SQL where it can be; code (`CODE`) only where a step depends on what is there, such
+//!   as a column of a package table that a database may not have.
 
 use anyhow::{bail, Context, Result};
-use rusqlite::Connection;
+use rusqlite::{Connection, Transaction};
 
 /// Index + 1 is the schema version after the migration.
 const MIGRATIONS: &[&str] = &[
@@ -270,7 +272,64 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE collections ADD COLUMN actions TEXT NOT NULL DEFAULT '[]';",
     // 8: the last change of a collection, which counted metrics are kept by (docs/023).
     "CREATE INDEX changes_collection ON changes(collection_id, seq) WHERE collection_id IS NOT NULL;",
+    // 9: running stopwatches (docs/027): one per member and workspace; the time goes to a
+    // table of sessions when it stops.
+    "CREATE TABLE stopwatches (
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         member_id TEXT NOT NULL REFERENCES members(id),
+         user_id TEXT NOT NULL REFERENCES users(public_id),
+         collection_id TEXT NOT NULL REFERENCES collections(id), -- where the session goes
+         task_id TEXT,                         -- the task timed, if any
+         fields TEXT NOT NULL DEFAULT '{}',    -- JSON: values for the session (a note, a direction)
+         started_at INTEGER NOT NULL,          -- ms UTC
+         revision INTEGER NOT NULL,
+         PRIMARY KEY (workspace_id, member_id)
+     ) STRICT;
+     CREATE INDEX stopwatches_user ON stopwatches(user_id);",
+    // 10: code, see `CODE`.
+    "",
 ];
+
+/// A migration written in code.
+type Step = fn(&Transaction) -> Result<()>;
+
+/// Migrations written in code, by version; their SQL above is empty.
+const CODE: &[(usize, Step)] = &[(10, drop_report_minutes)];
+
+/// 10: time is kept in sessions now (docs/027): the minutes of the study package's day
+/// reports go. Only where that table has the column; a report with minutes stops the
+/// start rather than losing them (none were kept when this was written).
+fn drop_report_minutes(tx: &Transaction) -> Result<()> {
+    let has: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('d_study__report') WHERE name = 'minutes')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has {
+        return Ok(());
+    }
+    let kept: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM d_study__report WHERE minutes IS NOT NULL",
+        [],
+        |r| r.get(0),
+    )?;
+    if kept > 0 {
+        bail!("{kept} study reports have minutes; move them to sessions before this version");
+    }
+    tx.execute_batch("ALTER TABLE d_study__report DROP COLUMN minutes;")?;
+    let columns: String = tx.query_row(
+        "SELECT columns FROM schema_tables WHERE schema_id = 'study.report'",
+        [],
+        |r| r.get(0),
+    )?;
+    let mut list: Vec<serde_json::Value> = serde_json::from_str(&columns)?;
+    list.retain(|c| c["name"] != "minutes");
+    tx.execute(
+        "UPDATE schema_tables SET columns = ?1 WHERE schema_id = 'study.report'",
+        [serde_json::to_string(&list)?],
+    )?;
+    Ok(())
+}
 
 pub fn run(conn: &mut Connection) -> Result<()> {
     let applied: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -284,8 +343,11 @@ pub fn run(conn: &mut Connection) -> Result<()> {
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(applied) {
         let version = i64::try_from(index + 1)?;
         let tx = conn.transaction()?;
-        tx.execute_batch(sql)
-            .with_context(|| format!("migration {version}"))?;
+        match CODE.iter().find(|(v, _)| *v == index + 1) {
+            Some((_, step)) => step(&tx),
+            None => tx.execute_batch(sql).map_err(Into::into),
+        }
+        .with_context(|| format!("migration {version}"))?;
         tx.pragma_update(None, "user_version", version)?;
         tx.commit()?;
         tracing::info!("database migrated to version {version}");

@@ -136,11 +136,12 @@ export class RecordPanel {
     return (tf && r[tf.source]?.[tf.id]) || r.id.slice(0, 8);
   }
 
-  head(text, menu = null) {
+  head(text, menu = null, play = null) {
     return el(
       "header",
       { class: "detail-head" },
       el("h2", { class: "detail-title", id: "detail-title" }, text),
+      play,
       menu,
       el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("close"), title: `${t("close")} (Esc)`, onclick: () => this.close() }, icon("close")),
     );
@@ -162,12 +163,22 @@ export class RecordPanel {
     return items.length ? menuButton(t("actions"), () => items) : null;
   }
 
+  /** "▶" on a task of «Сегодня»: time it with the stopwatch in the top bar. */
+  play() {
+    const { store, stopwatch } = this.app;
+    const r = this.record;
+    const coll = store.collections.get(this.collId);
+    if (!r || r.deleted_at || store.archived || !stopwatch || !coll || !store.fits(coll.schema, "today.task")) return null;
+    const label = t("sw_play", { name: this.recordTitle() });
+    return el("button", { type: "button", class: "btn btn-ghost btn-icon", title: label, "aria-label": label, onclick: () => stopwatch.start({ task: r.id }) }, icon("play"));
+  }
+
   draw() {
     const { store } = this.app;
     const r = this.record;
     this.dirty = false;
     const body = el("div", { class: "detail-body" });
-    const parts = [this.head(this.recordTitle(), this.menu())];
+    const parts = [this.head(this.recordTitle(), this.menu(), this.play())];
     if (r) {
       parts.push(tabs([{ id: "data", label: t("tab_data") }, { id: "history", label: t("tab_history") }], this.tab, { label: t("record"), onPick: (id) => ((this.tab = id), this.draw()) }));
     }

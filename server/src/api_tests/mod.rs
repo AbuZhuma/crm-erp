@@ -22,6 +22,7 @@ mod processes;
 mod records;
 mod rights;
 mod rules;
+mod stopwatch;
 mod structure;
 mod today;
 mod ui;

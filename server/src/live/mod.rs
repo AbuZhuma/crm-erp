@@ -50,6 +50,8 @@ enum ToHub {
     Wake,
     /// A lock was taken (`true`) or ended.
     Lock(Lock, bool),
+    /// A message for one person's connections only: (user, message).
+    Personal(String, String),
 }
 
 pub struct Live {
@@ -143,6 +145,14 @@ impl Live {
     pub fn lock_changed(&self, ws: &str, lock: Lock, held: bool) {
         if let Some(tx) = guard(&self.hubs).get(ws) {
             let _ = tx.send(ToHub::Lock(lock, held));
+        }
+    }
+
+    /// Tell one person something that is theirs alone (their stopwatch), in every
+    /// workspace they follow: the top bar shows it on every screen.
+    pub fn personal(&self, user: &str, msg: String) {
+        for tx in guard(&self.hubs).values() {
+            let _ = tx.send(ToHub::Personal(user.to_string(), msg.clone()));
         }
     }
 

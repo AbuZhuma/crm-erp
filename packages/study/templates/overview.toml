@@ -31,7 +31,7 @@ width = 2
 
 [[pages.blocks]]
 widget = "study.minutes_chart"
-targets = { reports = "study.schedule/reports" }
+targets = { sessions = "study.schedule/sessions" }
 width = 2
 
 [[pages.blocks]]

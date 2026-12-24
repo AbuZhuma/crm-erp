@@ -1,6 +1,6 @@
 id = "study.minutes_ielts"
-title = { ru = "Минут за неделю: IELTS", en = "Minutes a week: IELTS" }
-requires = ["study.report"]
-value = { op = "sum", field = "minutes" }
-by = { field = "day", period = "week" }
+title = { ru = "Время за неделю: IELTS", en = "Time a week: IELTS" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", period = "week" }
 where = [{ field = "direction", op = "eq", value = "ielts" }]

@@ -173,6 +173,8 @@ export class Live {
         return this.show(msg);
       case "lock":
         return this.store.noteLock(msg.lock, msg.held);
+      case "stopwatch":
+        return this.store.emit("stopwatch", msg);
       case "rights":
         this.store.setMine(msg.mine);
         await this.keptUpTo({ sight: msg.sight });

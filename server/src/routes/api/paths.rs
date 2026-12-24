@@ -7,7 +7,7 @@ use axum::{
 
 use super::{
     access, actions, builder, catalog, discovery, export, live, locks, me, members, metrics, org,
-    processes, records, rules, structure, today, workspaces,
+    processes, records, rules, stopwatch, structure, today, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -16,6 +16,7 @@ pub fn router() -> Router<AppState> {
     let ws = "/workspaces/{ws}";
     Router::new()
         .route("/me", get(me::me))
+        .route("/me/stopwatches", get(stopwatch::of_user))
         .route("/ws", get(live::connect))
         .route("/tokens", get(me::tokens).post(me::create_token))
         .route("/tokens/{id}", delete(me::revoke_token))
@@ -243,6 +244,14 @@ pub fn router() -> Router<AppState> {
         .route(&format!("{ws}/collections/{{id}}/export"), get(export::csv))
         .route(&format!("{ws}/today"), get(today::day))
         .route(&format!("{ws}/today/report"), put(today::report))
+        .route(
+            &format!("{ws}/stopwatch"),
+            get(stopwatch::mine)
+                .post(stopwatch::start)
+                .patch(stopwatch::change)
+                .delete(stopwatch::discard),
+        )
+        .route(&format!("{ws}/stopwatch/stop"), post(stopwatch::stop))
         .route(&format!("{ws}/rules"), get(rules::list))
         .route(&format!("{ws}/sections/{{id}}/rules"), post(rules::enable))
         .route(&format!("{ws}/rules/{{id}}"), patch(rules::update))

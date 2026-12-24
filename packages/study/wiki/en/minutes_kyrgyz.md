@@ -1,3 +1,3 @@
-# Minutes a week: Kyrgyz
+# Time a week: Kyrgyz
 
-Minutes of day reports in the direction Kyrgyz, by week.
+The sum of session durations in the direction Kyrgyz, by week.

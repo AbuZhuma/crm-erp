@@ -33,13 +33,27 @@ export function errorLine(s) {
   return el("p", { class: "widget-error text-muted" }, `${s.name}: ${text}`);
 }
 
-/** A value as people read it: grouped digits, the currency, "N days" for a streak. */
+/** A value as people read it: grouped digits, the currency, "N days" for a streak, hours and minutes for time. */
 export function valueText(v, s, lang) {
   if (v === null || v === undefined) return "—";
   if (s.unit === "days") return t("widget_days", { n: formatDecimal(v, lang) });
+  if (s.unit === "duration") return hoursText(Number(v));
   const n = formatDecimal(v, lang);
   return s.currency ? `${n} ${s.currency}` : n;
 }
+
+/** Seconds as "12 ч 40 м": hours, not days, as time spent is counted; to the minute. */
+export function hoursText(seconds) {
+  const sign = seconds < 0 ? "−" : "";
+  const minutes = Math.round(Math.abs(seconds) / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${sign}${m} ${t("dur_m")}`;
+  return `${sign}${h} ${t("dur_h")}${m ? ` ${m} ${t("dur_m")}` : ""}`;
+}
+
+/** A value as a chart draws it: time in hours, so the axis reads in hours. */
+export const plotted = (v, s) => (s.unit === "duration" ? Number(v) / 3600 : Number(v));
 
 /** A decimal string as a scaled integer, for exact differences. */
 function scaled(v, scale) {

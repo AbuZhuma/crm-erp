@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use super::outcome;
 use crate::auth::PageUser;
-use crate::commands::{self, read, workspaces, Caller, Via};
+use crate::commands::{self, read, stopwatch, workspaces, Caller, Via};
 use crate::db::{ts, users::User};
 use crate::error::AppResult;
 use crate::i18n::Locale;
@@ -115,9 +115,14 @@ async fn page(
     typed: NewWorkspace,
 ) -> AppResult {
     let c = caller(user.clone());
-    let list = state
+    let env = state.env();
+    let (list, watches) = state
         .db
-        .read(move |conn| read::workspaces(conn, &c).map_err(anyhow::Error::from))
+        .read(move |conn| {
+            let list = read::workspaces(conn, &c).map_err(anyhow::Error::from)?;
+            let watches = stopwatch::of_user(conn, &env, &c).map_err(anyhow::Error::from)?;
+            Ok((list, watches))
+        })
         .await?;
     let (archived, active): (Vec<Row>, Vec<Row>) = list
         .into_iter()
@@ -146,7 +151,7 @@ async fn page(
         .collect();
     let page = HomeTpl {
         spaces,
-        shell: Shell::new(user, "home", "/"),
+        shell: Shell::new(user, "home", "/").with_stopwatch(watches, t.code),
         error: error.map(|code| error_text(&t, code, limit)),
         limit_text: t.home_limit.replace("{}", &limit.to_string()),
         active,

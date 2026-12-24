@@ -13,6 +13,7 @@ mod people;
 mod platform;
 mod rules;
 mod steps;
+mod stopwatch;
 mod today;
 
 use serde_json::{json, Map, Value as Json};
@@ -267,6 +268,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     actions::add(&mut doc);
     metrics::add(&mut doc);
     today::add(&mut doc);
+    stopwatch::add(&mut doc);
     rules::add(&mut doc);
     people::add(&mut doc);
     for more in [
@@ -276,6 +278,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
         actions::schemas(),
         metrics::schemas(),
         today::schemas(),
+        stopwatch::schemas(),
         rules::schemas(),
     ] {
         if let (Some(all), Json::Object(more)) =

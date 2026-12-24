@@ -1,6 +1,6 @@
 id = "study.minutes_kyrgyz"
-title = { ru = "Минут за неделю: кыргызский", en = "Minutes a week: Kyrgyz" }
-requires = ["study.report"]
-value = { op = "sum", field = "minutes" }
-by = { field = "day", period = "week" }
+title = { ru = "Время за неделю: кыргызский", en = "Time a week: Kyrgyz" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", period = "week" }
 where = [{ field = "direction", op = "eq", value = "kyrgyz" }]

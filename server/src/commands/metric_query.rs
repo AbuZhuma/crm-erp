@@ -123,6 +123,7 @@ pub(super) fn run(
         (Agg::Count, _) => "count",
         (Agg::Streak, _) => "days",
         (_, Some(n)) if n.money => "money",
+        (_, Some(n)) if n.duration => "duration",
         _ => "number",
     };
     let series = if def.value.op == Agg::Streak {

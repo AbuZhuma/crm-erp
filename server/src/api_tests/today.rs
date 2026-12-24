@@ -9,15 +9,15 @@ use serde_json::{json, Value as Json};
 use super::rights::{id, VIEWER};
 use crate::testkit::{Client, TestApp};
 
-struct Space {
-    ws: String,
+pub(super) struct Space {
+    pub ws: String,
     sections: Vec<Json>,
     collections: Vec<Json>,
 }
 
 impl Space {
     /// The collection of `schema` in the section named `section`.
-    fn coll(&self, section: &str, schema: &str) -> String {
+    pub fn coll(&self, section: &str, schema: &str) -> String {
         let sec = self
             .sections
             .iter()
@@ -32,7 +32,7 @@ impl Space {
     }
 }
 
-async fn prep(c: &Client<'_>) -> Space {
+pub(super) async fn prep(c: &Client<'_>) -> Space {
     let ws = c
         .post(
             "/workspaces",
@@ -50,7 +50,7 @@ async fn prep(c: &Client<'_>) -> Space {
     }
 }
 
-async fn add(c: &Client<'_>, ws: &str, coll: &str, fields: Json) -> Json {
+pub(super) async fn add(c: &Client<'_>, ws: &str, coll: &str, fields: Json) -> Json {
     c.post(
         &format!("/workspaces/{ws}/collections/{coll}/records"),
         json!({ "fields": fields }),
@@ -321,11 +321,11 @@ async fn today_shows_the_day_and_a_task_gets_one_report() {
         let body = json!({ "task": id(&math), "day": today.to_string(), "fields": fields });
         a.send(Method::PUT, &path, Some(body), None)
     };
-    let r1 = report(json!({ "done": true, "minutes": 45 })).await.ok();
+    let r1 = report(json!({ "done": true, "fact": "Дроби" })).await.ok();
     let r2 = report(json!({ "done": false })).await.ok();
     assert_eq!(r1["record"]["id"], r2["record"]["id"]);
     assert_eq!(r2["record"]["fields"]["direction"], "ort");
-    assert_eq!(r2["record"]["fields"]["minutes"], 45);
+    assert_eq!(r2["record"]["fields"]["fact"], "Дроби");
     let reports = s.coll("Расписание", "study.report");
     let all = a
         .get(&format!("/workspaces/{ws}/collections/{reports}/records"))

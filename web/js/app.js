@@ -16,6 +16,7 @@ import { guardSignOut, liveHooks, liveStatus, offerUpdate } from "./screens/live
 import { openDb, startOffline } from "./offline/start.js";
 import { styles } from "./ui/styles.js";
 import { registerWorker } from "./offline/register.js";
+import { StopwatchBar } from "./screens/stopwatch.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
 
@@ -47,6 +48,7 @@ app.locks = new Locks(store);
 addEventListener("pagehide", () => app.locks.leaveAll());
 app.panel = new RecordPanel(app, document.getElementById("detail"));
 app.shell = new Shell(app);
+app.stopwatch = new StopwatchBar(app);
 
 // Which route was asked for last: a rare screen still loading is not shown once another
 // was asked for meanwhile.

@@ -20,6 +20,7 @@ mod paths;
 mod processes;
 mod records;
 mod rules;
+mod stopwatch;
 mod structure;
 mod today;
 mod workspaces;

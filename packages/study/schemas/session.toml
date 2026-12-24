@@ -1,0 +1,51 @@
+id = "study.session"
+title = { ru = "Занятие", en = "Session" }
+implements = ["today.session"]
+
+[[fields]]
+id = "task"
+type = "core.ref"
+title = { ru = "Задача", en = "Task" }
+target = "study.task"
+index = true
+
+[[fields]]
+id = "direction"
+type = "core.choice"
+title = { ru = "Направление", en = "Direction" }
+options = [
+  { id = "ort", title = { ru = "ОРТ", en = "ORT" } },
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+  { id = "sat", title = { ru = "SAT", en = "SAT" } },
+  { id = "kyrgyz", title = { ru = "Кыргызский язык", en = "Kyrgyz" } },
+  { id = "school", title = { ru = "Школа и экстернат", en = "School" } },
+  { id = "rust", title = { ru = "Rust", en = "Rust" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+required = true
+index = true
+
+[[fields]]
+id = "start"
+type = "core.datetime"
+title = { ru = "Начало", en = "Start" }
+required = true
+index = true
+
+[[fields]]
+id = "end"
+type = "core.datetime"
+title = { ru = "Конец", en = "End" }
+
+[[fields]]
+id = "duration"
+type = "core.duration"
+title = { ru = "Длительность", en = "Duration" }
+required = true
+min = 60
+max = 86400
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

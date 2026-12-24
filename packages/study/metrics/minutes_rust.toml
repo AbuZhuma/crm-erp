@@ -1,6 +1,6 @@
 id = "study.minutes_rust"
-title = { ru = "Минут за неделю: Rust", en = "Minutes a week: Rust" }
-requires = ["study.report"]
-value = { op = "sum", field = "minutes" }
-by = { field = "day", period = "week" }
+title = { ru = "Время за неделю: Rust", en = "Time a week: Rust" }
+requires = ["study.session"]
+value = { op = "sum", field = "duration" }
+by = { field = "start", period = "week" }
 where = [{ field = "direction", op = "eq", value = "rust" }]

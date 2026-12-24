@@ -40,6 +40,20 @@ pub struct Shell {
     pub here: String,
     /// On workspace pages: its ID and name, for the switcher in the top bar.
     pub workspace: Option<(String, String)>,
+    /// The running stopwatch the top bar shows (docs/027).
+    pub stopwatch: Option<Chip>,
+}
+
+/// A running stopwatch in the top bar: this workspace's, or else the first of another.
+pub struct Chip {
+    pub ws: String,
+    pub label: String,
+    /// "00:42:15" as the page was made; the script ticks from there.
+    pub elapsed: String,
+    pub started_ms: i64,
+    pub now_ms: i64,
+    /// Of the workspace on screen: it can be stopped here.
+    pub here: bool,
 }
 
 impl Shell {
@@ -49,6 +63,59 @@ impl Shell {
             active,
             here: crate::auth::encode_next(here),
             workspace: None,
+            stopwatch: None,
         }
+    }
+
+    /// A page outside a workspace, with the person's running stopwatch: it stays in sight
+    /// everywhere (docs/027). If it cannot be read, the page goes without it.
+    pub async fn watched(
+        state: &crate::AppState,
+        user: User,
+        active: &'static str,
+        here: &str,
+        lang: &str,
+    ) -> Self {
+        let caller = crate::routes::ui::home::caller(user.clone());
+        let env = state.env();
+        let list = state
+            .db
+            .read(move |conn| {
+                crate::commands::stopwatch::of_user(conn, &env, &caller)
+                    .map_err(anyhow::Error::from)
+            })
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!("stopwatch for the top bar: {e:#}");
+                Vec::new()
+            });
+        Shell::new(user, active, here).with_stopwatch(list, lang)
+    }
+
+    /// Show a running stopwatch: the one of the workspace on screen first.
+    pub fn with_stopwatch(
+        mut self,
+        list: Vec<crate::commands::stopwatch::View>,
+        lang: &str,
+    ) -> Self {
+        let here = self.workspace.as_ref().map(|(id, _)| id.clone());
+        let first = list
+            .iter()
+            .position(|v| Some(&v.sw.workspace_id) == here.as_ref())
+            .or(if list.is_empty() { None } else { Some(0) });
+        self.stopwatch = first.map(|i| {
+            let v = &list[i];
+            let now = crate::db::now_ms();
+            let secs = ((now - v.sw.started_at) / 1000).max(0);
+            Chip {
+                ws: v.sw.workspace_id.clone(),
+                label: v.label.get(lang).to_string(),
+                elapsed: format!("{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60),
+                started_ms: v.sw.started_at,
+                now_ms: now,
+                here: Some(&v.sw.workspace_id) == here.as_ref(),
+            }
+        });
+        self
     }
 }

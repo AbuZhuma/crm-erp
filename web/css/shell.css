@@ -62,6 +62,38 @@
 .topbar-links a { color: var(--c-shell-muted); }
 .topbar-links a:hover, .topbar-links a.is-active { color: var(--c-shell-text); text-decoration: none; }
 
+/* Stopwatch in the top bar (docs/027): always in sight while it runs ---------------- */
+
+.stopwatch { display: flex; align-items: center; gap: var(--s1); }
+.stopwatch.is-running {
+  padding: 2px 2px 2px var(--s2);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius);
+}
+.stopwatch-face { display: flex; align-items: center; gap: var(--s2); color: var(--c-shell-text); }
+.stopwatch-face:hover { color: var(--c-shell-text); text-decoration: none; }
+button.stopwatch-face { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.stopwatch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-shell-off); flex: none; }
+.stopwatch-label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-shell-muted); }
+.stopwatch-time { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.stopwatch.is-long .stopwatch-time { color: var(--c-shell-wait); }
+.stopwatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 2px var(--s2);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--c-shell-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.stopwatch.is-running .stopwatch-btn { border-color: transparent; }
+.stopwatch-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.stopwatch-btn .icon { width: 12px; height: 12px; }
+
 /* Side panel --------------------------------------------------------------- */
 
 .sidebar {

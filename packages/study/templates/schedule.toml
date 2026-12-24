@@ -12,6 +12,11 @@ schema = "study.report"
 name = { ru = "Отчёты", en = "Reports" }
 
 [[collections]]
+key = "sessions"
+schema = "study.session"
+name = { ru = "Занятия", en = "Sessions" }
+
+[[collections]]
 key = "exams"
 schema = "study.exam"
 name = { ru = "Экзамены", en = "Exams" }
@@ -29,6 +34,13 @@ name = { ru = "Отчёты", en = "Reports" }
 [[pages.blocks]]
 view = "study.reports"
 collection = "reports"
+
+[[pages]]
+name = { ru = "Занятия", en = "Sessions" }
+
+[[pages.blocks]]
+view = "study.sessions"
+collection = "sessions"
 
 [[pages]]
 name = { ru = "Экзамены", en = "Exams" }

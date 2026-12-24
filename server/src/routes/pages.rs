@@ -25,6 +25,7 @@ struct ApiDocsTpl {
 
 /// The personal API reference as a page; the data comes from `/api/v1/discovery`.
 pub async fn api_docs(
+    State(state): State<AppState>,
     t: Locale,
     PageUser(user): PageUser,
     OriginalUri(uri): OriginalUri,
@@ -32,8 +33,8 @@ pub async fn api_docs(
     render(
         StatusCode::OK,
         ApiDocsTpl {
+            shell: Shell::watched(&state, user, "api", uri.path(), t.code).await,
             t,
-            shell: Shell::new(user, "api", uri.path()),
         },
     )
 }

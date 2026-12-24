@@ -1,3 +1,3 @@
-# Minutes a week: ORT
+# Time a week: ORT
 
-Minutes of day reports in the direction ORT, by week.
+The sum of session durations in the direction ORT, by week.

@@ -27,6 +27,7 @@ pub mod rules;
 pub mod schema_sync;
 pub mod sections;
 pub mod sessions;
+pub mod stopwatches;
 pub mod tokens;
 pub mod users;
 pub mod workspaces;

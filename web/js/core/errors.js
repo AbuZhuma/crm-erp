@@ -42,6 +42,11 @@ const KNOWN = {
   invalid_range: "err_invalid_range",
   invalid_block: "err_invalid_block",
   deleted: "record_in_trash",
+  stale_revision: "err_conflict",
+  stopwatch_running: "err_sw_running",
+  no_session_table: "err_sw_no_table",
+  invalid_duration: "err_sw_duration",
+  not_on_day: "err_not_on_day",
 };
 
 export function errorText(err) {

@@ -50,9 +50,10 @@ pub async fn show(
     PageUser(user): PageUser,
     Query(q): Query<ProfileQuery>,
 ) -> AppResult {
+    let shell = Shell::watched(&state, user, "profile", PATH, t.code).await;
     let page = ProfileTpl {
         t,
-        shell: Shell::new(user, "profile", PATH),
+        shell,
         accounts_url: state.config.accounts_url.clone(),
         timezones: timezones(),
         saved: q.saved.is_some(),

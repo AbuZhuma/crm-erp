@@ -1,3 +1,3 @@
-# Minutes a week: IELTS
+# Time a week: IELTS
 
-Minutes of day reports in the direction IELTS, by week.
+The sum of session durations in the direction IELTS, by week.

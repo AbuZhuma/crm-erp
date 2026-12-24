@@ -45,7 +45,7 @@ pub struct Series {
 #[derive(Serialize, Debug)]
 pub struct Counted {
     pub metric: String,
-    /// `count`, `number`, `money` or `days`.
+    /// `count`, `number`, `money`, `days` or `duration` (seconds).
     pub unit: &'static str,
     pub scale: u32,
     #[serde(skip_serializing_if = "Option::is_none")]

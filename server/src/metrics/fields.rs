@@ -14,6 +14,8 @@ pub const COMMON_DATES: &[&str] = &["created_at", "updated_at"];
 pub struct Numeric {
     pub scale: u32,
     pub money: bool,
+    /// Seconds of a duration: shown as hours and minutes.
+    pub duration: bool,
 }
 
 pub fn numeric(f: &Field) -> Option<Numeric> {
@@ -22,14 +24,17 @@ pub fn numeric(f: &Field) -> Option<Numeric> {
         "core.integer" | "core.duration" => Some(Numeric {
             scale: 0,
             money: false,
+            duration: f.def.type_id == "core.duration",
         }),
         "core.decimal" => Some(Numeric {
             scale: scale.unwrap_or(2),
             money: false,
+            duration: false,
         }),
         "core.money" => Some(Numeric {
             scale: scale.unwrap_or(2),
             money: true,
+            duration: false,
         }),
         _ => None,
     }

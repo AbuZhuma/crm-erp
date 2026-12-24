@@ -36,7 +36,7 @@ pub async fn index(
     OriginalUri(uri): OriginalUri,
 ) -> AppResult {
     let packages = wiki::index(&state.registry, &t);
-    let shell = Shell::new(user, "wiki", uri.path());
+    let shell = Shell::watched(&state, user, "wiki", uri.path(), t.code).await;
     render(StatusCode::OK, IndexTpl { t, shell, packages })
 }
 
@@ -50,6 +50,6 @@ pub async fn page(
     let Some(page) = wiki::page(&state.registry, &id, &t) else {
         return pages::not_found(t).await;
     };
-    let shell = Shell::new(user, "wiki", uri.path());
+    let shell = Shell::watched(&state, user, "wiki", uri.path(), t.code).await;
     render(StatusCode::OK, PageTpl { t, shell, page })
 }
