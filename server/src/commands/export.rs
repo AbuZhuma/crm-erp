@@ -1,6 +1,7 @@
-//! CSV of a table (docs/023): the columns a person sees, with the filters and order of
-//! the list API, only fields they may read. A view may offer its own format, such as the
-//! dictionary's "for Anki". Rows are read a page at a time and handed on as they come.
+//! A table as a file (docs/023, docs/032): the columns a person sees, with the filters
+//! and order of the list API, only fields they may read. CSV goes out as rows are read, a
+//! page at a time; Excel is built whole (export_sheet.rs). A view may offer its own CSV
+//! format, such as the dictionary's "for Anki".
 
 use std::collections::HashMap;
 
@@ -24,15 +25,22 @@ const CHUNK: usize = 64 * 1024;
 /// List parameters the export sets itself.
 const OWN_PARAMS: &[&str] = &["limit", "cursor", "fields", "count"];
 
-enum Kind {
+pub(super) enum Kind {
     /// A field, and whether it is a user field of the table (kept in `extra`).
     Field(Box<Field>, bool),
     Meta(&'static str),
 }
 
-struct Column {
-    title: String,
-    kind: Kind,
+pub(super) struct Column {
+    pub(super) title: String,
+    pub(super) kind: Kind,
+}
+
+/// The file a plan writes; only its name tells, the route picks the writer.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Format {
+    Csv,
+    Xlsx,
 }
 
 /// What one export writes, checked before the first byte is sent.
@@ -40,10 +48,11 @@ pub struct Plan {
     ws: String,
     coll: String,
     pub filename: String,
-    columns: Vec<Column>,
+    pub(super) table: String,
+    pub(super) columns: Vec<Column>,
     header: bool,
     separator: char,
-    lang: String,
+    pub(super) lang: String,
     members: HashMap<String, String>,
     params: Vec<(String, String)>,
 }
@@ -52,8 +61,8 @@ fn bad(code: &'static str, message: impl Into<String>, param: &str) -> ApiError 
     ApiError::bad_request(code, message).field(param)
 }
 
-/// Parameters: those of the list API (`f.<field>`, `sort`, `deleted`), and `columns=a,b`
-/// or `view=<view ID>` for the view's own format.
+/// Parameters: those of the list API (`f.<field>`, `sort`, `deleted`), `columns=a,b` or
+/// `view=<view ID>` for the view's own format, and `format=csv|xlsx`.
 pub fn plan(
     conn: &Connection,
     env: &Env,
@@ -69,6 +78,7 @@ pub fn plan(
     let hidden = a.hidden(coll_id, &t.schema, &t.coll.fields);
     let lang = caller.user.lang.clone().unwrap_or_else(|| "ru".into());
     let (mut wanted, mut header, mut separator) = (None::<Vec<String>>, true, ',');
+    let mut format = Format::Csv;
     let mut rest = Vec::new();
     for (k, v) in params {
         match k.as_str() {
@@ -97,6 +107,13 @@ pub fn plan(
                 wanted = Some(x.columns.clone());
                 header = x.header;
                 separator = x.separator.chars().next().unwrap_or(',');
+            }
+            "format" => {
+                format = match v.as_str() {
+                    "csv" => Format::Csv,
+                    "xlsx" => Format::Xlsx,
+                    _ => return Err(bad("unknown_format", "csv or xlsx", "format")),
+                }
             }
             k if OWN_PARAMS.contains(&k) => {
                 return Err(bad("unknown_parameter", "the export pages itself", k))
@@ -156,7 +173,16 @@ pub fn plan(
     Ok(Plan {
         ws: ws.to_string(),
         coll: coll_id.to_string(),
-        filename: format!("{}.csv", t.coll.name),
+        filename: format!(
+            "{}.{}",
+            t.coll.name,
+            if format == Format::Xlsx {
+                "xlsx"
+            } else {
+                "csv"
+            }
+        ),
+        table: t.coll.name.clone(),
         columns,
         header,
         separator,
@@ -177,7 +203,39 @@ fn meta_title(m: &str, lang: &str) -> &'static str {
     }
 }
 
-/// Write the file in pieces of about 64 KB; `send` returns false once nobody listens.
+/// Every row of the plan, up to [`MAX_ROWS`], a page at a time; `row` returns false to stop.
+pub(super) fn each(
+    conn: &Connection,
+    env: &Env,
+    caller: &Caller,
+    plan: &Plan,
+    mut row: impl FnMut(&Json) -> bool,
+) -> Result<(), ApiError> {
+    let (mut cursor, mut rows) = (None::<String>, 0);
+    loop {
+        let mut p = plan.params.clone();
+        p.push(("limit".into(), PAGE.into()));
+        if let Some(c) = &cursor {
+            p.push(("cursor".into(), c.clone()));
+        }
+        let page = list::records(conn, env, caller, &plan.ws, &plan.coll, &p)?;
+        for item in &page.items {
+            if rows == MAX_ROWS {
+                return Ok(());
+            }
+            rows += 1;
+            if !row(item) {
+                return Ok(());
+            }
+        }
+        cursor = page.next_cursor;
+        if cursor.is_none() {
+            return Ok(());
+        }
+    }
+}
+
+/// Write the CSV in pieces of about 64 KB; `send` returns false once nobody listens.
 pub fn write(
     conn: &Connection,
     env: &Env,
@@ -196,36 +254,20 @@ pub fn write(
             titles.into_iter().map(|s| (s, false)),
         );
     }
-    let (mut cursor, mut rows) = (None::<String>, 0);
-    loop {
-        let mut p = plan.params.clone();
-        p.push(("limit".into(), PAGE.into()));
-        if let Some(c) = &cursor {
-            p.push(("cursor".into(), c.clone()));
+    let mut listening = true;
+    each(conn, env, caller, plan, |item| {
+        let cells: Vec<(String, bool)> = plan.columns.iter().map(|c| cell(plan, c, item)).collect();
+        line(
+            &mut buf,
+            plan.separator,
+            cells.iter().map(|(s, t)| (s.as_str(), *t)),
+        );
+        if buf.len() >= CHUNK {
+            listening = send(std::mem::take(&mut buf));
         }
-        let page = list::records(conn, env, caller, &plan.ws, &plan.coll, &p)?;
-        for item in &page.items {
-            if rows == MAX_ROWS {
-                break;
-            }
-            rows += 1;
-            let cells: Vec<(String, bool)> =
-                plan.columns.iter().map(|c| cell(plan, c, item)).collect();
-            line(
-                &mut buf,
-                plan.separator,
-                cells.iter().map(|(s, t)| (s.as_str(), *t)),
-            );
-            if buf.len() >= CHUNK && !send(std::mem::take(&mut buf)) {
-                return Ok(());
-            }
-        }
-        cursor = page.next_cursor;
-        if cursor.is_none() || rows == MAX_ROWS {
-            break;
-        }
-    }
-    if !buf.is_empty() {
+        listening
+    })?;
+    if listening && !buf.is_empty() {
         send(buf);
     }
     Ok(())
@@ -255,7 +297,7 @@ pub(super) fn line<'a>(buf: &mut String, sep: char, cells: impl Iterator<Item = 
 }
 
 /// A cell's text and whether it is free text. Dates, times and money stay as stored.
-fn cell(plan: &Plan, c: &Column, item: &Json) -> (String, bool) {
+pub(super) fn cell(plan: &Plan, c: &Column, item: &Json) -> (String, bool) {
     let (f, extra) = match &c.kind {
         Kind::Meta("@owner") => return (member(plan, &item["owner"]), false),
         Kind::Meta(m) => return (plain(&item[&m[1..]]), false),

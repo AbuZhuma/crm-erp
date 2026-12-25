@@ -214,7 +214,6 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .btn-link:hover { background: none; text-decoration: underline; }
 
 /* A filter of the view or block: shown, not removable here. */
-.chip-fixed { padding-right: var(--s2); border-style: dashed; background: var(--c-page); }
 
 /* Dragging (ui/drag.js): the thing stays dimmed in place, a small label follows the
    pointer, the place it would land is marked by whoever receives it. --------------- */

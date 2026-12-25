@@ -40,11 +40,12 @@ pub fn add(doc: &mut Json) {
         "post": op("course.weak", TAG, "After a test: the five topics with the most mistakes linked to it are set to repeat", vec![ws(), idempotency_key()], Some(json!({ "type": "object", "additionalProperties": false, "required": ["test"], "properties": { "test": { "type": "string", "description": "Record ID of the plan test" } } })), vec![ok("200", "The topics, the most mistakes first", json!({ "type": "array", "items": { "type": "object" } }))]),
     });
     paths["/workspaces/{ws}/collections/{id}/export"] = json!({
-        "get": op("collections.export", TAG, "The table as CSV (up to 50 000 rows): the filters and sort of the record list, only fields you read; dates and money as stored", vec![
+        "get": op("collections.export", TAG, "The table as CSV or Excel (up to 50 000 rows): the filters and sort of the record list, only fields you read; in CSV dates and money as stored, in Excel numbers, days and durations typed", vec![
             ws(), path_param("id", "Collection ID"),
             text("columns", "Field IDs and @owner, @created_at, @updated_at, comma-separated; every readable field without it"),
             text("view", "A view whose own CSV format to use, e.g. study.words"),
-        ], None, vec![("200".to_string(), json!({ "description": "CSV in UTF-8", "content": { "text/csv": { "schema": { "type": "string" } } } }))]),
+            text("format", "csv (default) or xlsx"),
+        ], None, vec![("200".to_string(), json!({ "description": "CSV in UTF-8, or an Excel file", "content": { "text/csv": { "schema": { "type": "string" } }, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { "schema": { "type": "string", "format": "binary" } } } }))]),
     });
     paths["/workspaces/{ws}/collections/{id}/values/{field}"] = json!({
         "get": op("collections.used_values", TAG, "Values people already gave an open choice field (open = true) in this table, from the records you see, the most frequent first (up to 200); the field's options are left out", vec![

@@ -1,18 +1,10 @@
 id = "study.stats"
 title = { ru = "Аналитика", en = "Analytics" }
 
+# All the charts of the workspace live here; pages with tables show no charts (docs/032).
+
 [[pages]]
 name = { ru = "Прогресс", en = "Progress" }
-
-[[pages.blocks]]
-widget = "study.ort_progress"
-targets = { mocks = "study.ort/mocks" }
-width = 2
-
-[[pages.blocks]]
-widget = "study.ielts_chart"
-targets = { mocks = "study.ielts/mocks" }
-width = 2
 
 [[pages.blocks]]
 widget = "study.topics_progress"
@@ -34,9 +26,17 @@ widget = "study.kind_share"
 targets = { sessions = "study.schedule/sessions" }
 width = 2
 
+[[pages]]
+name = { ru = "ОРТ", en = "ORT" }
+
 [[pages.blocks]]
-widget = "study.mistake_topics_share"
-targets = { mistakes = "study.ort/mistakes" }
+widget = "study.ort_progress"
+targets = { mocks = "study.ort/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ort_sections"
+targets = { mocks = "study.ort/mocks" }
 width = 2
 
 [[pages.blocks]]
@@ -45,8 +45,36 @@ targets = { mistakes = "study.ort/mistakes" }
 width = 2
 
 [[pages.blocks]]
+widget = "study.mistake_topics_share"
+targets = { mistakes = "study.ort/mistakes" }
+width = 2
+
+[[pages.blocks]]
 widget = "study.mistakes_per_mock"
 targets = { mistakes = "study.ort/mistakes", mocks = "study.ort/mocks" }
+width = 2
+
+[[pages]]
+name = { ru = "IELTS", en = "IELTS" }
+
+[[pages.blocks]]
+widget = "study.ielts_chart"
+targets = { mocks = "study.ielts/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ielts_sections"
+targets = { mocks = "study.ielts/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.causes_chart"
+targets = { mistakes = "study.ielts/mistakes" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.mistake_topics_share"
+targets = { mistakes = "study.ielts/mistakes" }
 width = 2
 
 [[pages]]

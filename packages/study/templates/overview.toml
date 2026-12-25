@@ -45,6 +45,24 @@ targets = { ort = "study.ort/mistakes", ielts = "study.ielts/mistakes", sat = "s
 width = 4
 
 [[pages]]
+name = { ru = "Пробники и ошибки", en = "Mocks and mistakes" }
+
+[[pages.blocks]]
+widget = "study.ort_sections"
+targets = { mocks = "study.ort/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ielts_sections"
+targets = { mocks = "study.ielts/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.sat_chart"
+targets = { mocks = "study.sat/mocks" }
+width = 2
+
+[[pages]]
 name = { ru = "Время и цели", en = "Time and goals" }
 
 [[pages.blocks]]

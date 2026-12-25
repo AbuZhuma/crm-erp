@@ -20,21 +20,11 @@ name = { ru = "Словарь", en = "Dictionary" }
 name = { ru = "Пробники", en = "Mocks" }
 
 [[pages.blocks]]
-widget = "study.sat_chart"
-targets = { mocks = "mocks" }
-width = 2
-
-[[pages.blocks]]
 view = "study.sat_mocks"
 collection = "mocks"
 
 [[pages]]
 name = { ru = "Ошибки", en = "Mistakes" }
-
-[[pages.blocks]]
-widget = "study.causes_chart"
-targets = { mistakes = "mistakes" }
-width = 2
 
 [[pages.blocks]]
 view = "study.mistakes"

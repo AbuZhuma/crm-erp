@@ -22,11 +22,6 @@ name = { ru = "Категории", en = "Categories" }
 name = { ru = "Операции", en = "Transactions" }
 
 [[pages.blocks]]
-widget = "finance.balances"
-targets = { transactions = "transactions" }
-width = 4
-
-[[pages.blocks]]
 view = "finance.transactions_table"
 collection = "transactions"
 
@@ -40,6 +35,11 @@ filters = [{ field = "state", op = "eq", value = "draft" }]
 
 [[pages]]
 name = { ru = "Отчёты", en = "Reports" }
+
+[[pages.blocks]]
+widget = "finance.balances"
+targets = { transactions = "transactions" }
+width = 4
 
 [[pages.blocks]]
 widget = "finance.expenses_chart"

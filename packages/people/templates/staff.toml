@@ -17,16 +17,6 @@ name = { ru = "Отделы", en = "Departments" }
 name = { ru = "Сотрудники", en = "Employees" }
 
 [[pages.blocks]]
-widget = "people.working"
-targets = { employees = "employees" }
-width = 1
-
-[[pages.blocks]]
-widget = "people.departments_chart"
-targets = { employees = "employees" }
-width = 3
-
-[[pages.blocks]]
 view = "people.staff_table"
 collection = "employees"
 
@@ -45,6 +35,19 @@ name = { ru = "По отделам", en = "By department" }
 view = "people.by_department"
 collection = "employees"
 filters = [{ field = "department", op = "notempty" }]
+
+[[pages]]
+name = { ru = "Обзор", en = "Overview" }
+
+[[pages.blocks]]
+widget = "people.working"
+targets = { employees = "employees" }
+width = 1
+
+[[pages.blocks]]
+widget = "people.departments_chart"
+targets = { employees = "employees" }
+width = 3
 
 [[pages]]
 name = { ru = "Отделы", en = "Departments" }

@@ -14,6 +14,47 @@ const WIDTH = { "core.long_text": 260, "core.text": 200, "core.bool": 90, "core.
 
 export const defaultWidth = (type) => WIDTH[type] ?? 140;
 
+// Widths from content (docs/032): an average character of the system font at --fs, the
+// header's a little narrower but bold with room for the sort arrow.
+const CHAR = 7.4;
+const HEAD_CHAR = 7;
+const SORT_ROOM = 14;
+const BADGE_ROOM = 16;
+const PAD = 26;
+export const FIT_MIN = 64;
+export const FIT_MAX = 360;
+export const FIT_TITLE_MAX = 420;
+
+/**
+ * When the shown columns are wider than `room`, the widest give way, each down to
+ * `least` at most: the rest stays readable without scrolling sideways. `widths`: id → px.
+ */
+export function shrinkWidest(widths, shown, room, least = 240) {
+  const out = new Map(widths);
+  const total = () => shown.reduce((sum, id) => sum + (out.get(id) ?? 0), 0);
+  for (let excess = total() - room; excess > 0; excess = total() - room) {
+    const order = shown.filter((id) => (out.get(id) ?? 0) > least).sort((a, b) => out.get(b) - out.get(a));
+    if (!order.length) break;
+    const [first, second] = order;
+    const floor = Math.max(least, second ? out.get(second) : least);
+    // Down to the next widest at most, so the two share what is left to give.
+    const next = Math.max(floor, out.get(first) - excess);
+    out.set(first, next === out.get(first) ? out.get(first) - 1 : next);
+  }
+  return out;
+}
+
+/**
+ * A column as wide as nine of ten of its texts among `texts`, and its header, within
+ * reason: a rare long value is cut (and read on hover) rather than widening the column.
+ */
+export function fitWidth(label, texts, { max = FIT_MAX, badge = false } = {}) {
+  const sizes = texts.map((s) => s.length * CHAR + (badge && s ? BADGE_ROOM : 0)).sort((a, b) => a - b);
+  const most = sizes.length ? sizes[Math.floor(0.9 * (sizes.length - 1))] : 0;
+  const longest = Math.max(label.length * HEAD_CHAR + SORT_ROOM, most);
+  return Math.round(Math.min(max, Math.max(FIT_MIN, longest + PAD)));
+}
+
 function read(key) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? {};
@@ -24,9 +65,10 @@ function read(key) {
 
 /**
  * The state of a table whose fields (from `store.fieldsOf`) are `fields`:
- * `{ columns: [{ id, width, hidden }], sort: "-created_at" | null, filters: [{ field,
+ * `{ columns: [{ id, width, hidden, set }], sort: "-created_at" | null, filters: [{ field,
  * op, value }], q }`. `base`: `{ columns: [ids] | null, sort }` the place starts with;
- * without base columns every field is shown. Fields not listed come last.
+ * without base columns every field is shown. Fields not listed come last. `set`: the
+ * person dragged the width; other columns may be sized from their content.
  */
 export function loadState(key, fields, base = {}) {
   const saved = read(key);

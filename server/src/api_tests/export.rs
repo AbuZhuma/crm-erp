@@ -174,3 +174,52 @@ async fn blocks_pages_and_questions_go_to_files() {
         .await;
     assert!(!r.status.is_success());
 }
+
+#[tokio::test]
+async fn a_table_goes_to_excel_with_numbers_kept() {
+    let app = TestApp::new("export_table_xlsx").await;
+    let a = app.user("AZ-00000001").await;
+    let s = prep(&a).await;
+    let ws = &s.ws;
+    let sessions = s.coll("Расписание", "study.session");
+    for (start, duration, direction) in [
+        ("2026-12-14T09:00:00Z", 5400, "ort"),
+        ("2026-12-15T09:00:00Z", 1800, "ielts"),
+    ] {
+        add(
+            &a,
+            ws,
+            &sessions,
+            json!({ "start": start, "duration": duration, "direction": direction }),
+        )
+        .await;
+    }
+    let url = format!("/workspaces/{ws}/collections/{sessions}/export");
+
+    let r = a
+        .get(&format!(
+            "{url}?format=xlsx&columns=direction,duration&f.direction=eq:ort"
+        ))
+        .await;
+    assert!(r.status.is_success(), "{} {}", r.status, r.body);
+    assert_eq!(
+        r.headers["content-type"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    assert!(r.headers["content-disposition"]
+        .to_str()
+        .unwrap()
+        .contains(".xlsx"));
+    let strings = part(&r.raw, "xl/sharedStrings.xml");
+    assert!(strings.contains("ОРТ"), "choices by title: {strings}");
+    assert!(!strings.contains("IELTS"), "the filter holds: {strings}");
+    let sheet = part(&r.raw, "xl/worksheets/sheet1.xml");
+    // 1.5 hours as a fraction of a day, a number Excel counts with.
+    assert!(sheet.contains("<v>0.0625</v>"), "{sheet}");
+
+    let wrong = a.get(&format!("{url}?format=pdf")).await;
+    assert_eq!(
+        (wrong.status.as_u16(), wrong.code()),
+        (400, "unknown_format")
+    );
+}

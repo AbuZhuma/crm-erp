@@ -83,7 +83,8 @@ async fn posted(a: &Client<'_>, b: &Books, fields: Json) -> Json {
     post(a, b, &r, "post", None).await.ok()
 }
 
-/// Points of a block's first metric: (x, value, currency) of every series.
+/// Points of a block's first metric: (x, value, currency) of every series; balances
+/// and the reports are blocks of the page «Отчёты» (2).
 async fn points(a: &Client<'_>, b: &Books, page: usize, n: usize) -> Vec<(String, String, String)> {
     let data = a
         .get(&format!(
@@ -227,7 +228,7 @@ async fn balances_count_posted_transactions_and_a_transfer_is_whole() {
         .ok();
     assert_eq!(before["count"], after["count"]);
 
-    let balances = points(&a, &b, 0, 0).await;
+    let balances = points(&a, &b, 2, 0).await;
     assert_eq!(
         balances,
         [
@@ -272,7 +273,7 @@ async fn expenses_are_of_this_month_and_currencies_apart() {
     }
     posted(&a, &b, json!({ "date": today, "account": wallet, "kind": "opening", "amount": { "amount": "50", "currency": "USD" } })).await;
 
-    let by_category = points(&a, &b, 2, 0).await;
+    let by_category = points(&a, &b, 2, 1).await;
     assert_eq!(
         by_category,
         [
@@ -281,7 +282,7 @@ async fn expenses_are_of_this_month_and_currencies_apart() {
         ],
         "last month's 999 is not in"
     );
-    let balances = points(&a, &b, 0, 0).await;
+    let balances = points(&a, &b, 2, 0).await;
     let currencies: Vec<&str> = balances.iter().map(|p| p.2.as_str()).collect();
     assert!(
         currencies.contains(&"KGS") && currencies.contains(&"USD"),

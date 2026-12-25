@@ -33,6 +33,13 @@ export class DataTable {
     this.node = el("div", { class: "dt", role: "grid", tabindex: "0", "aria-label": opts.label, "aria-multiselectable": "true" }, this.scroller);
     this.scroller.addEventListener("scroll", rafThrottle(() => this.onScroll()));
     this.node.addEventListener("keydown", (e) => this.key(e));
+    // A cut text is read in full on hover; a text that fits needs no tooltip.
+    this.inner.addEventListener("pointerover", (e) => {
+      const cell = e.target.closest?.(".dt-cell");
+      if (!cell) return;
+      if (cell.scrollWidth > cell.clientWidth) cell.title = cell.textContent;
+      else cell.removeAttribute("title");
+    });
     new ResizeObserver(rafThrottle(() => this.draw())).observe(this.scroller);
   }
 

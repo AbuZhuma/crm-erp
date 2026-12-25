@@ -38,7 +38,14 @@ async fn staff(a: &Client<'_>) -> Staff {
     Staff {
         employees: coll("people.employee"),
         departments: coll("people.department"),
-        page: made["pages"][0].clone(),
+        // The overview page with the counts (docs/032).
+        page: made["pages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["name"] == "Обзор")
+            .unwrap()
+            .clone(),
         ws,
     }
 }

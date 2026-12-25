@@ -1,19 +1,22 @@
-// Filters of a table: chips "Field op value ×" and a dialog to add one. Operations come
-// from the catalog (the server's list for each type); the value is typed in the field's
-// own editor, so a date gets the calendar and a reference gets the record search.
+// Filters: the query parameters of a table, a filter as text, the button of the filter
+// panel (filter-panel.js, loaded on click), and for the builder chips "Field op value ×"
+// with a dialog to add one. Operations come from the catalog (the server's list for each
+// type); the value is typed in the field's own editor, so a date gets the calendar and a
+// reference gets the record search.
 
 import { el } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { formatValue, typeOf } from "../fields/index.js";
 import { openDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
+import { icon } from "../ui/icon.js";
 
-const NO_VALUE = new Set(["empty", "notempty"]);
+export const NO_VALUE = new Set(["empty", "notempty"]);
 
 export const opLabel = (op) => t(`op_${op}`);
 
 /** The field as its filter value is typed and shown: one option of a multiple choice. */
-const valueField = (field) => (field.type === "core.multi" ? { ...field, type: "core.choice" } : field);
+export const valueField = (field) => (field.type === "core.multi" ? { ...field, type: "core.choice" } : field);
 
 /** A value from an editor as the API reads it in `f.<field>=<op>:<value>`. */
 export function filterRaw(value) {
@@ -35,10 +38,14 @@ export function listParams(state, titleField, fixed = []) {
   return params;
 }
 
-function chip(f, field, ctx, onRemove) {
+/** "Field op value", as a filter reads to a person. */
+export function filterText(f, field, ctx) {
   const shown = NO_VALUE.has(f.op) ? "" : ` ${formatValue(valueField(field), f.value, ctx)}`;
-  const text = `${title(field.title)} ${opLabel(f.op)}${shown}`;
-  if (!onRemove) return el("span", { class: "chip chip-fixed", title: t("filter_fixed") }, el("span", { class: "chip-text" }, text));
+  return `${title(field.title)} ${opLabel(f.op)}${shown}`;
+}
+
+function chip(f, field, ctx, onRemove) {
+  const text = filterText(f, field, ctx);
   return el(
     "span",
     { class: "chip" },
@@ -48,27 +55,11 @@ function chip(f, field, ctx, onRemove) {
 }
 
 /** A value as a file writes it in a filter, back into what the field's display takes. */
-function fromRaw(field, raw) {
+export function fromRaw(field, raw) {
   if (field.type === "core.bool") return raw === "true";
   if (field.type === "core.integer" || field.type === "core.duration") return Number(raw);
   if (field.type === "core.money") return { amount: raw, currency: "" };
   return raw;
-}
-
-/** Chips of the view's or block's own filters: shown, not removable here. */
-export function fixedChips(fixed, fields, ctx) {
-  return fixed.map((f) => {
-    const field = fields.find((x) => x.id === f.field);
-    return field ? chip({ ...f, value: fromRaw(field, f.value) }, field, ctx, null) : null;
-  });
-}
-
-/** The chips of the current filters; `onChange(filters)` gets the new list. */
-export function filterChips(filters, fields, ctx, onChange) {
-  return filters.map((f, i) => {
-    const field = fields.find((x) => x.id === f.field);
-    return field ? chip(f, field, ctx, () => onChange(filters.filter((_, j) => j !== i))) : null;
-  });
 }
 
 /** Ask for one filter; resolves to `{ field, op, value }` or null. */
@@ -130,4 +121,16 @@ export function rawChips(filters, fields, ctx, onChange) {
     const field = fields.find((x) => x.id === f.field);
     return field ? chip({ ...f, value: fromRaw(field, f.value) }, field, ctx, () => onChange(filters.filter((_, j) => j !== i))) : null;
   });
+}
+
+/** The button: `set(n)` shows how many own conditions there are, lit while some are. */
+export function filterButton(onClick) {
+  const count = el("span", { class: "cv-filter-count", hidden: true });
+  const node = el("button", { type: "button", class: "btn btn-ghost cv-filter", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => onClick(node) }, icon("filter"), t("filter"), count, icon("chevron-down"));
+  const set = (n) => {
+    node.classList.toggle("is-on", n > 0);
+    count.hidden = n === 0;
+    count.textContent = String(n);
+  };
+  return { node, set };
 }

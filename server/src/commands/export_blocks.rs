@@ -30,7 +30,7 @@ pub struct File {
 }
 
 const CSV: &str = "text/csv; charset=utf-8";
-const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+pub const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 fn lang_of(caller: &Caller) -> (&'static str, &'static Strings) {
     let lang = caller

@@ -135,6 +135,23 @@ body.is-dragging .tree-grip { visibility: hidden; }
 .cv-count { font-size: var(--fs-sm); white-space: nowrap; }
 .cv-tools { display: flex; gap: var(--s2); }
 
+/* The filter: a button with the number of own conditions, and its panel (docs/032) */
+.cv-filter .icon:last-child { width: 12px; height: 12px; }
+.cv-filter.is-on { color: var(--c-accent); background: var(--c-selected); }
+.cv-filter-count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--c-accent); color: var(--c-accent-text); font-size: var(--fs-sm); line-height: 18px; text-align: center; }
+.cv-filter-count[hidden] { display: none; }
+.popover-filter { max-width: calc(100vw - 8px); }
+.fp { display: flex; flex-direction: column; gap: var(--s3); width: 620px; max-width: calc(100vw - 16px); padding: var(--s3); }
+.fp-head { margin: 0 0 var(--s1); color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
+.fp-fixed-list { margin: 0; padding: 0; list-style: none; }
+.fp-fixed-list li { padding: 2px 0; color: var(--c-text-muted); }
+.fp-rows { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s2); }
+.fp-row { display: grid; grid-template-columns: 170px 130px minmax(0, 1fr) auto; gap: var(--s2); align-items: start; }
+.fp-row .input, .fp-row .select { width: 100%; max-width: none; }
+.fp-value { min-width: 0; }
+.fp-none { margin: 0; }
+.fp-foot { display: flex; justify-content: space-between; padding-top: var(--s2); border-top: 1px solid var(--c-border); }
+
 .columns-box { padding: var(--s2); }
 .columns-head { padding: 0 var(--s1) var(--s2); color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
 .columns-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }

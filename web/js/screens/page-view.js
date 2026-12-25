@@ -48,7 +48,9 @@ export class PageView {
       onOpen: (row) => (use(), onOpen(row, block)),
       onNew: () => (use(), onNew(block)),
     });
-    const head = el("header", { class: "page-block-head" }, el("h2", { class: "page-block-title" }, coll.name), el("span", { class: "text-muted" }, title(view.title)));
+    // The view's name only when it says more than the table's: not «Темы Темы».
+    const viewName = title(view.title);
+    const head = el("header", { class: "page-block-head" }, el("h2", { class: "page-block-title" }, coll.name), viewName && viewName !== coll.name ? el("span", { class: "text-muted" }, viewName) : null);
     this.node.append(el("section", { class: "page-block", onfocusin: use, onpointerdown: use }, head, block.view.node));
     this.blocks.push(block);
   }

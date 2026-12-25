@@ -16,8 +16,8 @@ import { icon } from "../ui/icon.js";
 import { emptyState } from "../ui/empty.js";
 import { toast } from "../ui/toast.js";
 import { exportItems } from "./export.js";
-import { META, isDefault, loadState, nextSort, resetState, saveState } from "./table-state.js";
-import { askFilter, filterChips, fixedChips, listParams } from "./filters.js";
+import { FIT_TITLE_MAX, META, fitWidth, isDefault, loadState, nextSort, resetState, saveState, shrinkWidest } from "./table-state.js";
+import { filterButton, listParams } from "./filters.js";
 import { openColumns } from "./columns.js";
 import { editCell } from "./cell-edit.js";
 import { deleteRecords, reassignRecords } from "./record-actions.js";
@@ -48,6 +48,8 @@ export class CollectionView {
     this.firstKey = first;
     this.seq = 0;
     this.cursor = null;
+    // Widths from the first rows, for columns whose width the person has not set.
+    this.fit = null;
     const label = app.store.collections.get(collId)?.name;
     const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => rowMarks(this, row) };
     this.table =
@@ -62,12 +64,12 @@ export class CollectionView {
             onHeaderMenu: (col, anchor) => col.field && openMenu(anchor, [{ label: t("explain_field"), run: () => this.explainField(col.field) }]),
           });
     this.search = el("input", { class: "input cv-search", type: "search", placeholder: t("search"), "aria-label": t("search"), oninput: debounce(() => this.setState({ q: this.search.value }), 300) });
-    this.chips = el("div", { class: "cv-chips" });
+    this.filterButton = filterButton((anchor) => this.openFilter(anchor));
     this.count = el("span", { class: "cv-count text-muted", "aria-live": "polite" });
     this.selection = el("div", { class: "cv-selection", hidden: true });
     this.right = el("div", { class: "cv-tools" });
     this.live = new LiveRows(this);
-    this.node = el("div", { class: "cv" }, el("div", { class: "cv-bar" }, this.search, el("button", { type: "button", class: "btn btn-ghost", onclick: () => this.addFilter() }, icon("filter"), t("filter")), this.chips, this.selection, el("span", { class: "cv-spacer" }), this.count, this.right), this.live.node, this.table.node);
+    this.node = el("div", { class: "cv" }, el("div", { class: "cv-bar" }, this.search, this.filterButton.node, this.selection, el("span", { class: "cv-spacer" }), this.count, this.right), this.live.node, this.table.node);
     const { store } = app;
     this.off = [
       // Without a collection: all were read again (a change that came in real time).
@@ -95,7 +97,7 @@ export class CollectionView {
     this.state = loadState(this.key, this.fields, this.base);
     this.search.value = this.state.q;
     this.drawColumns();
-    this.drawChips();
+    this.drawFilter();
     this.drawTools();
   }
 
@@ -112,7 +114,7 @@ export class CollectionView {
       if (c.hidden) continue;
       const meta = META.find((m) => m.id === c.id);
       if (meta) {
-        cols.push({ id: c.id, label: t(meta.label), width: c.width, sortable: Boolean(meta.sort), sort: meta.sort && sortOf(meta.sort), render: (row, cell) => this.renderMeta(meta, row, cell) });
+        cols.push({ id: c.id, label: t(meta.label), width: this.widthOf(c), sortable: Boolean(meta.sort), sort: meta.sort && sortOf(meta.sort), render: (row, cell) => this.renderMeta(meta, row, cell) });
         continue;
       }
       const field = this.fields.find((f) => f.id === c.id);
@@ -123,7 +125,7 @@ export class CollectionView {
         field,
         badge: field.id === this.badge,
         label: title(field.title),
-        width: c.width,
+        width: this.widthOf(c),
         align: type.align,
         sortable: field.ops.length > 0,
         sort: sortOf(field.id),
@@ -135,6 +137,38 @@ export class CollectionView {
     const badge = this.fields.find((f) => f.id === this.badge);
     if (badge && !cols.some((c) => c.badge)) cols.push({ id: badge.id, badge: true, label: title(badge.title), render: (row, cell) => this.renderValue(badge, typeOf(badge.type), row, cell) });
     this.table.setColumns(cols);
+  }
+
+  widthOf(c, fit = this.fit) {
+    return c.set ? c.width : (fit?.get(c.id) ?? c.width);
+  }
+
+  /** Widths of the shown field columns from the first rows: once, so they do not jump. */
+  fitColumns(rows) {
+    const { ctx } = this.app;
+    const titleId = this.store.titleField(this.id)?.id;
+    const fit = new Map();
+    for (const c of this.state.columns) {
+      const field = this.fields.find((f) => f.id === c.id);
+      const type = field && typeOf(field.type);
+      if (!field || type.async) continue;
+      const texts = rows.map((r) => formatValue(field, r[field.source]?.[field.id], ctx));
+      fit.set(c.id, fitWidth(title(field.title), texts, { max: field.id === titleId ? FIT_TITLE_MAX : undefined, badge: Boolean(type.badge) }));
+    }
+    this.fit = fit;
+    this.drawColumns();
+    this.fitRoom(fit);
+  }
+
+  /** The widest columns give way if the rest would not fit: once the table is on screen. */
+  fitRoom(fit, tries = 2) {
+    // The box column and the scrollbar take their part of the width.
+    const room = this.table.node.clientWidth - 36 - 16;
+    if (room <= 0) return tries && requestAnimationFrame(() => this.fitRoom(fit, tries - 1));
+    const shown = this.state.columns.filter((c) => !c.hidden).map((c) => c.id);
+    const sizes = new Map(shown.map((id) => [id, this.widthOf(this.state.columns.find((c) => c.id === id), fit)]));
+    this.fit = new Map([...fit, ...shrinkWidest(sizes, shown, room)]);
+    this.drawColumns();
   }
 
   renderValue(field, type, row, cell) {
@@ -153,9 +187,19 @@ export class CollectionView {
     cell.textContent = meta.key === "owner" ? this.store.memberName(row.owner) : formatDateTime(row[meta.key], lang, tz);
   }
 
-  drawChips() {
-    const { ctx } = this.app;
-    fill(this.chips, fixedChips(this.fixed, this.fields, ctx), filterChips(this.state.filters, this.fields, ctx, (filters) => this.setState({ filters })));
+  drawFilter() {
+    this.filterButton.set(this.state.filters.length);
+  }
+
+  /** The panel's module comes on the first click: most visits never filter. */
+  async openFilter(anchor) {
+    if (anchor.getAttribute("aria-expanded") === "true") return this.filterPop?.close();
+    try {
+      const { openFilterPanel } = await import("./filter-panel.js");
+      this.filterPop = openFilterPanel(anchor, { fields: this.fields, fixed: this.fixed, filters: this.state.filters, ctx: this.app.ctx, onChange: (filters) => this.setState({ filters }) });
+    } catch (e) {
+      toast(errorText(e), { kind: "error" });
+    }
   }
 
   drawTools() {
@@ -215,7 +259,7 @@ export class CollectionView {
     this.state = { ...this.state, ...patch };
     saveState(this.key, this.state);
     this.drawColumns();
-    this.drawChips();
+    this.drawFilter();
     if (reload) this.load();
   }
 
@@ -226,12 +270,7 @@ export class CollectionView {
   }
 
   resize(id, width) {
-    this.setState({ columns: this.state.columns.map((c) => (c.id === id ? { ...c, width } : c)) }, false);
-  }
-
-  async addFilter() {
-    const f = await askFilter(this.fields, this.app.ctx);
-    if (f) this.setState({ filters: [...this.state.filters, f] });
+    this.setState({ columns: this.state.columns.map((c) => (c.id === id ? { ...c, width, set: true } : c)) }, false);
   }
 
   params() {
@@ -260,6 +299,7 @@ export class CollectionView {
     }
     if (seq !== this.seq) return;
     this.cursor = page.next_cursor;
+    if (!this.fit && page.items.length) this.fitColumns(page.items);
     const filtered = this.state.filters.length || this.state.q.trim() || this.fixed.length;
     this.table.setRows(page.items, Boolean(page.next_cursor), page.items.length ? null : this.emptyNote(filtered));
     this.countRows(seq, page);

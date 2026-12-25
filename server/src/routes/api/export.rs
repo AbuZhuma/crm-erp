@@ -1,5 +1,5 @@
-//! CSV of a table (docs/023). The plan is checked first, so a wrong filter is a JSON
-//! error; then rows go out as they are read. Analytics (docs/027): a block or a result of
+//! A table as CSV (docs/023) or Excel (docs/032). The plan is checked first, so a wrong
+//! filter is a JSON error; then CSV rows go out as they are read, Excel is sent whole. Analytics (docs/027): a block or a result of
 //! the analytics screen as CSV, a page as an Excel file, built whole: they are small.
 
 use axum::{
@@ -10,8 +10,8 @@ use axum::{
 };
 
 use super::{read, ApiCaller, Cmd, Params};
-use crate::commands::export_blocks::{self, File};
-use crate::commands::{export, metrics};
+use crate::commands::export_blocks::{self, File, XLSX};
+use crate::commands::{export, export_sheet, metrics};
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
@@ -23,6 +23,19 @@ pub async fn csv(
     p: Params,
 ) -> ApiResult {
     let env = state.env();
+    if p.0.iter().any(|(k, v)| k == "format" && v == "xlsx") {
+        let f = read(&state, move |conn| {
+            let plan = export::plan(conn, &env, &c, &ws, &coll, &p.0)?;
+            let bytes = export_sheet::xlsx(conn, &env, &c, &plan)?;
+            Ok(File {
+                name: plan.filename,
+                content_type: XLSX,
+                bytes,
+            })
+        })
+        .await?;
+        return Ok(download(f));
+    }
     let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<Result<String, ApiError>>();
     // Unbounded: the reader is let go as soon as the rows are read, whatever the speed of
     // the network; a file is at most 50 000 rows.

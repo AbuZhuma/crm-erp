@@ -146,7 +146,7 @@ fn write_table(ws: &mut Worksheet, t: &Table, f: &Formats, s: &Strings) -> Resul
     let top = 3;
     for (i, h) in t.head.iter().enumerate() {
         ws.write_string_with_format(top, col(i), h, &f.bold)?;
-        ws.set_column_width(col(i), width(h, if i == 0 { 26 } else { 12 }))?;
+        ws.set_column_width(col(i), width(t, i))?;
     }
     for (r, row) in t.rows.iter().enumerate() {
         let at = top + 1 + r as u32;
@@ -162,13 +162,34 @@ fn write_table(ws: &mut Worksheet, t: &Table, f: &Formats, s: &Strings) -> Resul
     Ok(())
 }
 
-/// Wide enough for the column's title, within reason.
-fn width(title: &str, least: usize) -> f64 {
-    (title.chars().count() + 2).clamp(least, MAX_WIDTH) as f64
+/// Wide enough for the column's title and its longest text, within reason.
+fn width(t: &Table, i: usize) -> f64 {
+    let least = if i == 0 { 26 } else { 12 };
+    let text = t
+        .rows
+        .iter()
+        .filter_map(|r| match r.get(i) {
+            Some(Cell::Text(s)) => Some(s.chars().count()),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0);
+    let head = t.head.get(i).map_or(0, |h| h.chars().count());
+    (head.max(text) + 2).clamp(least, MAX_WIDTH) as f64
 }
 
 fn col(i: usize) -> u16 {
     u16::try_from(i).unwrap_or(u16::MAX)
+}
+
+/// One table on one sheet (docs/032): a table of a section, not a page of blocks.
+pub fn table_book(t: &Table, s: &Strings) -> Result<Vec<u8>, XlsxError> {
+    let f = Formats::new(s);
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    ws.set_name(sheet_name(&t.title, &mut Vec::new(), 1, s))?;
+    write_table(ws, t, &f, s)?;
+    wb.save_to_buffer()
 }
 
 /// The file: the summary `about` (label and value), then a sheet per block with numbers.

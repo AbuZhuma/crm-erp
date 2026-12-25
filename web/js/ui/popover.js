@@ -1,58 +1,68 @@
 // A floating layer next to an anchor (menus, pickers): placed below, or above when there
-// is no room; closed by Esc, by a click outside or when the anchor scrolls away.
+// is no room; closed by Esc, by a click outside or when the anchor scrolls away. A layer
+// opened from inside another (a select in the filter panel) sits on top of it: the outer
+// one stays, a click in the inner one is not "outside", and Esc closes the top one first.
 
 import { el } from "../core/dom.js";
 
-let open = null;
+const stack = [];
 
 export function closeAll() {
-  open?.close();
+  stack[0]?.close();
 }
+
+/** Is `target` inside the layer at `i` or a layer opened from it? */
+const within = (i, target) => stack.slice(i).some((p) => p.node.contains(target));
 
 /**
  * Show `content` next to `anchor`. Returns `{ node, close }`. `onClose` runs once.
  * `focusBack`: return focus to the anchor when closed by Esc.
  */
 export function popover(anchor, content, { onClose, className = "", width } = {}) {
-  closeAll();
+  // Keep the layers the anchor lies in; any other open layer goes.
+  const parent = stack.findLastIndex((p) => p.node.contains(anchor));
+  stack[parent + 1]?.close();
   const node = el("div", { class: `popover ${className}`.trim() }, content);
   // A modal dialog makes the rest of the page inert and sits above it: open inside it.
   const host = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
   host.append(node);
   place(node, anchor, width);
   let closed = false;
+  const self = { node, close: () => close() };
   const close = () => {
     if (closed) return;
     closed = true;
+    // The layers opened from this one go with it.
+    const i = stack.indexOf(self);
+    if (i >= 0) stack.splice(i).slice(1).reverse().forEach((p) => p.close());
     node.remove();
     removeEventListener("pointerdown", outside, true);
     removeEventListener("keydown", esc, true);
     removeEventListener("resize", close);
     document.removeEventListener("scroll", onScroll, true);
-    if (open?.node === node) open = null;
     onClose?.();
   };
   const outside = (e) => {
-    if (!node.contains(e.target) && !anchor.contains(e.target)) close();
+    const i = stack.indexOf(self);
+    if (!within(i, e.target) && !anchor.contains(e.target)) close();
   };
   const esc = (e) => {
-    if (e.key === "Escape") {
-      // Not the dialog under the popover too.
-      e.preventDefault();
-      e.stopPropagation();
-      close();
-      anchor.focus?.();
-    }
+    if (e.key !== "Escape" || stack.at(-1) !== self) return;
+    // Not the dialog under the popover too.
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+    anchor.focus?.();
   };
   const onScroll = (e) => {
-    if (!node.contains(e.target)) close();
+    if (!within(stack.indexOf(self), e.target)) close();
   };
   addEventListener("pointerdown", outside, true);
   addEventListener("keydown", esc, true);
   addEventListener("resize", close);
   document.addEventListener("scroll", onScroll, true);
-  open = { node, close };
-  return open;
+  stack.push(self);
+  return self;
 }
 
 function place(node, anchor, width) {

@@ -1,3 +1,3 @@
 # SAT
 
-The SAT section: mocks with charts, a mistake log and a dictionary.
+The SAT section: mocks, a mistake log and a dictionary, as tables. Their charts are in the analytics section of the workspace (Analytics or Overview).

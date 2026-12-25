@@ -26,6 +26,7 @@ pub mod export_blocks;
 mod export_items;
 mod export_labels;
 mod export_plan;
+pub mod export_sheet;
 mod export_table;
 mod export_xlsx;
 pub mod feed;

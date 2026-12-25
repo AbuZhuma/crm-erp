@@ -15,11 +15,6 @@ name = { ru = "Журнал ошибок", en = "Mistake log" }
 name = { ru = "Предметы", en = "Subjects" }
 
 [[pages.blocks]]
-widget = "study.exams_soon"
-targets = { exams = "subjects" }
-width = 2
-
-[[pages.blocks]]
 view = "study.exams"
 collection = "subjects"
 

@@ -51,11 +51,6 @@ collection = "sessions"
 name = { ru = "Экзамены", en = "Exams" }
 
 [[pages.blocks]]
-widget = "study.exams_soon"
-targets = { exams = "exams" }
-width = 2
-
-[[pages.blocks]]
 view = "study.exams"
 collection = "exams"
 

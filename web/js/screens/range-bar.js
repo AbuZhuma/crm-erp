@@ -1,13 +1,14 @@
 // The range of days a page's widgets show (docs/027): one click for today, the last 7 or
 // 30 days, this week, month, quarter or year, all the time, or own dates. "As set" keeps
 // each widget's own default. Remembered per page on this device. Widgets with their own
-// range in the builder keep it.
+// range in the builder keep it. Downloading the page and resetting the range live in the
+// "⋯" menu at the right end (docs/032).
 
 import { el } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { formatDate } from "../core/format.js";
 import { dateInput } from "../ui/datepicker.js";
-import { icon } from "../ui/icon.js";
+import { menuButton } from "../ui/menu.js";
 import { styles } from "../ui/styles.js";
 import { dayIn, presetRange, PRESETS, rangeParams } from "../core/ranges.js";
 
@@ -71,9 +72,16 @@ export class RangeBar {
     );
     const r = this.range;
     const text = r && !r.all ? (r.from === r.to ? formatDate(r.from, lang) : `${formatDate(r.from, lang)} – ${formatDate(r.to, lang)}`) : "";
-    const save = this.onSave ? el("button", { type: "button", class: "btn btn-ghost btn-small range-save", onclick: () => this.onSave() }, icon("download"), t("export_page")) : null;
-    const parts = [el("span", { class: "segmented" }, buttons), this.dates, text && !this.dates ? el("span", { class: "range-text" }, text) : null, save];
+    const more = menuButton(t("view_more"), () => this.menu(), "btn btn-ghost btn-icon range-more");
+    const parts = [el("span", { class: "segmented" }, buttons), this.dates, text && !this.dates ? el("span", { class: "range-text" }, text) : null, more];
     this.node.replaceChildren(...parts.filter(Boolean));
+  }
+
+  menu() {
+    return [
+      this.onSave ? { label: t("export_xlsx"), icon: "download", run: () => this.onSave() } : null,
+      { label: t("range_reset"), disabled: this.choice.key === DEFAULT, run: () => this.pick({ key: DEFAULT }) },
+    ];
   }
 
   /** Own dates: two fields, applied when both are right. */
