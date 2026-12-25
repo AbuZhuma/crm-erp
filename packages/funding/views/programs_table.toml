@@ -1,0 +1,6 @@
+id = "funding.programs_table"
+title = { ru = "Таблица программ", en = "Programs table" }
+kind = "core.table"
+requires = ["funding.program"]
+columns = ["title", "kind", "org", "state", "fit", "priority", "due", "amount", "region", "assignee"]
+sort = { field = "due", dir = "asc" }

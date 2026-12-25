@@ -10,6 +10,7 @@ mod field_types;
 mod fields;
 mod files;
 mod finance;
+mod funding;
 mod jobs;
 mod limits;
 mod live;

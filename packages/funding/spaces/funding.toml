@@ -1,0 +1,4 @@
+id = "funding.funding"
+title = { ru = "Финансирование и поступление", en = "Funding and admissions" }
+description = { ru = "Гранты, стипендии, конкурсы и заявки на них; поступление в вузы, экзамены и документы; сроки — в «Сегодня».", en = "Grants, scholarships, competitions and the applications to them; admissions, exams and documents; deadlines in «Today»." }
+sections = ["today.today", "funding.programs", "funding.applications", "funding.materials", "funding.contacts", "funding.obligations", "funding.admissions", "funding.exams", "funding.documents"]

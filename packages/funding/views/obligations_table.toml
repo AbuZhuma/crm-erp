@@ -1,0 +1,6 @@
+id = "funding.obligations_table"
+title = { ru = "Таблица обязательств", en = "Obligations table" }
+kind = "core.table"
+requires = ["funding.obligation"]
+columns = ["title", "application", "due", "repeat", "state", "note"]
+sort = { field = "due", dir = "asc" }

@@ -1,0 +1,22 @@
+id = "funding.contacts"
+title = { ru = "Люди", en = "People" }
+
+[[collections]]
+key = "contacts"
+schema = "funding.contact"
+name = { ru = "Люди", en = "People" }
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.contacts_table"
+collection = "contacts"
+
+[[pages]]
+name = { ru = "Связаться", en = "To contact" }
+
+[[pages.blocks]]
+view = "funding.contacts_table"
+collection = "contacts"
+filters = [{ field = "next_contact", op = "notempty" }]

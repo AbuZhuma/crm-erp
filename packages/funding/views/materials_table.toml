@@ -1,0 +1,6 @@
+id = "funding.materials_table"
+title = { ru = "Таблица текстов", en = "Texts table" }
+kind = "core.table"
+requires = ["funding.material"]
+columns = ["title", "kind", "lang", "size", "level", "approved", "used_in"]
+sort = { field = "title", dir = "asc" }

@@ -1,0 +1,6 @@
+id = "funding.documents_table"
+title = { ru = "Таблица документов", en = "Documents table" }
+kind = "core.table"
+requires = ["funding.document"]
+columns = ["title", "kind", "admission", "application", "state", "due", "file", "lang", "apostille", "translated"]
+sort = { field = "due", dir = "asc" }

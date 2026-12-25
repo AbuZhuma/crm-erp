@@ -1,0 +1,30 @@
+id = "funding.programs"
+title = { ru = "Программы", en = "Programs" }
+
+[[collections]]
+key = "programs"
+schema = "funding.program"
+name = { ru = "Программы", en = "Programs" }
+
+[[pages]]
+name = { ru = "Актуальные", en = "Current" }
+
+[[pages.blocks]]
+view = "funding.programs_table"
+collection = "programs"
+filters = [{ field = "state", op = "ne", value = "done" }, { field = "state", op = "ne", value = "skipped" }]
+
+[[pages]]
+name = { ru = "Готовлю", en = "Preparing" }
+
+[[pages.blocks]]
+view = "funding.programs_table"
+collection = "programs"
+filters = [{ field = "state", op = "eq", value = "preparing" }]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.programs_table"
+collection = "programs"

@@ -1,0 +1,216 @@
+id = "funding.admission"
+title = { ru = "Заявка на учёбу", en = "Admission application" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "school"
+type = "core.text"
+title = { ru = "Вуз", en = "School" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "program_name"
+type = "core.text"
+title = { ru = "Программа обучения", en = "Program" }
+max_len = 200
+
+[[fields]]
+id = "country"
+type = "core.choice"
+title = { ru = "Страна", en = "Country" }
+open = true
+index = true
+options = [
+  { id = "usa", title = { ru = "США", en = "USA" } },
+  { id = "uk", title = { ru = "Великобритания", en = "UK" } },
+  { id = "europe", title = { ru = "Европа", en = "Europe" } },
+  { id = "saudi", title = { ru = "Саудовская Аравия", en = "Saudi Arabia" } },
+  { id = "turkey", title = { ru = "Турция", en = "Turkey" } },
+  { id = "asia", title = { ru = "Азия", en = "Asia" } },
+  { id = "other", title = { ru = "Другая", en = "Other" } },
+]
+
+[[fields]]
+id = "city"
+type = "core.text"
+title = { ru = "Город", en = "City" }
+max_len = 100
+
+[[fields]]
+id = "degree"
+type = "core.choice"
+title = { ru = "Ступень", en = "Degree" }
+index = true
+options = [
+  { id = "foundation", title = { ru = "Подготовительная программа", en = "Foundation" } },
+  { id = "bachelor", title = { ru = "Бакалавриат", en = "Bachelor" } },
+  { id = "master", title = { ru = "Магистратура", en = "Master" } },
+  { id = "phd", title = { ru = "PhD", en = "PhD" } },
+  { id = "exchange", title = { ru = "Обмен", en = "Exchange" } },
+  { id = "summer", title = { ru = "Летняя школа", en = "Summer school" } },
+]
+
+[[fields]]
+id = "language"
+type = "core.choice"
+title = { ru = "Язык обучения", en = "Language" }
+options = [
+  { id = "en", title = { ru = "Английский", en = "English" } },
+  { id = "ar", title = { ru = "Арабский", en = "Arabic" } },
+  { id = "ru", title = { ru = "Русский", en = "Russian" } },
+  { id = "other", title = { ru = "Другой", en = "Other" } },
+]
+
+[[fields]]
+id = "aid"
+type = "core.choice"
+title = { ru = "Финансовая помощь", en = "Financial aid" }
+index = true
+options = [
+  { id = "full", title = { ru = "Полная", en = "Full" } },
+  { id = "tuition", title = { ru = "Оплата обучения", en = "Tuition" } },
+  { id = "partial", title = { ru = "Частичная", en = "Partial" } },
+  { id = "need_based", title = { ru = "По нужде", en = "Need-based" } },
+  { id = "merit", title = { ru = "За успехи", en = "Merit" } },
+  { id = "none", title = { ru = "Нет", en = "None" } },
+]
+
+[[fields]]
+id = "aid_note"
+type = "core.text"
+title = { ru = "Про помощь", en = "Aid note" }
+max_len = 300
+
+[[fields]]
+id = "platform"
+type = "core.choice"
+title = { ru = "Платформа", en = "Platform" }
+open = true
+options = [
+  { id = "common_app", title = { ru = "Common App", en = "Common App" } },
+  { id = "ucas", title = { ru = "UCAS", en = "UCAS" } },
+  { id = "study_in_saudi", title = { ru = "Study in Saudi", en = "Study in Saudi" } },
+  { id = "direct", title = { ru = "Напрямую", en = "Direct" } },
+  { id = "other", title = { ru = "Другая", en = "Other" } },
+]
+
+[[fields]]
+id = "round"
+type = "core.choice"
+title = { ru = "Раунд", en = "Round" }
+options = [
+  { id = "early_decision", title = { ru = "Early Decision", en = "Early Decision" } },
+  { id = "early_action", title = { ru = "Early Action", en = "Early Action" } },
+  { id = "regular", title = { ru = "Regular", en = "Regular" } },
+  { id = "rolling", title = { ru = "Rolling", en = "Rolling" } },
+  { id = "single", title = { ru = "Один раунд", en = "Single" } },
+]
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Статус", en = "State" }
+index = true
+options = [
+  { id = "watch", title = { ru = "Слежу", en = "Watching" } },
+  { id = "preparing", title = { ru = "Готовлю", en = "Preparing" } },
+  { id = "submitted", title = { ru = "Подана", en = "Submitted" } },
+  { id = "interview", title = { ru = "Интервью", en = "Interview" } },
+  { id = "admitted", title = { ru = "Приняли", en = "Admitted" } },
+  { id = "waitlisted", title = { ru = "Лист ожидания", en = "Waitlisted" } },
+  { id = "rejected", title = { ru = "Отказ", en = "Rejected" } },
+  { id = "enrolled", title = { ru = "Зачисление", en = "Enrolled" } },
+  { id = "skipped", title = { ru = "Пропущено", en = "Skipped" } },
+]
+
+[[fields]]
+id = "open_from"
+type = "core.date"
+title = { ru = "Приём с", en = "Opens" }
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок подачи", en = "Deadline" }
+index = true
+
+[[fields]]
+id = "aid_due"
+type = "core.date"
+title = { ru = "Срок по финпомощи", en = "Aid deadline" }
+index = true
+
+[[fields]]
+id = "answer_by"
+type = "core.date"
+title = { ru = "Ответ до", en = "Answer by" }
+
+[[fields]]
+id = "submitted_on"
+type = "core.date"
+title = { ru = "Подана", en = "Submitted on" }
+
+[[fields]]
+id = "answered_on"
+type = "core.date"
+title = { ru = "Ответ получен", en = "Answered on" }
+
+[[fields]]
+id = "fee"
+type = "core.money"
+title = { ru = "Сбор за подачу", en = "Application fee" }
+min = "0"
+
+[[fields]]
+id = "fee_waiver"
+type = "core.bool"
+title = { ru = "Можно без сбора", en = "Fee waiver" }
+
+[[fields]]
+id = "age_limit"
+type = "core.text"
+title = { ru = "Возраст", en = "Age limit" }
+max_len = 100
+
+[[fields]]
+id = "requirements"
+type = "core.long_text"
+title = { ru = "Требования", en = "Requirements" }
+
+[[fields]]
+id = "site"
+type = "core.text"
+title = { ru = "Сайт", en = "Website" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "form_url"
+type = "core.text"
+title = { ru = "Форма заявки", en = "Application form" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "login_note"
+type = "core.text"
+title = { ru = "Где вход", en = "Login note" }
+max_len = 300
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }
+
+[[fields]]
+id = "assignee"
+type = "core.member"
+title = { ru = "Ответственный", en = "Assignee" }
+index = true

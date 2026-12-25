@@ -1,0 +1,191 @@
+id = "funding.program"
+title = { ru = "Программа финансирования", en = "Funding program" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+index = true
+options = [
+  { id = "grant", title = { ru = "Грант", en = "Grant" } },
+  { id = "fellowship", title = { ru = "Феллоушип", en = "Fellowship" } },
+  { id = "scholarship", title = { ru = "Стипендия", en = "Scholarship" } },
+  { id = "competition", title = { ru = "Конкурс", en = "Competition" } },
+  { id = "investment", title = { ru = "Инвестиции", en = "Investment" } },
+  { id = "compute", title = { ru = "Вычислительные ресурсы", en = "Compute" } },
+  { id = "program", title = { ru = "Программа", en = "Program" } },
+  { id = "travel", title = { ru = "Поездка", en = "Travel" } },
+]
+
+[[fields]]
+id = "org"
+type = "core.text"
+title = { ru = "Организация", en = "Organization" }
+max_len = 200
+
+[[fields]]
+id = "priority"
+type = "core.integer"
+title = { ru = "Приоритет", en = "Priority" }
+min = 0
+index = true
+
+[[fields]]
+id = "fit"
+type = "core.choice"
+title = { ru = "Насколько подходит", en = "Fit" }
+index = true
+options = [
+  { id = "high", title = { ru = "Хорошо", en = "High" } },
+  { id = "medium", title = { ru = "Средне", en = "Medium" } },
+  { id = "low", title = { ru = "Слабо", en = "Low" } },
+]
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Статус", en = "State" }
+index = true
+options = [
+  { id = "watch", title = { ru = "Слежу", en = "Watching" } },
+  { id = "preparing", title = { ru = "Готовлю", en = "Preparing" } },
+  { id = "applied", title = { ru = "Подано", en = "Applied" } },
+  { id = "done", title = { ru = "Завершено", en = "Done" } },
+  { id = "skipped", title = { ru = "Пропущено", en = "Skipped" } },
+]
+
+[[fields]]
+id = "amount"
+type = "core.money"
+title = { ru = "Сумма", en = "Amount" }
+min = "0"
+
+[[fields]]
+id = "amount_note"
+type = "core.text"
+title = { ru = "Про сумму", en = "Amount note" }
+max_len = 300
+
+[[fields]]
+id = "equity"
+type = "core.bool"
+title = { ru = "Берут долю", en = "Takes equity" }
+
+[[fields]]
+id = "open_from"
+type = "core.date"
+title = { ru = "Приём с", en = "Opens" }
+index = true
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок подачи", en = "Deadline" }
+index = true
+
+[[fields]]
+id = "rolling"
+type = "core.bool"
+title = { ru = "Приём круглый год", en = "Rolling" }
+
+[[fields]]
+id = "date_basis"
+type = "core.choice"
+title = { ru = "Откуда дата", en = "Date basis" }
+options = [
+  { id = "confirmed", title = { ru = "Подтверждена", en = "Confirmed" } },
+  { id = "last_year", title = { ru = "По прошлому году", en = "Last year" } },
+  { id = "unknown", title = { ru = "Неизвестно", en = "Unknown" } },
+]
+
+[[fields]]
+id = "reapply_from"
+type = "core.date"
+title = { ru = "Можно снова с", en = "Reapply from" }
+
+[[fields]]
+id = "disclosure"
+type = "core.choice"
+title = { ru = "Что придётся раскрыть", en = "Disclosure" }
+options = [
+  { id = "nothing", title = { ru = "Ничего", en = "Nothing" } },
+  { id = "results", title = { ru = "Результаты", en = "Results" } },
+  { id = "publish", title = { ru = "Публикацию", en = "Publication" } },
+  { id = "open_code", title = { ru = "Открытый код", en = "Open code" } },
+]
+
+[[fields]]
+id = "age"
+type = "core.text"
+title = { ru = "Возраст", en = "Age" }
+max_len = 100
+
+[[fields]]
+id = "region"
+type = "core.choice"
+title = { ru = "Регион", en = "Region" }
+open = true
+index = true
+options = [
+  { id = "global", title = { ru = "Весь мир", en = "Global" } },
+  { id = "north_america", title = { ru = "Северная Америка", en = "North America" } },
+  { id = "usa", title = { ru = "США", en = "USA" } },
+  { id = "europe", title = { ru = "Европа", en = "Europe" } },
+  { id = "unclear", title = { ru = "Неясно", en = "Unclear" } },
+]
+
+[[fields]]
+id = "tags"
+type = "core.multi"
+title = { ru = "Метки", en = "Tags" }
+options = [
+  { id = "ai", title = { ru = "ИИ", en = "AI" } },
+  { id = "neuro", title = { ru = "Нейро", en = "Neuro" } },
+  { id = "young", title = { ru = "Для молодых", en = "Young" } },
+  { id = "research", title = { ru = "Исследования", en = "Research" } },
+  { id = "startup", title = { ru = "Стартап", en = "Startup" } },
+  { id = "video", title = { ru = "Видео", en = "Video" } },
+  { id = "fast", title = { ru = "Быстро", en = "Fast" } },
+]
+
+[[fields]]
+id = "site"
+type = "core.text"
+title = { ru = "Сайт", en = "Website" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "form_url"
+type = "core.text"
+title = { ru = "Форма заявки", en = "Application form" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "description"
+type = "core.long_text"
+title = { ru = "Описание", en = "Description" }
+
+[[fields]]
+id = "eligibility"
+type = "core.long_text"
+title = { ru = "Кто может подать", en = "Eligibility" }
+
+[[fields]]
+id = "fit_note"
+type = "core.long_text"
+title = { ru = "Почему подходит", en = "Why it fits" }
+
+[[fields]]
+id = "assignee"
+type = "core.member"
+title = { ru = "Ответственный", en = "Assignee" }
+index = true

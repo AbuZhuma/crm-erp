@@ -1,0 +1,22 @@
+id = "funding.documents"
+title = { ru = "Документы", en = "Documents" }
+
+[[collections]]
+key = "documents"
+schema = "funding.document"
+name = { ru = "Документы", en = "Documents" }
+
+[[pages]]
+name = { ru = "Нужно сделать", en = "To do" }
+
+[[pages.blocks]]
+view = "funding.documents_table"
+collection = "documents"
+filters = [{ field = "state", op = "ne", value = "sent" }]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.documents_table"
+collection = "documents"

@@ -1,0 +1,74 @@
+id = "funding.contact"
+title = { ru = "Контакт", en = "Contact" }
+
+[[fields]]
+id = "name"
+type = "core.text"
+title = { ru = "Имя", en = "Name" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "member"
+type = "core.member"
+title = { ru = "Участник", en = "Member" }
+
+[[fields]]
+id = "role"
+type = "core.choice"
+title = { ru = "Роль", en = "Role" }
+open = true
+index = true
+options = [
+  { id = "mentor", title = { ru = "Наставник", en = "Mentor" } },
+  { id = "recommender", title = { ru = "Даёт рекомендацию", en = "Recommender" } },
+  { id = "teacher", title = { ru = "Учитель", en = "Teacher" } },
+  { id = "program", title = { ru = "От программы", en = "Program staff" } },
+  { id = "admissions", title = { ru = "Приёмная комиссия", en = "Admissions" } },
+  { id = "investor", title = { ru = "Инвестор", en = "Investor" } },
+  { id = "researcher", title = { ru = "Исследователь", en = "Researcher" } },
+  { id = "peer", title = { ru = "Коллега", en = "Peer" } },
+]
+
+[[fields]]
+id = "org"
+type = "core.text"
+title = { ru = "Организация", en = "Organization" }
+max_len = 200
+
+[[fields]]
+id = "program"
+type = "core.ref"
+title = { ru = "Программа", en = "Program" }
+target = "funding.program"
+index = true
+
+[[fields]]
+id = "email"
+type = "core.text"
+title = { ru = "Почта", en = "Email" }
+max_len = 200
+pattern = "^[^@\\s]+@[^@\\s]+$"
+
+[[fields]]
+id = "link"
+type = "core.text"
+title = { ru = "Ссылка", en = "Link" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "last_contact"
+type = "core.date"
+title = { ru = "Последний контакт", en = "Last contact" }
+
+[[fields]]
+id = "next_contact"
+type = "core.date"
+title = { ru = "Следующий контакт", en = "Next contact" }
+index = true
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

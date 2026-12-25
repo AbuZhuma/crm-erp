@@ -1,0 +1,42 @@
+id = "funding.obligation"
+title = { ru = "Обязательство", en = "Obligation" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "application"
+type = "core.ref"
+title = { ru = "Заявка", en = "Application" }
+target = "funding.application"
+index = true
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок", en = "Due" }
+index = true
+
+[[fields]]
+id = "repeat"
+type = "core.repeat"
+title = { ru = "Повтор", en = "Repeat" }
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Статус", en = "State" }
+index = true
+options = [
+  { id = "open", title = { ru = "Открыто", en = "Open" } },
+  { id = "done", title = { ru = "Выполнено", en = "Done" } },
+]
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

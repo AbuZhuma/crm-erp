@@ -1,0 +1,94 @@
+id = "funding.application"
+title = { ru = "Заявка на финансирование", en = "Funding application" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "program"
+type = "core.ref"
+title = { ru = "Программа", en = "Program" }
+target = "funding.program"
+required = true
+index = true
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Статус", en = "State" }
+index = true
+options = [
+  { id = "draft", title = { ru = "Черновик", en = "Draft" } },
+  { id = "submitted", title = { ru = "Подана", en = "Submitted" } },
+  { id = "interview", title = { ru = "Интервью", en = "Interview" } },
+  { id = "awarded", title = { ru = "Одобрена", en = "Awarded" } },
+  { id = "rejected", title = { ru = "Отказ", en = "Rejected" } },
+  { id = "withdrawn", title = { ru = "Отозвана", en = "Withdrawn" } },
+]
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок подачи", en = "Deadline" }
+index = true
+
+[[fields]]
+id = "submitted_on"
+type = "core.date"
+title = { ru = "Подана", en = "Submitted on" }
+
+[[fields]]
+id = "answer_by"
+type = "core.date"
+title = { ru = "Ответ до", en = "Answer by" }
+index = true
+
+[[fields]]
+id = "answered_on"
+type = "core.date"
+title = { ru = "Ответ получен", en = "Answered on" }
+
+[[fields]]
+id = "requested"
+type = "core.money"
+title = { ru = "Запрошено", en = "Requested" }
+min = "0"
+
+[[fields]]
+id = "awarded"
+type = "core.money"
+title = { ru = "Получено", en = "Awarded" }
+min = "0"
+
+[[fields]]
+id = "video_url"
+type = "core.text"
+title = { ru = "Видео", en = "Video" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "sent"
+type = "core.long_text"
+title = { ru = "Что отправлено", en = "What was sent" }
+
+[[fields]]
+id = "feedback"
+type = "core.long_text"
+title = { ru = "Отзыв", en = "Feedback" }
+
+[[fields]]
+id = "next_step"
+type = "core.text"
+title = { ru = "Следующий шаг", en = "Next step" }
+max_len = 300
+
+[[fields]]
+id = "assignee"
+type = "core.member"
+title = { ru = "Ответственный", en = "Assignee" }
+index = true

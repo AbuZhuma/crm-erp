@@ -1,0 +1,6 @@
+id = "funding.admissions_table"
+title = { ru = "Таблица заявок на учёбу", en = "Admissions table" }
+kind = "core.table"
+requires = ["funding.admission"]
+columns = ["title", "school", "country", "degree", "state", "due", "aid", "aid_due", "answer_by", "fee", "assignee"]
+sort = { field = "due", dir = "asc" }

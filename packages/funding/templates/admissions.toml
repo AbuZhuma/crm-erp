@@ -1,0 +1,30 @@
+id = "funding.admissions"
+title = { ru = "Заявки на учёбу", en = "Admissions" }
+
+[[collections]]
+key = "admissions"
+schema = "funding.admission"
+name = { ru = "Заявки на учёбу", en = "Admissions" }
+
+[[pages]]
+name = { ru = "Актуальные", en = "Current" }
+
+[[pages.blocks]]
+view = "funding.admissions_table"
+collection = "admissions"
+filters = [{ field = "state", op = "ne", value = "rejected" }, { field = "state", op = "ne", value = "enrolled" }, { field = "state", op = "ne", value = "skipped" }]
+
+[[pages]]
+name = { ru = "Поданные", en = "Submitted" }
+
+[[pages.blocks]]
+view = "funding.admissions_table"
+collection = "admissions"
+filters = [{ field = "state", op = "ne", value = "watch" }, { field = "state", op = "ne", value = "preparing" }, { field = "state", op = "ne", value = "skipped" }, { field = "state", op = "notempty" }]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.admissions_table"
+collection = "admissions"

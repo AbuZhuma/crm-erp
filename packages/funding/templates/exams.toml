@@ -1,0 +1,14 @@
+id = "funding.exams"
+title = { ru = "Экзамены", en = "Exams" }
+
+[[collections]]
+key = "exams"
+schema = "funding.exam"
+name = { ru = "Экзамены", en = "Exams" }
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.exams_table"
+collection = "exams"

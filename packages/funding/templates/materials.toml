@@ -1,0 +1,22 @@
+id = "funding.materials"
+title = { ru = "Тексты для заявок", en = "Application texts" }
+
+[[collections]]
+key = "materials"
+schema = "funding.material"
+name = { ru = "Тексты", en = "Texts" }
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.materials_table"
+collection = "materials"
+
+[[pages]]
+name = { ru = "Одобренные", en = "Approved" }
+
+[[pages.blocks]]
+view = "funding.materials_cards"
+collection = "materials"
+filters = [{ field = "approved", op = "eq", value = "true" }]

@@ -1,0 +1,5 @@
+id = "funding"
+version = "1.0.0"
+title = { ru = "Финансирование", en = "Funding" }
+description = { ru = "Гранты, стипендии, конкурсы и инвестиции: программы, заявки, тексты для заявок, люди и обязательства; поступление в вузы, экзамены и документы с файлами.", en = "Grants, scholarships, competitions and investment: programs, applications, application texts, people and obligations; admissions, exams and documents with files." }
+depends = ["core", "today"]

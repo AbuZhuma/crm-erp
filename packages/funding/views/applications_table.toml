@@ -1,0 +1,6 @@
+id = "funding.applications_table"
+title = { ru = "Таблица заявок", en = "Applications table" }
+kind = "core.table"
+requires = ["funding.application"]
+columns = ["title", "program", "state", "due", "submitted_on", "answer_by", "requested", "awarded", "next_step", "assignee"]
+sort = { field = "due", dir = "asc" }

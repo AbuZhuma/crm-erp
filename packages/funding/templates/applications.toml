@@ -1,0 +1,30 @@
+id = "funding.applications"
+title = { ru = "Заявки", en = "Applications" }
+
+[[collections]]
+key = "applications"
+schema = "funding.application"
+name = { ru = "Заявки", en = "Applications" }
+
+[[pages]]
+name = { ru = "В работе", en = "In progress" }
+
+[[pages.blocks]]
+view = "funding.applications_table"
+collection = "applications"
+filters = [{ field = "state", op = "ne", value = "awarded" }, { field = "state", op = "ne", value = "rejected" }, { field = "state", op = "ne", value = "withdrawn" }]
+
+[[pages]]
+name = { ru = "Итоги", en = "Results" }
+
+[[pages.blocks]]
+view = "funding.applications_table"
+collection = "applications"
+filters = [{ field = "state", op = "ne", value = "draft" }, { field = "state", op = "ne", value = "submitted" }, { field = "state", op = "ne", value = "interview" }, { field = "state", op = "notempty" }]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.applications_table"
+collection = "applications"

@@ -1,0 +1,22 @@
+id = "funding.obligations"
+title = { ru = "Обязательства", en = "Obligations" }
+
+[[collections]]
+key = "obligations"
+schema = "funding.obligation"
+name = { ru = "Обязательства", en = "Obligations" }
+
+[[pages]]
+name = { ru = "Открытые", en = "Open" }
+
+[[pages.blocks]]
+view = "funding.obligations_table"
+collection = "obligations"
+filters = [{ field = "state", op = "ne", value = "done" }]
+
+[[pages]]
+name = { ru = "Все", en = "All" }
+
+[[pages.blocks]]
+view = "funding.obligations_table"
+collection = "obligations"

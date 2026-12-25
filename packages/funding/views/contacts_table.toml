@@ -1,0 +1,6 @@
+id = "funding.contacts_table"
+title = { ru = "Таблица людей", en = "People table" }
+kind = "core.table"
+requires = ["funding.contact"]
+columns = ["name", "role", "org", "program", "email", "last_contact", "next_contact"]
+sort = { field = "next_contact", dir = "asc" }

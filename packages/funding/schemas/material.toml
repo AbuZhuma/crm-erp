@@ -1,0 +1,82 @@
+id = "funding.material"
+title = { ru = "Текст для заявок", en = "Application text" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+index = true
+options = [
+  { id = "one_line", title = { ru = "Одной строкой", en = "One line" } },
+  { id = "about", title = { ru = "О проекте", en = "About" } },
+  { id = "mission", title = { ru = "Миссия", en = "Mission" } },
+  { id = "problem", title = { ru = "Проблема", en = "Problem" } },
+  { id = "progress", title = { ru = "Что сделано", en = "Progress" } },
+  { id = "plan", title = { ru = "План", en = "Plan" } },
+  { id = "budget", title = { ru = "Бюджет", en = "Budget" } },
+  { id = "bio", title = { ru = "Биография", en = "Bio" } },
+  { id = "why_me", title = { ru = "Почему я", en = "Why me" } },
+  { id = "video_script", title = { ru = "Сценарий видео", en = "Video script" } },
+  { id = "impact", title = { ru = "Польза", en = "Impact" } },
+  { id = "personal_statement", title = { ru = "Личное эссе", en = "Personal statement" } },
+  { id = "essay", title = { ru = "Эссе", en = "Essay" } },
+  { id = "why_school", title = { ru = "Почему этот вуз", en = "Why this school" } },
+  { id = "activities", title = { ru = "Внеучебная деятельность", en = "Activities" } },
+  { id = "cv", title = { ru = "Резюме", en = "CV" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+
+[[fields]]
+id = "lang"
+type = "core.choice"
+title = { ru = "Язык", en = "Language" }
+index = true
+options = [
+  { id = "ru", title = { ru = "Русский", en = "Russian" } },
+  { id = "en", title = { ru = "Английский", en = "English" } },
+]
+
+[[fields]]
+id = "size"
+type = "core.choice"
+title = { ru = "Объём", en = "Length" }
+options = [
+  { id = "line", title = { ru = "Строка", en = "Line" } },
+  { id = "short", title = { ru = "Коротко", en = "Short" } },
+  { id = "medium", title = { ru = "Средне", en = "Medium" } },
+  { id = "long", title = { ru = "Длинно", en = "Long" } },
+]
+
+[[fields]]
+id = "level"
+type = "core.choice"
+title = { ru = "Что раскрывает", en = "Disclosure" }
+options = [
+  { id = "idea", title = { ru = "Идею", en = "Idea" } },
+  { id = "results", title = { ru = "Результаты", en = "Results" } },
+  { id = "closed", title = { ru = "Закрытое", en = "Confidential" } },
+]
+
+[[fields]]
+id = "approved"
+type = "core.bool"
+title = { ru = "Одобрен", en = "Approved" }
+index = true
+
+[[fields]]
+id = "body"
+type = "core.long_text"
+title = { ru = "Текст", en = "Text" }
+max_len = 50000
+
+[[fields]]
+id = "used_in"
+type = "core.long_text"
+title = { ru = "Где использован", en = "Used in" }

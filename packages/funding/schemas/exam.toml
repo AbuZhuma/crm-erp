@@ -1,0 +1,71 @@
+id = "funding.exam"
+title = { ru = "Экзамен", en = "Exam" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Экзамен", en = "Exam" }
+open = true
+index = true
+options = [
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+  { id = "toefl", title = { ru = "TOEFL", en = "TOEFL" } },
+  { id = "duolingo", title = { ru = "Duolingo", en = "Duolingo" } },
+  { id = "sat", title = { ru = "SAT", en = "SAT" } },
+  { id = "act", title = { ru = "ACT", en = "ACT" } },
+  { id = "gat", title = { ru = "GAT", en = "GAT" } },
+  { id = "other", title = { ru = "Другой", en = "Other" } },
+]
+
+[[fields]]
+id = "planned_on"
+type = "core.date"
+title = { ru = "Дата экзамена", en = "Exam date" }
+index = true
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Зарегистрироваться до", en = "Register by" }
+index = true
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Статус", en = "State" }
+index = true
+options = [
+  { id = "planned", title = { ru = "В планах", en = "Planned" } },
+  { id = "registered", title = { ru = "Регистрация есть", en = "Registered" } },
+  { id = "taken", title = { ru = "Сдан", en = "Taken" } },
+  { id = "scored", title = { ru = "Есть результат", en = "Scored" } },
+]
+
+[[fields]]
+id = "score"
+type = "core.text"
+title = { ru = "Результат", en = "Score" }
+max_len = 100
+
+[[fields]]
+id = "valid_until"
+type = "core.date"
+title = { ru = "Действует до", en = "Valid until" }
+
+[[fields]]
+id = "fee"
+type = "core.money"
+title = { ru = "Сбор", en = "Fee" }
+min = "0"
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

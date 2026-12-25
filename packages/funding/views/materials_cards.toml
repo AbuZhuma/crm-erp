@@ -1,0 +1,7 @@
+id = "funding.materials_cards"
+title = { ru = "Карточки текстов", en = "Text cards" }
+kind = "core.cards"
+requires = ["funding.material"]
+columns = ["title", "kind", "lang", "size", "approved"]
+badge = "kind"
+sort = { field = "title", dir = "asc" }

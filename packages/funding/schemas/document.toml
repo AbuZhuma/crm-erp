@@ -1,0 +1,114 @@
+id = "funding.document"
+title = { ru = "Документ", en = "Document" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+required = true
+max_len = 300
+
+[[fields]]
+id = "admission"
+type = "core.ref"
+title = { ru = "Заявка на учёбу", en = "Admission application" }
+target = "funding.admission"
+index = true
+
+[[fields]]
+id = "application"
+type = "core.ref"
+title = { ru = "Заявка на финансирование", en = "Funding application" }
+target = "funding.application"
+index = true
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+open = true
+index = true
+options = [
+  { id = "passport", title = { ru = "Паспорт", en = "Passport" } },
+  { id = "diploma", title = { ru = "Аттестат или диплом", en = "Diploma" } },
+  { id = "transcript", title = { ru = "Выписка оценок", en = "Transcript" } },
+  { id = "birth_certificate", title = { ru = "Свидетельство о рождении", en = "Birth certificate" } },
+  { id = "police_record", title = { ru = "Справка о несудимости", en = "Police record" } },
+  { id = "medical", title = { ru = "Медицинская справка", en = "Medical certificate" } },
+  { id = "photo", title = { ru = "Фото", en = "Photo" } },
+  { id = "recommendation", title = { ru = "Рекомендация", en = "Recommendation" } },
+  { id = "language_cert", title = { ru = "Языковой сертификат", en = "Language certificate" } },
+  { id = "translation", title = { ru = "Перевод", en = "Translation" } },
+  { id = "portfolio", title = { ru = "Портфолио", en = "Portfolio" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+
+[[fields]]
+id = "contact"
+type = "core.ref"
+title = { ru = "Кто пишет", en = "Written by" }
+target = "funding.contact"
+index = true
+
+[[fields]]
+id = "file"
+type = "core.file"
+title = { ru = "Файлы", en = "Files" }
+multiple = true
+
+[[fields]]
+id = "file_url"
+type = "core.text"
+title = { ru = "Ссылка на файл", en = "File link" }
+max_len = 1000
+pattern = "^https?://\\S+$"
+
+[[fields]]
+id = "lang"
+type = "core.choice"
+title = { ru = "Язык", en = "Language" }
+options = [
+  { id = "ru", title = { ru = "Русский", en = "Russian" } },
+  { id = "en", title = { ru = "Английский", en = "English" } },
+  { id = "ar", title = { ru = "Арабский", en = "Arabic" } },
+  { id = "ky", title = { ru = "Кыргызский", en = "Kyrgyz" } },
+]
+
+[[fields]]
+id = "apostille"
+type = "core.bool"
+title = { ru = "Апостиль", en = "Apostille" }
+
+[[fields]]
+id = "translated"
+type = "core.bool"
+title = { ru = "Перевод есть", en = "Translated" }
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Статус", en = "State" }
+index = true
+options = [
+  { id = "needed", title = { ru = "Нужен", en = "Needed" } },
+  { id = "requested", title = { ru = "Запрошен", en = "Requested" } },
+  { id = "in_progress", title = { ru = "Делается", en = "In progress" } },
+  { id = "ready", title = { ru = "Готов", en = "Ready" } },
+  { id = "sent", title = { ru = "Отправлен", en = "Sent" } },
+]
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок", en = "Due" }
+index = true
+
+[[fields]]
+id = "valid_until"
+type = "core.date"
+title = { ru = "Действует до", en = "Valid until" }
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

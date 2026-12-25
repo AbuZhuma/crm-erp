@@ -1,0 +1,6 @@
+id = "funding.exams_table"
+title = { ru = "Таблица экзаменов", en = "Exams table" }
+kind = "core.table"
+requires = ["funding.exam"]
+columns = ["title", "kind", "planned_on", "due", "state", "score", "valid_until", "fee"]
+sort = { field = "due", dir = "asc" }
