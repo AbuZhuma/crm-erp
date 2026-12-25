@@ -247,6 +247,15 @@ pub fn router() -> Router<AppState> {
         )
         .route(&format!("{ws}/collections/{{id}}/export"), get(export::csv))
         .route(
+            &format!("{ws}/collections/{{id}}/query/export"),
+            post(export::query_csv),
+        )
+        .route(
+            &format!("{ws}/pages/{{id}}/blocks/{{n}}/export"),
+            get(export::block_csv),
+        )
+        .route(&format!("{ws}/pages/{{id}}/export"), get(export::page_xlsx))
+        .route(
             &format!("{ws}/collections/{{id}}/values/{{field}}"),
             get(records::used_values),
         )

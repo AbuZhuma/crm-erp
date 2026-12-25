@@ -29,9 +29,14 @@ uuid = { version = "1", features = ["v7"] }
 regex = "1"
 # Wiki texts: Markdown into HTML on the server, raw HTML refused (docs/015).
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# Excel files of analytics (docs/027): pure Rust, no system libraries; a writer of our
+# own (zip and the OOXML parts) would be larger and more fragile.
+rust_xlsxwriter = "0.107.0"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 # A real WebSocket client for the one end-to-end test of the live connection; the
 # same version axum already builds.
 tokio-tungstenite = "0.29"
+# Reading the Excel files the export writes; the same zip rust_xlsxwriter builds with.
+zip = { version = "9", default-features = false, features = ["deflate"] }

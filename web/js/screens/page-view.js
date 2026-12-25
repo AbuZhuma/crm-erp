@@ -72,10 +72,19 @@ export class PageView {
   async rangeBar() {
     try {
       const { RangeBar } = await import("./range-bar.js");
-      const bar = new RangeBar(this.app, this.page.id, (range) => {
-        this.range = range;
-        for (const w of this.widgets) w.view.reload();
-      });
+      const save = async () => {
+        const { save: saveFile } = await import("../core/download.js");
+        saveFile(this.app.store.path(`/pages/${this.page.id}/export`), { params: this.range?.params ?? [], fallback: "page.xlsx" });
+      };
+      const bar = new RangeBar(
+        this.app,
+        this.page.id,
+        (range) => {
+          this.range = range;
+          for (const w of this.widgets) w.view.reload();
+        },
+        save,
+      );
       this.range = bar.range;
       this.node.prepend(bar.node);
     } catch {

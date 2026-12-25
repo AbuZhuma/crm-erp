@@ -83,6 +83,7 @@
 .analytics-form h2 { margin: 0; font-size: var(--fs-md); }
 .analytics-result { display: flex; flex-direction: column; min-width: 0; }
 .analytics-result .widget { flex: 1; }
+.range-save { margin-left: auto; }
 .analytics-result .range-bar { padding: 0 0 var(--s2); }
 .analytics-filters { display: flex; flex-direction: column; gap: var(--s2); }
 .analytics-filter { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); align-items: center; padding-bottom: var(--s2); border-bottom: 1px solid var(--c-border); }

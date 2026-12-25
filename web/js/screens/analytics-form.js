@@ -3,7 +3,7 @@
 // date or by a choice or reference field, a second breakdown, and conditions. The
 // analytics screen and the builder's field widgets ask the same way.
 
-import { el } from "../core/dom.js";
+import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { Select } from "../ui/select.js";
 import { icon } from "../ui/icon.js";
@@ -71,7 +71,8 @@ export class QueryForm {
     this.periodSel = new Select({ options: PERIODS.map((p) => ({ id: p, label: t(`widget_period_${p}`) })), value: this.period ?? "day", label: t("widget_period"), allowClear: false, onChange: changed });
     const by = this.group.value.startsWith("by:") ? this.group.value.slice(3) : null;
     this.split = new Select({ options: f.splits.filter((s) => s.id !== by), value: q.split && q.split !== by ? q.split : null, label: t("query_split"), empty: t("query_split_none"), onChange: changed });
-    this.node.replaceChildren(
+    fill(
+      this.node,
       row(t("widget_op"), this.op.node),
       q.op === "count" ? null : row(t("widget_field"), this.field.node),
       row(t("widget_date"), this.date.node),
@@ -86,7 +87,8 @@ export class QueryForm {
   filtersNode(f) {
     const box = el("div", { class: "analytics-filters" });
     const draw = () => {
-      box.replaceChildren(
+      fill(
+        box,
         el("span", { class: "field-label" }, t("query_where")),
         ...this.filters.map((c, i) => this.filterRow(f, c, () => (this.filters.splice(i, 1), draw(), this.onChange()), draw)),
         this.filters.length < MAX_FILTERS

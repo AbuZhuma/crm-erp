@@ -308,6 +308,18 @@ pub fn query(
     input: QueryInput,
 ) -> Result<Json, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Read)?;
+    query_as(conn, env, caller, &a, coll_id, input).map(|(_, counted)| counted)
+}
+
+/// The metric a question makes, and its answer.
+pub fn query_as(
+    conn: &Connection,
+    env: &Env,
+    caller: &Caller,
+    a: &Access,
+    coll_id: &str,
+    input: QueryInput,
+) -> Result<(MetricDef, Json), ApiError> {
     let day = |v: &Option<String>, k: &str| {
         v.as_deref()
             .map(|s| {
@@ -335,5 +347,6 @@ pub fn query(
         compare: input.compare,
         transform: input.transform,
     };
-    count(conn, env, &a, tz_of(caller), coll_id, &def, &ask)
+    let counted = count(conn, env, a, tz_of(caller), coll_id, &def, &ask)?;
+    Ok((def, counted))
 }

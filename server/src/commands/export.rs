@@ -232,7 +232,7 @@ pub fn write(
 }
 
 /// One line; a cell is quoted when it holds the separator, a quote or a line break.
-fn line<'a>(buf: &mut String, sep: char, cells: impl Iterator<Item = (&'a str, bool)>) {
+pub(super) fn line<'a>(buf: &mut String, sep: char, cells: impl Iterator<Item = (&'a str, bool)>) {
     for (n, (text, typed)) in cells.enumerate() {
         if n > 0 {
             buf.push(sep);

@@ -6,7 +6,7 @@
 use rusqlite::Connection;
 use serde_json::{json, Value as Json};
 
-use super::access::{self, Need};
+use super::access::{self, Access, Need};
 use super::goals;
 use super::metrics::{ask_param, count, or_reason, tz_of, Ask};
 use super::widget_blocks::parse_day;
@@ -42,6 +42,34 @@ fn ask_of(b: &WidgetBlock, w: &WidgetDef, params: &[(String, String)]) -> Result
     Ok(ask)
 }
 
+/// A block's metric and its answer (`result`, `goal`) or why it is not shown (`error`).
+pub struct Item {
+    pub def: Option<MetricDef>,
+    pub json: Json,
+}
+
+/// A widget block of a page the member sees, and its widget.
+pub fn find<'a>(
+    conn: &Connection,
+    env: &'a Env,
+    a: &Access,
+    page_id: &str,
+    n: usize,
+) -> Result<(pages::Page, WidgetBlock, &'a WidgetDef), ApiError> {
+    let page = pages::get(conn, &a.ws.id, page_id)?
+        .filter(|p| a.sees_section(&p.section_id))
+        .ok_or_else(|| ApiError::not_found("page"))?;
+    let Some(PageBlock::Widget(b)) = page.blocks.get(n).cloned() else {
+        return Err(ApiError::not_found("block"));
+    };
+    let w = env
+        .reg
+        .widgets
+        .get(&b.widget)
+        .ok_or_else(|| ApiError::not_found("widget"))?;
+    Ok((page, b, w))
+}
+
 /// `GET /pages/{id}/blocks/{n}/data?from&to&period&range=all`.
 pub fn block(
     conn: &Connection,
@@ -53,41 +81,57 @@ pub fn block(
     params: &[(String, String)],
 ) -> Result<Json, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Read)?;
-    let page = pages::get(conn, ws, page_id)?
-        .filter(|p| a.sees_section(&p.section_id))
-        .ok_or_else(|| ApiError::not_found("page"))?;
-    let Some(PageBlock::Widget(b)) = page.blocks.get(n) else {
-        return Err(ApiError::not_found("block"));
-    };
-    let w = env
-        .reg
-        .widgets
-        .get(&b.widget)
-        .ok_or_else(|| ApiError::not_found("widget"))?;
+    let (_, b, w) = find(conn, env, &a, page_id, n)?;
+    let series: Vec<Json> = items(conn, env, caller, &a, &b, w, params)?
+        .into_iter()
+        .map(|i| i.json)
+        .collect();
+    Ok(json!({ "widget": w.id, "series": series, "lines": lines(&b, w) }))
+}
+
+/// The goal lines of a block: its own values, else the widget's.
+pub fn lines(b: &WidgetBlock, w: &WidgetDef) -> Vec<Json> {
+    w.lines
+        .iter()
+        .enumerate()
+        .map(|(i, l)| json!({ "value": b.lines.get(i).unwrap_or(&l.value), "title": l.title }))
+        .collect()
+}
+
+/// Every metric of a block counted, with the goals of its metrics; one item when the
+/// widget is a ratio.
+pub fn items(
+    conn: &Connection,
+    env: &Env,
+    caller: &Caller,
+    a: &Access,
+    b: &WidgetBlock,
+    w: &WidgetDef,
+    params: &[(String, String)],
+) -> Result<Vec<Item>, ApiError> {
     let ask = ask_of(b, w, params)?;
     let tz = tz_of(caller);
     let metric_ids: Vec<&str> = w.series.iter().map(|s| s.metric.as_str()).collect();
-    let goals = goals::of_metrics(conn, env, caller, ws, &metric_ids)?;
-    let mut series = Vec::new();
+    let goals = goals::of_metrics(conn, env, caller, &a.ws.id, &metric_ids)?;
+    let mut out = Vec::new();
     for s in &w.series {
         let coll = b.targets.get(&s.target).cloned().unwrap_or_default();
-        let own;
         let def = if s.metric == FIELD_SERIES {
             let Some(fs) = &b.field else {
-                series.push(
-                    json!({ "metric": s.metric, "target": s.target, "error": "invalid_block" }),
-                );
+                out.push(Item {
+                    def: None,
+                    json: json!({ "metric": s.metric, "target": s.target, "error": "invalid_block" }),
+                });
                 continue;
             };
-            own = MetricDef::field_series(fs, ask.period.unwrap_or(Period::Day));
-            &own
+            MetricDef::field_series(fs, ask.period.unwrap_or(Period::Day))
         } else {
             match env.reg.metrics.get(&s.metric) {
-                Some(m) => m,
+                Some(m) => m.clone(),
                 None => continue,
             }
         };
-        let mut item = or_reason(count(conn, env, &a, tz, &coll, def, &ask))?;
+        let mut item = or_reason(count(conn, env, a, tz, &coll, &def, &ask))?;
         if let (Some(goal), Some(result)) = (goals.get(&s.metric), item.get("result")) {
             if let Some(v) = goals::for_counted(goal, result, def.value.op) {
                 item["goal"] = json!(v);
@@ -96,18 +140,20 @@ pub fn block(
         item["metric"] = json!(s.metric);
         item["target"] = json!(s.target);
         item["collection"] = json!(coll);
-        series.push(item);
+        out.push(Item {
+            def: Some(def),
+            json: item,
+        });
     }
     if let Some(r) = w.ratio {
-        series = vec![ratio_of(&series, r)];
+        let jsons: Vec<Json> = out.iter().map(|i| i.json.clone()).collect();
+        let def = out.into_iter().next().and_then(|i| i.def);
+        out = vec![Item {
+            def,
+            json: ratio_of(&jsons, r),
+        }];
     }
-    let lines: Vec<Json> = w
-        .lines
-        .iter()
-        .enumerate()
-        .map(|(i, l)| json!({ "value": b.lines.get(i).unwrap_or(&l.value), "title": l.title }))
-        .collect();
-    Ok(json!({ "widget": w.id, "series": series, "lines": lines }))
+    Ok(out)
 }
 
 /// The first series divided by the second, point by point; an error of either is its.

@@ -7,6 +7,7 @@ import { el } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { formatDate } from "../core/format.js";
 import { dateInput } from "../ui/datepicker.js";
+import { icon } from "../ui/icon.js";
 import { styles } from "../ui/styles.js";
 import { dayIn, presetRange, PRESETS, rangeParams } from "../core/ranges.js";
 
@@ -22,11 +23,12 @@ function saved(page) {
 }
 
 export class RangeBar {
-  /** `onChange(range)`: the widgets ask again. */
-  constructor(app, pageId, onChange) {
+  /** `onChange(range)`: the widgets ask again; `onSave()`, when given, downloads the page. */
+  constructor(app, pageId, onChange, onSave = null) {
     this.app = app;
     this.pageId = pageId;
     this.onChange = onChange;
+    this.onSave = onSave;
     this.choice = saved(pageId) ?? { key: DEFAULT };
     this.node = el("div", { class: "range-bar", role: "group", "aria-label": t("range_label") });
     this.range = this.compute();
@@ -69,7 +71,8 @@ export class RangeBar {
     );
     const r = this.range;
     const text = r && !r.all ? (r.from === r.to ? formatDate(r.from, lang) : `${formatDate(r.from, lang)} – ${formatDate(r.to, lang)}`) : "";
-    const parts = [el("span", { class: "segmented" }, buttons), this.dates, text && !this.dates ? el("span", { class: "range-text" }, text) : null];
+    const save = this.onSave ? el("button", { type: "button", class: "btn btn-ghost btn-small range-save", onclick: () => this.onSave() }, icon("download"), t("export_page")) : null;
+    const parts = [el("span", { class: "segmented" }, buttons), this.dates, text && !this.dates ? el("span", { class: "range-text" }, text) : null, save];
     this.node.replaceChildren(...parts.filter(Boolean));
   }
 

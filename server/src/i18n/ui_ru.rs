@@ -833,6 +833,9 @@ pub const UI: &[(&str, &str)] = &[
     ("err_invalid_range", "Слишком длинный или неверный диапазон дат"),
     ("err_invalid_block", "Блок настроен не до конца"),
     // Export (docs/023)
+    ("export_block", "Скачать CSV"),
+    ("export_page", "Скачать Excel"),
+    ("export_result", "Скачать CSV"),
     ("export_csv", "Скачать CSV"),
     ("export_as", "Скачать «{name}»"),
     // Today

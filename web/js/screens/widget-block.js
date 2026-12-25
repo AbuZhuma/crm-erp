@@ -8,6 +8,7 @@ import * as api from "../core/api.js";
 import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
+import { icon } from "../ui/icon.js";
 
 const MIN_GAP = 1000;
 const kinds = new Map();
@@ -46,7 +47,11 @@ export class WidgetBlock {
     this.toolsNode = el("div", { class: "widget-tools" });
     this.body = el("div", { class: "widget-body" }, el("p", { class: "text-muted" }, t("loading")));
     const name = block.title || (this.def ? title(this.def.title) : block.widget);
-    this.node = el("section", { class: `widget span-${Math.min(4, Math.max(1, block.width ?? 2))}`, "aria-label": name }, el("header", { class: "widget-head" }, el("h2", { class: "widget-title" }, name), this.toolsNode), this.body);
+    // Numbers go to a file (docs/027): metrics, or plan and fact.
+    const numbers = Boolean(this.def?.series?.length) || this.def?.widget_kind === "today.plan";
+    const saveLabel = t("export_block");
+    const saveButton = numbers ? el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small widget-save", title: saveLabel, "aria-label": `${saveLabel}: ${name}`, onclick: () => this.save() }, icon("download")) : null;
+    this.node = el("section", { class: `widget span-${Math.min(4, Math.max(1, block.width ?? 2))}`, "aria-label": name }, el("header", { class: "widget-head" }, el("h2", { class: "widget-title" }, name), this.toolsNode, saveButton), this.body);
     this.ranged = ranged;
     const url = () => this.app.store.path(`/pages/${this.page.id}/blocks/${this.n}/data`);
     this.view = {
@@ -120,6 +125,13 @@ export class WidgetBlock {
     this.clean();
     fill(this.toolsNode);
     fill(this.body, kind.draw(this.view, data));
+  }
+
+  /** The block's numbers as CSV, over the page's range. */
+  async save() {
+    const { save } = await import("../core/download.js");
+    await this.ranged;
+    save(this.app.store.path(`/pages/${this.page.id}/blocks/${this.n}/export`), { params: this.view.params(), fallback: "block.csv" });
   }
 
   say(text) {

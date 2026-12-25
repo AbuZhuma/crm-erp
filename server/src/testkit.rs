@@ -34,6 +34,8 @@ pub struct Resp {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: Json,
+    /// The body as sent: files are not JSON.
+    pub raw: Vec<u8>,
 }
 
 impl Resp {
@@ -274,6 +276,7 @@ impl Client<'_> {
             status,
             headers,
             body,
+            raw: bytes.to_vec(),
         }
     }
 

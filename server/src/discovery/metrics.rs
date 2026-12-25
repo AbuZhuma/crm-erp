@@ -42,6 +42,48 @@ pub fn add(doc: &mut Json) {
             query_param("range", "`all`: from the first record", json!({ "enum": ["all"] })),
         ], None, vec![ok("200", "The widget's data", reference("WidgetData"))]),
     });
+    let range = || {
+        vec![
+            query_param(
+                "period",
+                "The page's period",
+                json!({ "enum": ["day", "week", "month", "quarter", "year"] }),
+            ),
+            day("from"),
+            day("to"),
+            query_param(
+                "range",
+                "`all`: from the first record",
+                json!({ "enum": ["all"] }),
+            ),
+        ]
+    };
+    let file = |kind: &str, what: &str| {
+        vec![(
+            "200".to_string(),
+            json!({ "description": what, "content": { kind: { "schema": { "type": "string", "format": "binary" } } } }),
+        )]
+    };
+    let mut params = vec![
+        ws(),
+        path_param("id", "Page ID"),
+        path_param("n", "The block's place on the page, from 0"),
+    ];
+    params.extend(range());
+    paths["/workspaces/{ws}/pages/{id}/blocks/{n}/export"] = json!({
+        "get": op("pages.block_export", TAG, "A block's numbers as CSV, the same as its data: points (periods with their first and last day, parts of a date, options, records) as rows, series as columns, then the goal and the goal lines; time as hours:minutes, decimals with a point. Blocks of metrics and the plan of duties; others are `not_exportable`", params, None, file("text/csv", "CSV in UTF-8")),
+    });
+    let mut params = vec![ws(), path_param("id", "Page ID")];
+    params.extend(range());
+    paths["/workspaces/{ws}/pages/{id}/export"] = json!({
+        "get": op("pages.export", TAG, "The page as an Excel file: a summary sheet (the page, its range, when and by whom) and a sheet per block with numbers, as the block's CSV; numbers as numbers, days as dates, time as [h]:mm", params, None, file("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "An .xlsx file")),
+    });
+    paths["/workspaces/{ws}/collections/{id}/query/export"] = json!({
+        "post": op("collections.query_export", TAG, "The answer of collections.query as CSV, laid out as a block's; the body is that of collections.query", vec![
+            ws(), path_param("id", "Collection ID"),
+            query_param("title", "The name of the series and of the file (up to 120 characters); the table's name without it", json!({ "type": "string" })),
+        ], Some(json!({ "type": "object", "description": "As collections.query" })), file("text/csv", "CSV in UTF-8")),
+    });
 }
 
 pub fn schemas() -> Json {

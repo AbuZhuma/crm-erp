@@ -5,6 +5,7 @@
 
 import * as api from "../core/api.js";
 import { el, fill } from "../core/dom.js";
+import { icon } from "../ui/icon.js";
 import { t, title } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
 import { openDialog } from "../ui/dialog.js";
@@ -70,7 +71,7 @@ export class AnalyticsScreen {
       this.form.node,
       field(t("analytics_show"), this.showSel),
       field(t("widget_transform"), this.transformSel),
-      el("div", { class: "analytics-actions" }, place),
+      el("div", { class: "analytics-actions" }, place, el("button", { type: "button", class: "btn", onclick: () => this.save() }, icon("download"), t("export_result"))),
     );
     const result = el("section", { class: "analytics-result" }, this.range.node, el("div", { class: "widget" }, el("header", { class: "widget-head" }, this.head, this.tools), this.body));
     fill(app.body, el("div", { class: "analytics" }, form, result));
@@ -188,6 +189,15 @@ export class AnalyticsScreen {
   }
 
   /** The result as a widget block of a page the member sets up. */
+  /** What is shown, as CSV under the name the screen gives it. */
+  async save() {
+    const q = this.question();
+    if (q.error) return;
+    const { save } = await import("../core/download.js");
+    const path = this.app.store.path(`/collections/${this.coll}/query/export`);
+    save(path, { params: [["title", this.name(q.query).slice(0, 120).trim()]], body: q.body, fallback: "analytics.csv" });
+  }
+
   async place() {
     const q = this.question();
     if (q.error) return toast(q.error, { kind: "error" });

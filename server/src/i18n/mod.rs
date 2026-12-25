@@ -28,6 +28,8 @@ macro_rules! strings {
         /// Every piece of interface text in one language. `{}` marks where a value goes.
         pub struct Strings {
             $(pub $name: &'static str,)*
+            /// Weekday names, Monday first: "понедельник" / "Monday".
+            pub weekdays: [&'static str; 7],
             /// Month names in a full date: "декабря" / "December".
             pub months: [&'static str; 12],
             /// `true`: "17 декабря 2026"; `false`: "December 17, 2026".
@@ -205,6 +207,36 @@ strings! {
     wiki_sign,
     wiki_goals,
     wiki_source,
+    export_from,
+    export_to,
+    export_weekday,
+    export_hour,
+    export_item,
+    export_value,
+    export_goal,
+    export_total,
+    export_denied,
+    export_failed,
+    export_summary,
+    export_workspace,
+    export_section,
+    export_page,
+    export_range,
+    export_range_own,
+    export_range_all,
+    export_at,
+    export_by,
+    export_sheet,
+    export_block,
+    export_skipped,
+    export_planned,
+    export_done,
+    export_done_pct,
+    export_missed,
+    export_pending,
+    export_no_group,
+    export_hidden,
+    export_previous,
 }
 
 impl Strings {

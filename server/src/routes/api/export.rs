@@ -1,5 +1,6 @@
 //! CSV of a table (docs/023). The plan is checked first, so a wrong filter is a JSON
-//! error; then rows go out as they are read.
+//! error; then rows go out as they are read. Analytics (docs/027): a block or a result of
+//! the analytics screen as CSV, a page as an Excel file, built whole: they are small.
 
 use axum::{
     body::{Body, Bytes},
@@ -8,8 +9,9 @@ use axum::{
     response::IntoResponse,
 };
 
-use super::{ApiCaller, Params};
-use crate::commands::export;
+use super::{read, ApiCaller, Cmd, Params};
+use crate::commands::export_blocks::{self, File};
+use crate::commands::{export, metrics};
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
@@ -65,6 +67,69 @@ pub async fn csv(
         h.insert(header::CONTENT_DISPOSITION, v);
     }
     Ok(resp)
+}
+
+/// The block's numbers, over the page's range: `from`, `to`, `period`, `range=all`.
+pub async fn block_csv(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, page, n)): Path<(String, String, usize)>,
+    p: Params,
+) -> ApiResult {
+    let env = state.env();
+    let f = read(&state, move |conn| {
+        export_blocks::block_csv(conn, &env, &c, &ws, &page, n, &p.0)
+    })
+    .await?;
+    Ok(download(f))
+}
+
+/// The page with a sheet per block, over the page's range.
+pub async fn page_xlsx(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, page)): Path<(String, String)>,
+    p: Params,
+) -> ApiResult {
+    let env = state.env();
+    let f = read(&state, move |conn| {
+        export_blocks::page_xlsx(conn, &env, &c, &ws, &page, &p.0)
+    })
+    .await?;
+    Ok(download(f))
+}
+
+/// The question of the analytics screen in the body, its name in `?title=`.
+pub async fn query_csv(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, coll)): Path<(String, String)>,
+    p: Params,
+    input: Cmd<metrics::QueryInput>,
+) -> ApiResult {
+    let env = state.env();
+    let f = read(&state, move |conn| {
+        let title =
+            p.0.iter()
+                .find(|(k, _)| k == "title")
+                .map(|(_, v)| v.as_str());
+        export_blocks::query_csv(conn, &env, &c, &ws, &coll, input.body, title)
+    })
+    .await?;
+    Ok(download(f))
+}
+
+fn download(f: File) -> axum::response::Response {
+    let mut resp = Body::from(f.bytes).into_response();
+    let h = resp.headers_mut();
+    h.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(f.content_type),
+    );
+    if let Ok(v) = HeaderValue::from_str(&disposition(&f.name)) {
+        h.insert(header::CONTENT_DISPOSITION, v);
+    }
+    resp
 }
 
 /// `attachment` with the name in UTF-8 (RFC 6266) and a plain fallback.

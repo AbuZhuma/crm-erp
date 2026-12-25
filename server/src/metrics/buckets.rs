@@ -24,7 +24,7 @@ pub fn start(day: NaiveDate, p: Period) -> NaiveDate {
     }
 }
 
-fn next(day: NaiveDate, p: Period) -> NaiveDate {
+pub fn next(day: NaiveDate, p: Period) -> NaiveDate {
     match p {
         Period::Day => day + Days::new(1),
         Period::Week => day + Days::new(7),
