@@ -196,23 +196,20 @@ pub fn day(
                 }
                 DEADLINE => {
                     let until = (day + Duration::days(DEADLINE_DAYS)).to_string();
-                    let found = rows(
-                        conn,
-                        env,
-                        caller,
-                        ws,
-                        &c.id,
-                        &[
-                            ("f.due", format!("lte:{until}")),
-                            ("sort", "due".into()),
-                            ("limit", MAX_DEADLINES.to_string()),
-                        ],
-                    )?;
-                    let finals = final_states(env, c);
-                    let open = found.into_iter().filter(|r| {
-                        !text(r, "state").is_some_and(|s| finals.iter().any(|f| f == s))
-                    });
-                    out.deadlines.extend(open.map(item));
+                    // Closed ones are left out by the query itself, so that old closed
+                    // deadlines never take the places of open ones within the limit.
+                    let mut params = vec![
+                        ("f.due", format!("lte:{until}")),
+                        ("sort", "due".into()),
+                        ("limit", MAX_DEADLINES.to_string()),
+                    ];
+                    params.extend(
+                        final_states(env, c)
+                            .into_iter()
+                            .map(|s| ("f.state", format!("ne:{s}"))),
+                    );
+                    let found = rows(conn, env, caller, ws, &c.id, &params)?;
+                    out.deadlines.extend(found.into_iter().map(item));
                 }
                 _ => {
                     let found = rows(
@@ -262,14 +259,29 @@ pub fn day(
     Ok(out)
 }
 
-/// States in which a deadline is done: the final states of the process kept in `state`.
+/// States in which a deadline is done: the final states of the process kept in `state`,
+/// and the options of `state` the schema marks `closed` (docs/034).
 fn final_states(env: &Env, c: &Collection) -> Vec<String> {
-    c.processes
+    let from_process = c
+        .processes
         .iter()
         .filter_map(|a| env.reg.processes.get(&a.process))
         .filter(|p| p.field == "state")
-        .flat_map(|p| p.states.iter().filter(|s| s.is_final).map(|s| s.id.clone()))
-        .collect()
+        .flat_map(|p| p.states.iter().filter(|s| s.is_final).map(|s| s.id.clone()));
+    let from_schema = env
+        .reg
+        .schemas
+        .get(&c.schema_id)
+        .and_then(|s| s.fields.iter().find(|f| f.id() == "state"))
+        .and_then(|f| f.def.options.options.as_ref())
+        .into_iter()
+        .flatten()
+        .filter(|o| o.closed)
+        .map(|o| o.id.clone());
+    let mut all: Vec<String> = from_process.chain(from_schema).collect();
+    all.sort_unstable();
+    all.dedup();
+    all
 }
 
 #[derive(Deserialize)]

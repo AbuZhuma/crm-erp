@@ -1,5 +1,6 @@
 id = "funding.admission"
 title = { ru = "Заявка на учёбу", en = "Admission application" }
+implements = ["today.deadline"]
 
 [[fields]]
 id = "title"
@@ -121,13 +122,13 @@ index = true
 options = [
   { id = "watch", title = { ru = "Слежу", en = "Watching" } },
   { id = "preparing", title = { ru = "Готовлю", en = "Preparing" } },
-  { id = "submitted", title = { ru = "Подана", en = "Submitted" } },
-  { id = "interview", title = { ru = "Интервью", en = "Interview" } },
-  { id = "admitted", title = { ru = "Приняли", en = "Admitted" } },
-  { id = "waitlisted", title = { ru = "Лист ожидания", en = "Waitlisted" } },
-  { id = "rejected", title = { ru = "Отказ", en = "Rejected" } },
-  { id = "enrolled", title = { ru = "Зачисление", en = "Enrolled" } },
-  { id = "skipped", title = { ru = "Пропущено", en = "Skipped" } },
+  { id = "submitted", title = { ru = "Подана", en = "Submitted" }, closed = true },
+  { id = "interview", title = { ru = "Интервью", en = "Interview" }, closed = true },
+  { id = "admitted", title = { ru = "Приняли", en = "Admitted" }, closed = true },
+  { id = "waitlisted", title = { ru = "Лист ожидания", en = "Waitlisted" }, closed = true },
+  { id = "rejected", title = { ru = "Отказ", en = "Rejected" }, closed = true },
+  { id = "enrolled", title = { ru = "Зачисление", en = "Enrolled" }, closed = true },
+  { id = "skipped", title = { ru = "Пропущено", en = "Skipped" }, closed = true },
 ]
 
 [[fields]]

@@ -1,5 +1,6 @@
 id = "funding.obligation"
 title = { ru = "Обязательство", en = "Obligation" }
+implements = ["today.deadline"]
 
 [[fields]]
 id = "title"
@@ -33,7 +34,7 @@ title = { ru = "Статус", en = "State" }
 index = true
 options = [
   { id = "open", title = { ru = "Открыто", en = "Open" } },
-  { id = "done", title = { ru = "Выполнено", en = "Done" } },
+  { id = "done", title = { ru = "Выполнено", en = "Done" }, closed = true },
 ]
 
 [[fields]]

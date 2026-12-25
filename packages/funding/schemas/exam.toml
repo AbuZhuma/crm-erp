@@ -1,5 +1,6 @@
 id = "funding.exam"
 title = { ru = "Экзамен", en = "Exam" }
+implements = ["today.deadline"]
 
 [[fields]]
 id = "title"
@@ -43,9 +44,9 @@ title = { ru = "Статус", en = "State" }
 index = true
 options = [
   { id = "planned", title = { ru = "В планах", en = "Planned" } },
-  { id = "registered", title = { ru = "Регистрация есть", en = "Registered" } },
-  { id = "taken", title = { ru = "Сдан", en = "Taken" } },
-  { id = "scored", title = { ru = "Есть результат", en = "Scored" } },
+  { id = "registered", title = { ru = "Регистрация есть", en = "Registered" }, closed = true },
+  { id = "taken", title = { ru = "Сдан", en = "Taken" }, closed = true },
+  { id = "scored", title = { ru = "Есть результат", en = "Scored" }, closed = true },
 ]
 
 [[fields]]

@@ -1,5 +1,6 @@
 id = "funding.application"
 title = { ru = "Заявка на финансирование", en = "Funding application" }
+implements = ["today.deadline"]
 
 [[fields]]
 id = "title"
@@ -23,11 +24,11 @@ title = { ru = "Статус", en = "State" }
 index = true
 options = [
   { id = "draft", title = { ru = "Черновик", en = "Draft" } },
-  { id = "submitted", title = { ru = "Подана", en = "Submitted" } },
-  { id = "interview", title = { ru = "Интервью", en = "Interview" } },
-  { id = "awarded", title = { ru = "Одобрена", en = "Awarded" } },
-  { id = "rejected", title = { ru = "Отказ", en = "Rejected" } },
-  { id = "withdrawn", title = { ru = "Отозвана", en = "Withdrawn" } },
+  { id = "submitted", title = { ru = "Подана", en = "Submitted" }, closed = true },
+  { id = "interview", title = { ru = "Интервью", en = "Interview" }, closed = true },
+  { id = "awarded", title = { ru = "Одобрена", en = "Awarded" }, closed = true },
+  { id = "rejected", title = { ru = "Отказ", en = "Rejected" }, closed = true },
+  { id = "withdrawn", title = { ru = "Отозвана", en = "Withdrawn" }, closed = true },
 ]
 
 [[fields]]

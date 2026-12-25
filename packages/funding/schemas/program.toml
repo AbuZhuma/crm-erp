@@ -1,5 +1,6 @@
 id = "funding.program"
 title = { ru = "Программа финансирования", en = "Funding program" }
+implements = ["today.deadline"]
 
 [[fields]]
 id = "title"
@@ -56,9 +57,9 @@ index = true
 options = [
   { id = "watch", title = { ru = "Слежу", en = "Watching" } },
   { id = "preparing", title = { ru = "Готовлю", en = "Preparing" } },
-  { id = "applied", title = { ru = "Подано", en = "Applied" } },
-  { id = "done", title = { ru = "Завершено", en = "Done" } },
-  { id = "skipped", title = { ru = "Пропущено", en = "Skipped" } },
+  { id = "applied", title = { ru = "Подано", en = "Applied" }, closed = true },
+  { id = "done", title = { ru = "Завершено", en = "Done" }, closed = true },
+  { id = "skipped", title = { ru = "Пропущено", en = "Skipped" }, closed = true },
 ]
 
 [[fields]]

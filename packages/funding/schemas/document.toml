@@ -1,5 +1,6 @@
 id = "funding.document"
 title = { ru = "Документ", en = "Document" }
+implements = ["today.deadline"]
 
 [[fields]]
 id = "title"
@@ -94,7 +95,7 @@ options = [
   { id = "requested", title = { ru = "Запрошен", en = "Requested" } },
   { id = "in_progress", title = { ru = "Делается", en = "In progress" } },
   { id = "ready", title = { ru = "Готов", en = "Ready" } },
-  { id = "sent", title = { ru = "Отправлен", en = "Sent" } },
+  { id = "sent", title = { ru = "Отправлен", en = "Sent" }, closed = true },
 ]
 
 [[fields]]

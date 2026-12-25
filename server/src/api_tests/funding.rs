@@ -1,6 +1,6 @@
 //! «Финансирование и поступление» through the API (docs/034): the workspace template
-//! makes its sections, records link to each other across them, and a document keeps
-//! its files.
+//! makes its sections, records link to each other across them, a document keeps its
+//! files, and deadlines show in «Сегодня» until a closing state.
 
 use serde_json::{json, Value as Json};
 
@@ -219,4 +219,95 @@ async fn funding_records_link_across_sections_and_keep_files() {
         )
         .await;
     assert_eq!(wrong.body["field"], "fields.admission", "{}", wrong.body);
+}
+
+fn titles(list: &Json) -> Vec<&str> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["record"]["fields"]["title"].as_str().unwrap())
+        .collect()
+}
+
+#[tokio::test]
+async fn funding_deadlines_show_in_today_until_a_closing_state() {
+    let app = TestApp::new("funding-today").await;
+    let a = app.user("AZ-00000001").await;
+    let s = funding(&a).await;
+    let day = "2027-01-10";
+    let today = format!("/workspaces/{}/today?day={day}", s.ws);
+
+    // Many old closed programs do not push the open ones out of the list.
+    for n in 0..25 {
+        add(
+            &a,
+            &s.records("Программы"),
+            json!({ "title": format!("Старая {n}"), "state": "skipped", "due": "2026-06-01" }),
+        )
+        .await;
+    }
+    let program = add(
+        &a,
+        &s.records("Программы"),
+        json!({ "title": "Программа", "state": "preparing", "due": "2027-01-09" }),
+    )
+    .await;
+    let application = add(
+        &a,
+        &s.records("Заявки"),
+        json!({ "title": "Заявка", "program": id(&program), "state": "draft", "due": "2027-01-12" }),
+    )
+    .await;
+    let exam = add(
+        &a,
+        &s.records("Экзамены"),
+        json!({ "title": "IELTS", "state": "planned", "planned_on": "2027-03-01", "due": "2027-01-15" }),
+    )
+    .await;
+    for (section, title, state, due) in [
+        ("Заявки на учёбу", "Вуз", "watch", "2027-01-13"),
+        ("Документы", "Паспорт", "needed", "2027-01-11"),
+        ("Обязательства", "Отчёт", "open", "2027-01-20"),
+    ] {
+        let mut f = json!({ "title": title, "state": state, "due": due });
+        if section == "Заявки на учёбу" {
+            f["school"] = json!("Вуз");
+        }
+        add(&a, &s.records(section), f).await;
+    }
+    // Beyond the 14 days of «Сегодня».
+    add(
+        &a,
+        &s.records("Документы"),
+        json!({ "title": "Далеко", "state": "needed", "due": "2027-03-01" }),
+    )
+    .await;
+
+    let d = a.get(&today).await.ok();
+    let mut shown = titles(&d["deadlines"]);
+    shown.sort_unstable();
+    assert_eq!(
+        shown,
+        ["IELTS", "Вуз", "Заявка", "Отчёт", "Паспорт", "Программа"],
+        "{}",
+        d["deadlines"]
+    );
+
+    // A closing state takes a deadline away: submitted, registered, applied.
+    for (rec, state) in [
+        (&application, "submitted"),
+        (&exam, "registered"),
+        (&program, "applied"),
+    ] {
+        a.patch(
+            &format!("/workspaces/{}/records/{}", s.ws, id(rec)),
+            json!({ "revision": rec["revision"], "fields": { "state": state } }),
+        )
+        .await
+        .ok();
+    }
+    let d = a.get(&today).await.ok();
+    let mut shown = titles(&d["deadlines"]);
+    shown.sort_unstable();
+    assert_eq!(shown, ["Вуз", "Отчёт", "Паспорт"], "{}", d["deadlines"]);
 }
