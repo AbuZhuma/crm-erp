@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t.profile_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/controls.css">{% endblock %}
 {% block heading %}{{ t.profile_title }}{% endblock %}
 {% block content %}
 {%- if saved %}
@@ -40,5 +41,56 @@
       <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.btn_save }}</button></div>
     </form>
   </section>
+  <section class="panel panel-wide" id="tokens">
+    <h2 class="panel-title">{{ t.tokens_title }}</h2>
+    <p class="text-muted">{{ t.tokens_hint }}</p>
+    <form id="token-form" class="form token-form" data-error="{{ t.tokens_error }}">
+      <label class="field">
+        <span class="field-label">{{ t.tokens_name }}</span>
+        <input class="input" name="name" required maxlength="100" value="ai">
+      </label>
+      <label class="field">
+        <span class="field-label">{{ t.tokens_space }}</span>
+        <select name="workspace" class="input">
+          <option value="">{{ t.tokens_all_spaces }}</option>
+          {%- for (id, name) in spaces %}
+          <option value="{{ id }}">{{ name }}</option>
+          {%- endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">{{ t.tokens_expiry }}</span>
+        <select name="days" class="input">
+          <option value="30">{{ t.tokens_days_30 }}</option>
+          <option value="90">{{ t.tokens_days_90 }}</option>
+          <option value="365">{{ t.tokens_days_365 }}</option>
+          <option value="">{{ t.tokens_no_expiry }}</option>
+        </select>
+      </label>
+      <label class="token-check"><input type="checkbox" class="checkbox" name="read_only"> {{ t.tokens_read_only }}</label>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.tokens_create }}</button></div>
+    </form>
+    <div id="token-new" class="message message-success" hidden>
+      <p>{{ t.tokens_new }}</p>
+      <p><code id="token-secret" class="id-code"></code> <button type="button" class="btn btn-small" id="token-copy" data-done="{{ t.tokens_copied }}">{{ t.tokens_copy }}</button></p>
+    </div>
+    <p class="message message-error" id="token-error" role="alert" hidden></p>
+    {%- if tokens.is_empty() %}
+    <p class="text-muted">{{ t.tokens_none }}</p>
+    {%- else %}
+    <ul class="token-list" data-ask="{{ t.tokens_revoke_ask }}" data-title="{{ t.tokens_revoke }}" data-cancel="{{ t.tokens_cancel }}">
+      {%- for tk in tokens %}
+      <li class="token-row">
+        <b>{{ tk.name }}</b>
+        <span class="text-muted">{% if let Some(s) = tk.space %}{{ s }}{% else %}{{ t.tokens_all_spaces }}{% endif %}{% if tk.read_only %} · {{ t.tokens_read_only }}{% endif %}</span>
+        <span class="text-muted">{{ t.tokens_until }}: {% if let Some(u) = tk.until %}{{ u }}{% else %}{{ t.tokens_forever }}{% endif %}</span>
+        <span class="text-muted">{{ t.tokens_used }}: {% if let Some(u) = tk.used %}{{ u }}{% else %}{{ t.tokens_never }}{% endif %}</span>
+        <button type="button" class="btn btn-small btn-danger token-revoke" data-id="{{ tk.id }}">{{ t.tokens_revoke }}</button>
+      </li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+  </section>
 </div>
+<script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/tokens-page.js"></script>
 {% endblock %}

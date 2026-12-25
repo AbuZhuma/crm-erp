@@ -141,3 +141,12 @@
 .props .select { min-width: 200px; }
 .props .input { max-width: none; }
 .props .btn-link, .props > .btn { align-self: flex-start; }
+
+/* API tokens in the profile (docs/029). */
+.panel-wide { grid-column: 1 / -1; }
+.token-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; gap: var(--s3); }
+.token-check { display: flex; align-items: center; gap: var(--s2); padding-bottom: var(--s2); }
+.token-list { display: flex; flex-direction: column; margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.token-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s2) 0; border-top: 1px solid var(--c-border); }
+.token-row .token-revoke { margin-left: auto; }
+#token-secret { overflow-wrap: anywhere; user-select: all; }

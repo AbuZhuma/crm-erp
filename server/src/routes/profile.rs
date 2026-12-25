@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use super::{render, Shell};
 use crate::auth::PageUser;
-use crate::db::users;
+use crate::db::{tokens, users, workspaces};
 use crate::error::AppResult;
 use crate::i18n::{self, Lang, Locale};
 use crate::AppState;
@@ -27,6 +27,64 @@ struct ProfileTpl {
     timezones: Vec<&'static str>,
     saved: bool,
     error: Option<&'static str>,
+    tokens: Vec<TokenRow>,
+    spaces: Vec<(String, String)>,
+}
+
+/// An API token as the profile lists it; dates already in words.
+struct TokenRow {
+    id: String,
+    name: String,
+    space: Option<String>,
+    read_only: bool,
+    until: Option<String>,
+    used: Option<String>,
+}
+
+fn iso(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms)
+        .map(|d| d.to_rfc3339())
+        .unwrap_or_default()
+}
+
+/// The user's live tokens and the workspaces a new one may be limited to.
+async fn token_lists(
+    state: &AppState,
+    t: &Locale,
+    user_id: &str,
+) -> anyhow::Result<(Vec<TokenRow>, Vec<(String, String)>)> {
+    let id = user_id.to_string();
+    let (list, spaces) = state
+        .db
+        .read(move |c| Ok((tokens::list(c, &id)?, workspaces::list_for_user(c, &id)?)))
+        .await?;
+    let spaces: Vec<(String, String)> = spaces
+        .into_iter()
+        .filter(|w| w.archived_at.is_none())
+        .map(|w| (w.id, w.name))
+        .collect();
+    let rows = list
+        .into_iter()
+        .map(|tk| TokenRow {
+            space: tk.workspaces.as_ref().map(|ids| {
+                ids.iter()
+                    .map(|i| {
+                        spaces
+                            .iter()
+                            .find(|(id, _)| id == i)
+                            .map_or(i.as_str(), |(_, n)| n.as_str())
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            }),
+            until: tk.expires_at.map(|ms| t.date(&iso(ms))),
+            used: tk.last_used_at.map(|ms| t.date(&iso(ms))),
+            id: tk.id,
+            name: tk.name,
+            read_only: tk.read_only,
+        })
+        .collect();
+    Ok((rows, spaces))
 }
 
 impl ProfileTpl {
@@ -50,8 +108,11 @@ pub async fn show(
     PageUser(user): PageUser,
     Query(q): Query<ProfileQuery>,
 ) -> AppResult {
+    let (tokens, spaces) = token_lists(&state, &t, &user.public_id).await?;
     let shell = Shell::watched(&state, user, "profile", PATH, t.code).await;
     let page = ProfileTpl {
+        tokens,
+        spaces,
         t,
         shell,
         accounts_url: state.config.accounts_url.clone(),
@@ -77,7 +138,10 @@ pub async fn save(
     Form(f): Form<ProfileForm>,
 ) -> AppResult {
     let Ok(tz) = f.timezone.parse::<chrono_tz::Tz>() else {
+        let (tokens, spaces) = token_lists(&state, &t, &user.public_id).await?;
         let page = ProfileTpl {
+            tokens,
+            spaces,
             error: Some(t.profile_err_timezone),
             t,
             shell: Shell::new(user, "profile", PATH),
