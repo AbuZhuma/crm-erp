@@ -1,0 +1,11 @@
+id = "study.topic_status_share"
+kind = "core.share"
+title = { ru = "Темы по статусам", en = "Topics by status" }
+
+[[targets]]
+key = "topics"
+requires = ["study.topic"]
+
+[[series]]
+metric = "study.topic_status"
+target = "topics"

@@ -1,0 +1,82 @@
+id = "study.test"
+title = { ru = "Тест по плану", en = "Plan test" }
+implements = ["course.test", "today.countdown"]
+
+[[fields]]
+id = "code"
+type = "core.text"
+title = { ru = "Код", en = "Code" }
+required = true
+max_len = 40
+index = true
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Тест", en = "Test" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "week"
+type = "core.integer"
+title = { ru = "Неделя", en = "Week" }
+min = 0
+max = 60
+
+[[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+required = true
+index = true
+
+[[fields]]
+id = "exam"
+type = "core.choice"
+title = { ru = "Экзамен", en = "Exam" }
+options = [
+  { id = "ort", title = { ru = "ОРТ", en = "ORT" } },
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+]
+index = true
+
+[[fields]]
+id = "type"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+options = [
+  { id = "full", title = { ru = "Полный", en = "Full" } },
+  { id = "partial", title = { ru = "Частичный", en = "Partial" } },
+  { id = "section", title = { ru = "Раздел", en = "Section" } },
+]
+
+[[fields]]
+id = "content"
+type = "core.text"
+title = { ru = "Содержание", en = "Content" }
+max_len = 300
+
+[[fields]]
+id = "minutes"
+type = "core.integer"
+title = { ru = "Минут", en = "Minutes" }
+min = 0
+max = 600
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+options = [
+  { id = "todo", title = { ru = "Не начат", en = "Not started" } },
+  { id = "done", title = { ru = "Сделан", en = "Done" } },
+  { id = "skipped", title = { ru = "Пропущен", en = "Skipped" } },
+  { id = "replaced", title = { ru = "Заменён очным", en = "Replaced by an in-person mock" } },
+]
+index = true
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

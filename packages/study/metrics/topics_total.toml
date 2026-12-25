@@ -1,0 +1,6 @@
+id = "study.topics_total"
+title = { ru = "Темы по разделам", en = "Topics by section" }
+requires = ["study.topic"]
+value = { op = "count" }
+by = { field = "section" }
+where = [{ field = "status", op = "ne", value = "reserve" }]

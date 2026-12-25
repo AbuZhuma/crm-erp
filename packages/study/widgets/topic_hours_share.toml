@@ -1,0 +1,11 @@
+id = "study.topic_hours_share"
+kind = "core.share"
+title = { ru = "Время по темам", en = "Time by topic" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.topic_hours"
+target = "sessions"

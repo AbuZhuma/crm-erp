@@ -1,0 +1,44 @@
+id = "course.slot"
+title = { ru = "Слот дня", en = "Day slot" }
+
+# A part of the day template: on the weeks `from_week`..`to_week`, on the days `days`
+# (option IDs `mon` … `sun`), `minutes` on the next topic of `track`. A slot without a
+# track is time without a topic, such as a review of mistakes.
+
+[[fields]]
+id = "title"
+type = "core.text"
+
+[[fields]]
+id = "order"
+type = "core.integer"
+
+[[fields]]
+id = "minutes"
+type = "core.integer"
+
+[[fields]]
+id = "track"
+type = "core.choice"
+
+[[fields]]
+id = "from_week"
+type = "core.integer"
+
+[[fields]]
+id = "to_week"
+type = "core.integer"
+
+[[fields]]
+id = "days"
+type = "core.multi"
+
+[[fields]]
+id = "note"
+type = "core.text"
+
+# Topic codes, comma-separated: when set, the slot takes the next of these topics
+# instead of its track.
+[[fields]]
+id = "codes"
+type = "core.text"

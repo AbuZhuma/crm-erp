@@ -1,0 +1,113 @@
+id = "study.stats"
+title = { ru = "Аналитика", en = "Analytics" }
+
+[[pages]]
+name = { ru = "Прогресс", en = "Progress" }
+
+[[pages.blocks]]
+widget = "study.ort_progress"
+targets = { mocks = "study.ort/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ielts_chart"
+targets = { mocks = "study.ielts/mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.topics_progress"
+targets = { topics = "study.plan/topics" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.topic_status_share"
+targets = { topics = "study.plan/topics" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.topic_hours_share"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.kind_share"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.mistake_topics_share"
+targets = { mistakes = "study.ort/mistakes" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.causes_chart"
+targets = { mistakes = "study.ort/mistakes" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.mistakes_per_mock"
+targets = { mistakes = "study.ort/mistakes", mocks = "study.ort/mocks" }
+width = 2
+
+[[pages]]
+name = { ru = "Время", en = "Time" }
+
+[[pages.blocks]]
+widget = "study.time_number"
+targets = { sessions = "study.schedule/sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.per_day_number"
+targets = { sessions = "study.schedule/sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.best_day_number"
+targets = { sessions = "study.schedule/sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.mocks_number"
+targets = { mocks = "study.ort/mocks" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.time_stacked"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_share_bars"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_days"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "today.plan_fact"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_weekdays"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_hours"
+targets = { sessions = "study.schedule/sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.time_calendar"
+targets = { sessions = "study.schedule/sessions" }
+width = 4
+
+[[pages.blocks]]
+widget = "study.time_pivot"
+targets = { sessions = "study.schedule/sessions" }
+width = 4

@@ -28,6 +28,17 @@ pub fn add(doc: &mut Json) {
             query_param("by", "A field of the tasks to group by; `direction` without it", json!({ "type": "string" })),
         ], None, vec![ok("200", "Planned, done, missed and pending; groups, days and the latest 50 misses", json!({ "type": "object" }))]),
     });
+    paths["/workspaces/{ws}/course/day"] = json!({
+        "get": op("course.day", TAG, "The plan of a day from the tables implementing the interfaces of «Учебный план»: the week of the day, its slots of the day template each with the next topic of its track, the day's tests, mistakes due for review, topics over their hours or behind their week, and time spent by topic; in your time zone", vec![
+            ws(), query_param("day", "A date, YYYY-MM-DD; your today without it", json!({ "type": "string", "format": "date" })),
+        ], None, vec![ok("200", "The day's plan", json!({ "type": "object" }))]),
+    });
+    paths["/workspaces/{ws}/course/review"] = json!({
+        "post": op("course.review", TAG, "A mistake reviewed today: right moves the next review 3 then 7 days on and closes it after three right in a row; wrong resets the count and sets the review to tomorrow", vec![ws(), idempotency_key()], Some(json!({ "type": "object", "additionalProperties": false, "required": ["record", "right"], "properties": { "record": { "type": "string", "description": "Record ID of the mistake" }, "right": { "type": "boolean" } } })), vec![ok("200", "The mistake", reference("Record"))]),
+    });
+    paths["/workspaces/{ws}/course/weak"] = json!({
+        "post": op("course.weak", TAG, "After a test: the five topics with the most mistakes linked to it are set to repeat", vec![ws(), idempotency_key()], Some(json!({ "type": "object", "additionalProperties": false, "required": ["test"], "properties": { "test": { "type": "string", "description": "Record ID of the plan test" } } })), vec![ok("200", "The topics, the most mistakes first", json!({ "type": "array", "items": { "type": "object" } }))]),
+    });
     paths["/workspaces/{ws}/collections/{id}/export"] = json!({
         "get": op("collections.export", TAG, "The table as CSV (up to 50 000 rows): the filters and sort of the record list, only fields you read; dates and money as stored", vec![
             ws(), path_param("id", "Collection ID"),

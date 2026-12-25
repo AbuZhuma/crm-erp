@@ -1,0 +1,100 @@
+id = "study.slot"
+title = { ru = "Слот дня", en = "Day slot" }
+implements = ["course.slot"]
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Слот", en = "Slot" }
+required = true
+max_len = 200
+
+[[fields]]
+id = "order"
+type = "core.integer"
+title = { ru = "Порядок", en = "Order" }
+required = true
+min = 0
+max = 100
+
+[[fields]]
+id = "minutes"
+type = "core.integer"
+title = { ru = "Минут", en = "Minutes" }
+required = true
+min = 5
+max = 600
+
+[[fields]]
+id = "track"
+type = "core.choice"
+title = { ru = "Поток тем", en = "Topic track" }
+options = [
+  { id = "ort_math", title = { ru = "ОРТ: математика", en = "ORT: math" } },
+  { id = "ort_gram", title = { ru = "ОРТ: грамматика", en = "ORT: grammar" } },
+  { id = "ort_verb", title = { ru = "ОРТ: аналогии и дополнение", en = "ORT: analogies" } },
+  { id = "ort_read", title = { ru = "ОРТ: чтение", en = "ORT: reading" } },
+  { id = "ort_kg", title = { ru = "ОРТ: госязык", en = "ORT: state language" } },
+  { id = "ielts_base", title = { ru = "IELTS: грамматика и лексика", en = "IELTS: grammar and vocabulary" } },
+  { id = "ielts_skill", title = { ru = "IELTS: навыки", en = "IELTS: skills" } },
+  { id = "opt_math", title = { ru = "Предметный: математика", en = "Subject: math" } },
+  { id = "opt_phys", title = { ru = "Предметный: физика", en = "Subject: physics" } },
+  { id = "repeat", title = { ru = "Темы «повторить»", en = "Topics to repeat" } },
+]
+
+[[fields]]
+id = "from_week"
+type = "core.integer"
+title = { ru = "С недели", en = "From week" }
+required = true
+min = 0
+max = 60
+
+[[fields]]
+id = "to_week"
+type = "core.integer"
+title = { ru = "По неделю", en = "To week" }
+required = true
+min = 0
+max = 60
+
+[[fields]]
+id = "days"
+type = "core.multi"
+title = { ru = "Дни", en = "Days" }
+options = [
+  { id = "mon", title = { ru = "Пн", en = "Mon" } },
+  { id = "tue", title = { ru = "Вт", en = "Tue" } },
+  { id = "wed", title = { ru = "Ср", en = "Wed" } },
+  { id = "thu", title = { ru = "Чт", en = "Thu" } },
+  { id = "fri", title = { ru = "Пт", en = "Fri" } },
+  { id = "sat", title = { ru = "Сб", en = "Sat" } },
+  { id = "sun", title = { ru = "Вс", en = "Sun" } },
+]
+required = true
+
+[[fields]]
+id = "direction"
+type = "core.choice"
+title = { ru = "Направление", en = "Direction" }
+options = [
+  { id = "ort", title = { ru = "ОРТ", en = "ORT" } },
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+  { id = "sat", title = { ru = "SAT", en = "SAT" } },
+  { id = "kyrgyz", title = { ru = "Кыргызский язык", en = "Kyrgyz" } },
+  { id = "school", title = { ru = "Школа и экстернат", en = "School" } },
+  { id = "rust", title = { ru = "Rust", en = "Rust" } },
+  { id = "other", title = { ru = "Другое", en = "Other" } },
+]
+
+[[fields]]
+id = "note"
+type = "core.text"
+title = { ru = "Заметка", en = "Note" }
+max_len = 300
+
+[[fields]]
+id = "codes"
+type = "core.text"
+title = { ru = "Темы по кодам", en = "Topics by code" }
+max_len = 500

@@ -1,0 +1,6 @@
+id = "study.topics_closed"
+title = { ru = "Закрытые темы по разделам", en = "Closed topics by section" }
+requires = ["study.topic"]
+value = { op = "count" }
+by = { field = "section" }
+where = [{ field = "status", op = "eq", value = "closed" }]

@@ -1,0 +1,73 @@
+id = "study.week"
+title = { ru = "Неделя", en = "Week" }
+implements = ["course.week"]
+
+[[fields]]
+id = "number"
+type = "core.integer"
+title = { ru = "Неделя", en = "Week" }
+required = true
+min = 0
+max = 60
+index = true
+
+[[fields]]
+id = "start"
+type = "core.date"
+title = { ru = "С", en = "From" }
+required = true
+index = true
+
+[[fields]]
+id = "end"
+type = "core.date"
+title = { ru = "По", en = "To" }
+required = true
+
+[[fields]]
+id = "phase"
+type = "core.choice"
+title = { ru = "Этап", en = "Phase" }
+options = [
+  { id = "foundation", title = { ru = "1. Фундамент", en = "1. Foundation" } },
+  { id = "all_topics", title = { ru = "2. Все темы ОРТ и форматы IELTS", en = "2. All ORT topics and IELTS formats" } },
+  { id = "mocks", title = { ru = "3. Пробники ОРТ и слабые места", en = "3. ORT mocks and weak spots" } },
+  { id = "ort_exam", title = { ru = "4. Экзамен ОРТ", en = "4. ORT exam" } },
+  { id = "ielts_only", title = { ru = "5. Только IELTS", en = "5. IELTS only" } },
+]
+
+[[fields]]
+id = "daily"
+type = "core.text"
+title = { ru = "В день", en = "A day" }
+max_len = 200
+
+[[fields]]
+id = "saturday"
+type = "core.text"
+title = { ru = "Суббота", en = "Saturday" }
+max_len = 300
+
+[[fields]]
+id = "sunday"
+type = "core.text"
+title = { ru = "Воскресенье", en = "Sunday" }
+max_len = 300
+
+[[fields]]
+id = "ort_target"
+type = "core.text"
+title = { ru = "Контрольный балл ОРТ", en = "ORT score target" }
+max_len = 100
+
+[[fields]]
+id = "ort_goal"
+type = "core.integer"
+title = { ru = "Цель ОРТ, балл", en = "ORT goal, points" }
+min = 0
+max = 245
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }

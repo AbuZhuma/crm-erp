@@ -1,0 +1,11 @@
+id = "study.mistake_topics_share"
+kind = "core.share"
+title = { ru = "Ошибки по темам", en = "Mistakes by topic" }
+
+[[targets]]
+key = "mistakes"
+requires = ["study.mistake"]
+
+[[series]]
+metric = "study.mistake_topics"
+target = "mistakes"

@@ -1,6 +1,6 @@
 id = "study.mistake"
 title = { ru = "Ошибка", en = "Mistake" }
-implements = ["today.dated"]
+implements = ["today.dated", "course.mistake"]
 
 [[fields]]
 id = "day"
@@ -19,20 +19,21 @@ max_len = 300
 [[fields]]
 id = "topic"
 type = "core.choice"
-title = { ru = "Тема", en = "Topic" }
+title = { ru = "Подтема", en = "Subtopic" }
 open = true
 
 [[fields]]
 id = "cause"
 type = "core.choice"
-title = { ru = "Причина", en = "Cause" }
+title = { ru = "Тип ошибки", en = "Error type" }
 options = [
-  { id = "careless", title = { ru = "Невнимательность", en = "Carelessness" } },
-  { id = "theory", title = { ru = "Пробел в теории", en = "Gap in theory" } },
-  { id = "misread", title = { ru = "Неверно понято условие", en = "Misread the task" } },
+  { id = "theory", title = { ru = "Не знал тему", en = "Did not know the topic" } },
+  { id = "rule", title = { ru = "Забыл правило", en = "Forgot the rule" } },
+  { id = "calc", title = { ru = "Ошибка в счёте", en = "Calculation" } },
+  { id = "misread", title = { ru = "Невнимательно прочитал", en = "Misread" } },
   { id = "time", title = { ru = "Не хватило времени", en = "Out of time" } },
-  { id = "calc", title = { ru = "Ошибка в вычислениях", en = "Calculation" } },
-  { id = "vocab", title = { ru = "Словарный запас", en = "Vocabulary" } },
+  { id = "trap", title = { ru = "Попался на ловушку", en = "Fell for a trap" } },
+  { id = "guess", title = { ru = "Угадал", en = "Guessed" } },
   { id = "other", title = { ru = "Другое", en = "Other" } },
 ]
 index = true
@@ -40,9 +41,101 @@ index = true
 [[fields]]
 id = "correct"
 type = "core.long_text"
-title = { ru = "Как правильно", en = "The right way" }
+title = { ru = "Правило", en = "Rule" }
 
 [[fields]]
 id = "repeated"
 type = "core.bool"
 title = { ru = "Повторилась", en = "Repeated" }
+
+[[fields]]
+id = "exam"
+type = "core.choice"
+title = { ru = "Экзамен", en = "Exam" }
+options = [
+  { id = "ort", title = { ru = "ОРТ", en = "ORT" } },
+  { id = "ielts", title = { ru = "IELTS", en = "IELTS" } },
+]
+index = true
+
+[[fields]]
+id = "section"
+type = "core.choice"
+title = { ru = "Раздел", en = "Section" }
+options = [
+  { id = "ort_math", title = { ru = "Математика", en = "Math" } },
+  { id = "ort_grammar", title = { ru = "Практическая грамматика", en = "Practical grammar" } },
+  { id = "ort_verbal", title = { ru = "Аналогии и дополнение предложений", en = "Analogies and sentence completion" } },
+  { id = "ort_reading", title = { ru = "Чтение и понимание", en = "Reading comprehension" } },
+  { id = "ort_kg", title = { ru = "Тест по госязыку", en = "State language test" } },
+  { id = "ielts_grammar", title = { ru = "Grammar & Pronunciation", en = "Grammar & Pronunciation" } },
+  { id = "ielts_vocab", title = { ru = "Vocabulary", en = "Vocabulary" } },
+  { id = "ielts_listening", title = { ru = "Listening", en = "Listening" } },
+  { id = "ielts_reading", title = { ru = "Reading", en = "Reading" } },
+  { id = "ielts_writing", title = { ru = "Writing", en = "Writing" } },
+  { id = "ielts_speaking", title = { ru = "Speaking", en = "Speaking" } },
+  { id = "ielts_final", title = { ru = "Доведение до балла", en = "Final push" } },
+  { id = "subj_math", title = { ru = "Предметный тест: математика", en = "Subject test: math" } },
+  { id = "subj_phys", title = { ru = "Предметный тест: физика", en = "Subject test: physics" } },
+]
+
+[[fields]]
+id = "topic_ref"
+type = "core.ref"
+title = { ru = "Тема плана", en = "Plan topic" }
+target = "study.topic"
+index = true
+
+[[fields]]
+id = "test"
+type = "core.ref"
+title = { ru = "Тест", en = "Test" }
+target = "study.test"
+index = true
+
+[[fields]]
+id = "source"
+type = "core.choice"
+title = { ru = "Источник", en = "Source" }
+open = true
+
+[[fields]]
+id = "question"
+type = "core.long_text"
+title = { ru = "Вопрос", en = "Question" }
+
+[[fields]]
+id = "my_answer"
+type = "core.text"
+title = { ru = "Мой ответ", en = "My answer" }
+max_len = 500
+
+[[fields]]
+id = "correct_answer"
+type = "core.text"
+title = { ru = "Верный ответ", en = "Right answer" }
+max_len = 500
+
+[[fields]]
+id = "why"
+type = "core.long_text"
+title = { ru = "Почему ошибся", en = "Why" }
+
+[[fields]]
+id = "next_review"
+type = "core.date"
+title = { ru = "Повторить", en = "Review on" }
+index = true
+
+[[fields]]
+id = "streak"
+type = "core.integer"
+title = { ru = "Верно подряд", en = "Right in a row" }
+min = 0
+max = 3
+
+[[fields]]
+id = "fixed"
+type = "core.bool"
+title = { ru = "Закрыта", en = "Closed" }
+index = true

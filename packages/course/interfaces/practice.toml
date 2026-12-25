@@ -1,0 +1,20 @@
+id = "course.practice"
+title = { ru = "Занятие по теме", en = "Session on a topic" }
+
+# Time spent on a topic; `kind` option `video` is counted as video time.
+
+[[fields]]
+id = "topic_ref"
+type = "core.ref"
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+
+[[fields]]
+id = "start"
+type = "core.datetime"
+
+[[fields]]
+id = "duration"
+type = "core.duration"

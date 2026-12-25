@@ -52,3 +52,10 @@ max = "9"
 id = "notes"
 type = "core.long_text"
 title = { ru = "Заметки", en = "Notes" }
+
+[[fields]]
+id = "test"
+type = "core.ref"
+title = { ru = "Тест по плану", en = "Plan test" }
+target = "study.test"
+index = true

@@ -1,6 +1,6 @@
 id = "study.session"
 title = { ru = "Занятие", en = "Session" }
-implements = ["today.session"]
+implements = ["today.session", "course.practice"]
 
 [[fields]]
 id = "task"
@@ -49,3 +49,22 @@ max = 86400
 id = "note"
 type = "core.long_text"
 title = { ru = "Заметка", en = "Note" }
+
+[[fields]]
+id = "topic_ref"
+type = "core.ref"
+title = { ru = "Тема плана", en = "Plan topic" }
+target = "study.topic"
+index = true
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+options = [
+  { id = "video", title = { ru = "Видео", en = "Video" } },
+  { id = "practice", title = { ru = "Задания", en = "Practice" } },
+  { id = "test", title = { ru = "Тест", en = "Test" } },
+  { id = "review", title = { ru = "Повторение", en = "Review" } },
+]
+index = true

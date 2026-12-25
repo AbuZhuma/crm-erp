@@ -1,0 +1,5 @@
+id = "study.mistake_topics"
+title = { ru = "Ошибки по темам", en = "Mistakes by topic" }
+requires = ["study.mistake"]
+value = { op = "count" }
+by = { field = "topic_ref" }

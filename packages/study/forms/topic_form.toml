@@ -1,0 +1,22 @@
+id = "study.topic_form"
+title = { ru = "Тема", en = "Topic" }
+requires = ["study.topic"]
+
+[[groups]]
+title = { ru = "Тема", en = "Topic" }
+columns = 2
+fields = ["code", "title", "exam", "section", "block", "track", "order", "priority"]
+
+[[groups]]
+title = { ru = "План", en = "Plan" }
+columns = 2
+fields = ["hours", "start_week", "end_week", "status", "closed_on", "closed_how"]
+
+[[groups]]
+title = { ru = "Как учить", en = "How to study" }
+fields = ["mastery", "youtube", "note"]
+
+[[groups]]
+title = { ru = "Справка", en = "Reference" }
+columns = 2
+fields = ["in_brochure", "optional"]

@@ -1,0 +1,6 @@
+id = "study.topics"
+title = { ru = "Темы", en = "Topics" }
+kind = "core.table"
+requires = ["study.topic"]
+columns = ["code", "title", "block", "hours", "priority", "start_week", "end_week", "status", "closed_on"]
+sort = { field = "code", dir = "asc" }

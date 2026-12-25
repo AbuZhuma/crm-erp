@@ -1,0 +1,13 @@
+id = "study.tests_soon"
+kind = "core.countdown"
+title = { ru = "Ближайшие тесты", en = "Tests ahead" }
+
+[[targets]]
+key = "tests"
+requires = ["study.test"]
+
+[source]
+target = "tests"
+date = "date"
+where = [{ field = "status", op = "eq", value = "todo" }]
+limit = 4

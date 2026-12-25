@@ -262,6 +262,9 @@ pub fn router() -> Router<AppState> {
         .route(&format!("{ws}/today"), get(today::day))
         .route(&format!("{ws}/today/report"), put(today::report))
         .route(&format!("{ws}/today/plan"), get(today::plan))
+        .route(&format!("{ws}/course/day"), get(today::course_day))
+        .route(&format!("{ws}/course/review"), post(today::course_review))
+        .route(&format!("{ws}/course/weak"), post(today::course_weak))
         .route(
             &format!("{ws}/stopwatch"),
             get(stopwatch::mine)

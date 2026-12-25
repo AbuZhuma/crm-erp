@@ -2,5 +2,5 @@ id = "study.sessions"
 title = { ru = "Занятия", en = "Sessions" }
 kind = "core.table"
 requires = ["study.session"]
-columns = ["start", "direction", "task", "duration", "note"]
+columns = ["start", "direction", "topic_ref", "kind", "task", "duration", "note"]
 sort = { field = "start", dir = "desc" }

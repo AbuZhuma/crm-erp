@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alonePoints, chartLayout, labelEvery, linePath, nearestPoint, niceStep, valueTicks } from "../js/ui/chart-layout.js";
+import { alonePoints, chartLayout, fitLabel, labelEvery, linePath, nearestPoint, niceStep, valueTicks } from "../js/ui/chart-layout.js";
 import { decimalCmp, decimalDiff } from "../js/kinds/common.js";
 
 test("steps are round", () => {
@@ -89,4 +89,11 @@ test("stacked bars sit one on another and the axis holds their totals", async ()
   assert.equal(low[2], null);
   assert.equal(low[0].x, high[0].x, "one column per point");
   assert.ok(lay.ticks.at(-1).v >= 4);
+});
+
+test("long option labels are cut to their room", () => {
+  assert.equal(fitLabel("Reading", 100), "Reading");
+  assert.equal(fitLabel("Практическая грамматика", 65), "Практичес…");
+  assert.equal(fitLabel("", 10), "");
+  assert.equal(fitLabel("Abc", 1), "A…");
 });

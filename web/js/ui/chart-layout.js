@@ -48,6 +48,16 @@ export function labelEvery(n, plotWidth) {
   return Math.max(1, Math.ceil(n / room));
 }
 
+/** Average width of a character of an axis label, in pixels. */
+const CHAR_W = 6.5;
+
+/** A label cut with "…" to fit `room` pixels: option names can be long. */
+export function fitLabel(text, room) {
+  const s = String(text ?? "");
+  const max = Math.max(1, Math.floor(room / CHAR_W));
+  return s.length <= max ? s : `${s.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
+}
+
 /** Totals of each point over the series, for the axis of a stack. */
 export function stackTotals(series) {
   const n = series[0]?.length ?? 0;

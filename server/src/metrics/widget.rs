@@ -45,6 +45,11 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
         Data::Own(&["today.deadline", "today.countdown"]),
     ),
     ("today.plan", "today-plan", Data::Own(&["today.task"])),
+    (
+        "course.day",
+        "course-day",
+        Data::Own(&["course.slot", "course.topic", "course.week"]),
+    ),
 ];
 
 pub fn kind_module(kind: &str) -> Option<String> {

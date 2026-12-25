@@ -1,0 +1,6 @@
+id = "study.slots"
+title = { ru = "Шаблон дня", en = "Day template" }
+kind = "core.table"
+requires = ["study.slot"]
+columns = ["from_week", "to_week", "order", "title", "minutes", "days", "track", "codes", "note"]
+sort = { field = "from_week", dir = "asc" }

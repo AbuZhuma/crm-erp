@@ -9,7 +9,7 @@
 // `texts`, exact. `stacked`: bars one on another, the tooltip with their `totals`.
 
 import { el } from "../core/dom.js";
-import { chartLayout, nearestPoint } from "./chart-layout.js";
+import { chartLayout, fitLabel, nearestPoint } from "./chart-layout.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const HEIGHT = 200;
@@ -59,7 +59,12 @@ export class Chart {
     const right = plot.left + plot.width;
     const grid = lay.ticks.map((tk) => [svg("line", { class: tk.v === 0 ? "chart-base" : "chart-grid", x1: plot.left, x2: right, y1: tk.y, y2: tk.y }), svg("text", { class: "chart-tick", x: plot.left - 6, y: tk.y, "text-anchor": "end", "dominant-baseline": "middle" }, this.format(tk.v))]);
     const xs = [];
-    for (let i = 0; i < lay.n; i += lay.every) xs.push(svg("text", { class: "chart-tick", x: lay.x(i), y: plot.top + plot.height + 16, "text-anchor": "middle" }, this.axisLabel(i)));
+    const room = (plot.width / Math.max(1, lay.n)) * lay.every - 6;
+    for (let i = 0; i < lay.n; i += lay.every) {
+      const full = String(this.axisLabel(i) ?? "");
+      const shown = fitLabel(full, room);
+      xs.push(svg("text", { class: "chart-tick", x: lay.x(i), y: plot.top + plot.height + 16, "text-anchor": "middle" }, shown, shown === full ? null : svg("title", {}, full)));
+    }
     const goals = lay.lines.map((g, k) => [svg("line", { class: "chart-goal", x1: plot.left, x2: right, y1: g.y, y2: g.y }), svg("text", { class: "chart-goal-text", x: right, y: g.y - 4, "text-anchor": "end" }, this.lines[k].title)]);
     const marks = lay.marks.map((m, k) => {
       const cls = this.cls(k);

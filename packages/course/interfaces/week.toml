@@ -1,0 +1,26 @@
+id = "course.week"
+title = { ru = "Неделя плана", en = "Plan week" }
+
+[[fields]]
+id = "number"
+type = "core.integer"
+
+[[fields]]
+id = "start"
+type = "core.date"
+
+[[fields]]
+id = "end"
+type = "core.date"
+
+[[fields]]
+id = "phase"
+type = "core.choice"
+
+[[fields]]
+id = "saturday"
+type = "core.text"
+
+[[fields]]
+id = "sunday"
+type = "core.text"

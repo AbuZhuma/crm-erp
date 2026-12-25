@@ -1,0 +1,5 @@
+id = "study.topic_status"
+title = { ru = "Темы по статусам", en = "Topics by status" }
+requires = ["study.topic"]
+value = { op = "count" }
+by = { field = "status" }

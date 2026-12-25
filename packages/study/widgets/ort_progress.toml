@@ -1,0 +1,27 @@
+id = "study.ort_progress"
+kind = "core.chart"
+title = { ru = "Балл ОРТ и контрольные точки", en = "ORT score and checkpoints" }
+
+[[targets]]
+key = "mocks"
+requires = ["study.ort_mock"]
+
+[[series]]
+metric = "study.ort_total"
+target = "mocks"
+
+[[lines]]
+value = "155"
+title = { ru = "Нед. 6: 155", en = "Week 6: 155" }
+
+[[lines]]
+value = "180"
+title = { ru = "Нед. 12: 180", en = "Week 12: 180" }
+
+[[lines]]
+value = "215"
+title = { ru = "Нед. 19: 215", en = "Week 19: 215" }
+
+[[lines]]
+value = "235"
+title = { ru = "Золото: 235", en = "Gold: 235" }

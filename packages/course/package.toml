@@ -1,0 +1,5 @@
+id = "course"
+version = "1.0.0"
+title = { ru = "Учебный план", en = "Course plan" }
+description = { ru = "План обучения по неделям: темы с часами и порядком, шаблон дня из слотов, тесты, повтор ошибок и сборка плана на каждый день.", en = "A study plan by weeks: topics with hours and order, a day template of slots, tests, mistake reviews and a plan built for every day." }
+depends = ["core", "today"]

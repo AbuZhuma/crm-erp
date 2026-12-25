@@ -1,0 +1,21 @@
+/* «План дня» (docs/029), loaded with its block: the week, slots with topics and minutes,
+   tests, mistakes due and the debts of the week. Rows reuse those of «Сегодня». */
+
+.course-day { display: flex; flex-direction: column; gap: var(--s3); }
+.course-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); }
+.course-note { margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--c-accent); background: var(--c-selected); }
+.course-row { align-items: flex-start; }
+.course-mins { display: flex; flex: none; flex-direction: column; align-items: flex-end; min-width: 72px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.course-mins small { font-weight: 400; color: var(--c-text-muted); }
+.course-mins.is-done { color: var(--c-success); }
+.course-slot { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); text-transform: uppercase; letter-spacing: 0.02em; }
+.course-hours { font-size: var(--fs-sm); color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
+.course-hours.is-over { color: var(--c-error); }
+.course-warn { font-size: var(--fs-sm); color: var(--c-warning); }
+.course-link { font-size: var(--fs-sm); }
+.course-section { display: flex; flex-direction: column; }
+.course-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s1) 0; border-bottom: 1px solid var(--c-border); }
+.course-item:last-child { border-bottom: 0; }
+.course-item > .btn:first-of-type { margin-left: auto; }
+.course-debts summary { cursor: pointer; font-weight: 600; }
+.course-debts[open] summary { margin-bottom: var(--s2); }

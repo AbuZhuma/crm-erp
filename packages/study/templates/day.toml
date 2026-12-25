@@ -1,0 +1,27 @@
+id = "study.day"
+title = { ru = "Панель дня", en = "Day panel" }
+
+# No tables of its own: the blocks find the plan, the duties and the deadlines in the
+# whole workspace, so this section may come first.
+[[pages]]
+name = { ru = "Сегодня", en = "Today" }
+
+[[pages.blocks]]
+widget = "course.day_plan"
+targets = {}
+width = 4
+
+[[pages.blocks]]
+widget = "today.duties"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "today.upcoming"
+targets = {}
+width = 2
+
+[[pages.blocks]]
+widget = "today.plan_fact"
+targets = {}
+width = 2

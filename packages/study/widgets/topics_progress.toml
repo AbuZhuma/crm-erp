@@ -1,0 +1,18 @@
+id = "study.topics_progress"
+kind = "core.chart"
+title = { ru = "Темы: всего и закрыто", en = "Topics: all and closed" }
+chart = "bar"
+
+[[targets]]
+key = "topics"
+requires = ["study.topic"]
+
+[[series]]
+metric = "study.topics_total"
+target = "topics"
+title = { ru = "Всего", en = "All" }
+
+[[series]]
+metric = "study.topics_closed"
+target = "topics"
+title = { ru = "Закрыто", en = "Closed" }

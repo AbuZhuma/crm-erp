@@ -150,6 +150,24 @@ fn convert(tx: &Transaction, table: &str, field: &str, values: Values) -> Result
     Ok(())
 }
 
+/// 12: error types of the study plan (docs/029): carelessness is reading inattentively,
+/// a gap in vocabulary is not knowing the topic. Other values stay.
+pub fn mistake_types(tx: &Transaction) -> Result<()> {
+    let has: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('d_study__mistake') WHERE name = 'cause')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has {
+        return Ok(());
+    }
+    tx.execute_batch(
+        "UPDATE d_study__mistake SET cause = 'misread' WHERE cause = 'careless';
+         UPDATE d_study__mistake SET cause = 'theory' WHERE cause = 'vocab';",
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use rusqlite::Connection;
@@ -218,5 +236,26 @@ mod tests {
         let tx = db.transaction().unwrap();
         let err = super::pickers(&tx).unwrap_err().to_string();
         assert!(err.contains("d_study__exam.place"), "{err}");
+    }
+
+    #[test]
+    fn old_error_types_get_the_new_names() {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE d_study__mistake (id TEXT, cause TEXT);
+             INSERT INTO d_study__mistake VALUES ('1', 'careless'), ('2', 'vocab'), ('3', 'calc');",
+        )
+        .unwrap();
+        let tx = db.transaction().unwrap();
+        super::mistake_types(&tx).unwrap();
+        tx.commit().unwrap();
+        let got: Vec<String> = db
+            .prepare("SELECT cause FROM d_study__mistake ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(got, ["misread", "theory", "calc"]);
     }
 }

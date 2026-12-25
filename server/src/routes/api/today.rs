@@ -7,7 +7,7 @@ use axum::{
 };
 
 use super::{command, query, ApiCaller, Cmd, Params};
-use crate::commands::today;
+use crate::commands::{course_day, course_review, today};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -49,6 +49,51 @@ pub async fn report(
         body.key,
         StatusCode::OK,
         move |tx, j, env, c| today::report(tx, j, env, c, &ws, body.body),
+    )
+    .await
+}
+
+/// Query parameter: `day=YYYY-MM-DD`, the member's today without it.
+pub async fn course_day(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    p: Params,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        course_day::day(conn, env, &c, &ws, &p.0)
+    })
+    .await
+}
+
+pub async fn course_review(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<course_review::ReviewInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| course_review::review(tx, j, env, c, &ws, body.body),
+    )
+    .await
+}
+
+pub async fn course_weak(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<course_review::WeakInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| course_review::weak(tx, j, env, c, &ws, body.body),
     )
     .await
 }

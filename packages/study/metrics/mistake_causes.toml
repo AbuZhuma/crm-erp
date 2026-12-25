@@ -1,5 +1,5 @@
 id = "study.mistake_causes"
-title = { ru = "Ошибки по причинам", en = "Mistakes by cause" }
+title = { ru = "Ошибки по типам", en = "Mistakes by type" }
 requires = ["study.mistake"]
 value = { op = "count" }
 by = { field = "cause" }

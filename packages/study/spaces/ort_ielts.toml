@@ -1,0 +1,4 @@
+id = "study.ort_ielts"
+title = { ru = "Подготовка: ОРТ и IELTS", en = "Prep: ORT and IELTS" }
+description = { ru = "Пространство под план подготовки по неделям: панель дня с планом на сегодня, темы, недели, шаблон дня и тесты, расписание, ОРТ и IELTS с журналами ошибок, важные дела и аналитика.", en = "A workspace for a study plan by weeks: a day panel with today's plan, topics, weeks, the day template and tests, the schedule, ORT and IELTS with mistake logs, important things and analytics." }
+sections = ["study.day", "study.plan", "study.schedule", "study.ort", "study.ielts", "study.things", "study.stats"]

@@ -274,7 +274,7 @@ async fn today_shows_the_day_and_a_task_gets_one_report() {
         &a,
         ws,
         &s.coll("ОРТ", "study.mistake"),
-        json!({ "title": "Знак при переносе", "day": today.to_string(), "cause": "careless" }),
+        json!({ "title": "Знак при переносе", "day": today.to_string(), "cause": "misread" }),
     )
     .await;
     add(

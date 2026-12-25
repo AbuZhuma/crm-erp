@@ -292,13 +292,19 @@ const MIGRATIONS: &[&str] = &[
     // 10, 11: code, see `CODE`.
     "",
     "",
+    // 12: code, see `CODE`.
+    "",
 ];
 
 /// A migration written in code.
 type Step = fn(&Transaction) -> Result<()>;
 
 /// Migrations written in code, by version; their SQL above is empty.
-const CODE: &[(usize, Step)] = &[(10, code::drop_report_minutes), (11, code::pickers)];
+const CODE: &[(usize, Step)] = &[
+    (10, code::drop_report_minutes),
+    (11, code::pickers),
+    (12, code::mistake_types),
+];
 
 pub fn run(conn: &mut Connection) -> Result<()> {
     let applied: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;

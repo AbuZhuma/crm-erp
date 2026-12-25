@@ -1,0 +1,22 @@
+id = "study.mistake_form"
+title = { ru = "Ошибка", en = "Mistake" }
+requires = ["study.mistake"]
+
+[[groups]]
+title = { ru = "Где", en = "Where" }
+columns = 2
+fields = ["day", "exam", "section", "topic_ref", "test", "source"]
+
+[[groups]]
+title = { ru = "Ошибка", en = "Mistake" }
+columns = 2
+fields = ["title", "cause", "my_answer", "correct_answer"]
+
+[[groups]]
+title = { ru = "Разбор", en = "Review" }
+fields = ["question", "why", "correct"]
+
+[[groups]]
+title = { ru = "Повтор", en = "Spaced review" }
+columns = 2
+fields = ["next_review", "streak", "fixed", "topic", "repeated"]

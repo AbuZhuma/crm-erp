@@ -1,0 +1,6 @@
+id = "study.weeks"
+title = { ru = "Недели", en = "Weeks" }
+kind = "core.table"
+requires = ["study.week"]
+columns = ["number", "start", "end", "phase", "daily", "saturday", "sunday", "ort_target"]
+sort = { field = "number", dir = "asc" }

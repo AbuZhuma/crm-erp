@@ -1,0 +1,89 @@
+id = "study.plan"
+title = { ru = "План подготовки", en = "Study plan" }
+
+[[collections]]
+key = "topics"
+schema = "study.topic"
+name = { ru = "Темы", en = "Topics" }
+
+[[collections]]
+key = "weeks"
+schema = "study.week"
+name = { ru = "Недели", en = "Weeks" }
+
+[[collections]]
+key = "slots"
+schema = "study.slot"
+name = { ru = "Шаблон дня", en = "Day template" }
+
+[[collections]]
+key = "tests"
+schema = "study.test"
+name = { ru = "Тесты по плану", en = "Plan tests" }
+
+[[pages]]
+name = { ru = "Темы ОРТ", en = "ORT topics" }
+
+[[pages.blocks]]
+widget = "study.topics_progress"
+targets = { topics = "topics" }
+width = 4
+
+[[pages.blocks]]
+view = "study.topics"
+collection = "topics"
+form = "study.topic_form"
+filters = [{ field = "exam", op = "eq", value = "ort" }, { field = "status", op = "ne", value = "reserve" }]
+
+[[pages]]
+name = { ru = "Темы IELTS", en = "IELTS topics" }
+
+[[pages.blocks]]
+view = "study.topics"
+collection = "topics"
+form = "study.topic_form"
+filters = [{ field = "exam", op = "eq", value = "ielts" }]
+
+[[pages]]
+name = { ru = "Повторить", en = "To repeat" }
+
+[[pages.blocks]]
+view = "study.topics"
+collection = "topics"
+form = "study.topic_form"
+filters = [{ field = "status", op = "eq", value = "repeat" }]
+
+[[pages]]
+name = { ru = "Резерв", en = "Reserve" }
+
+[[pages.blocks]]
+view = "study.topics"
+collection = "topics"
+form = "study.topic_form"
+filters = [{ field = "status", op = "eq", value = "reserve" }]
+
+[[pages]]
+name = { ru = "Недели", en = "Weeks" }
+
+[[pages.blocks]]
+view = "study.weeks"
+collection = "weeks"
+
+[[pages]]
+name = { ru = "Тесты", en = "Tests" }
+
+[[pages.blocks]]
+widget = "study.tests_soon"
+targets = { tests = "tests" }
+width = 2
+
+[[pages.blocks]]
+view = "study.tests"
+collection = "tests"
+
+[[pages]]
+name = { ru = "Шаблон дня", en = "Day template" }
+
+[[pages.blocks]]
+view = "study.slots"
+collection = "slots"

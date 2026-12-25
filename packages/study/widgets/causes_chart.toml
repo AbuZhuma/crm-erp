@@ -1,6 +1,6 @@
 id = "study.causes_chart"
 kind = "core.chart"
-title = { ru = "Ошибки по причинам", en = "Mistakes by cause" }
+title = { ru = "Ошибки по типам", en = "Mistakes by type" }
 chart = "bar"
 
 [[targets]]

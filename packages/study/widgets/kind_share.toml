@@ -1,0 +1,11 @@
+id = "study.kind_share"
+kind = "core.share"
+title = { ru = "Видео и задания", en = "Video and practice" }
+
+[[targets]]
+key = "sessions"
+requires = ["study.session"]
+
+[[series]]
+metric = "study.kind_hours"
+target = "sessions"

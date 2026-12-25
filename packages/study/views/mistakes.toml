@@ -2,5 +2,5 @@ id = "study.mistakes"
 title = { ru = "Журнал ошибок", en = "Mistake log" }
 kind = "core.table"
 requires = ["study.mistake"]
-columns = ["day", "title", "topic", "cause", "correct", "repeated"]
+columns = ["day", "exam", "topic_ref", "title", "cause", "correct", "next_review", "streak", "fixed"]
 sort = { field = "day", dir = "desc" }
