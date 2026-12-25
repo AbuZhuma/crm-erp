@@ -4,6 +4,7 @@
 
 import { el } from "../core/dom.js";
 import { t } from "../core/i18n.js";
+import { icon } from "../ui/icon.js";
 
 const list = (v) => (Array.isArray(v) ? v : []);
 
@@ -45,6 +46,7 @@ export function fileList(store, files, lang, extra = () => null) {
       el(
         "li",
         { class: "file-item" },
+        f.type.startsWith("image/") ? el("img", { class: "file-thumb", src: fileUrl(store, f.id, true), alt: "", loading: "lazy" }) : null,
         fileLink(store, f),
         el("span", { class: "file-size text-muted" }, formatSize(f.size, lang)),
         el("a", { class: "file-download", href: fileUrl(store, f.id), download: f.name, "aria-label": `${t("file_download")}: ${f.name}`, title: t("file_download") }, "↓"),
@@ -59,6 +61,10 @@ export default {
     list(v)
       .map((f) => f.name)
       .join(", "),
+  /** In a table: a paper clip and how many, the names on hover. */
+  cell: (v) => el("span", { class: "file-cell", title: list(v).map((f) => f.name).join("\n") }, icon("clip"), String(list(v).length)),
+  /** What the cell is as wide as, for fitting the column. */
+  short: (v) => `## ${list(v).length}`,
   /** Read-only in a card: links rather than text. */
   view: (v, ctx) => (list(v).length ? fileList(ctx.store, list(v), ctx.lang) : null),
   editor(field, value, ctx) {

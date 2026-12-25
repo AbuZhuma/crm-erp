@@ -152,7 +152,10 @@ export class CollectionView {
       const field = this.fields.find((f) => f.id === c.id);
       const type = field && typeOf(field.type);
       if (!field || type.async) continue;
-      const texts = rows.map((r) => formatValue(field, r[field.source]?.[field.id], ctx));
+      const texts = rows.map((r) => {
+        const v = r[field.source]?.[field.id];
+        return type.short && v ? type.short(v) : formatValue(field, v, ctx);
+      });
       fit.set(c.id, fitWidth(title(field.title), texts, { max: field.id === titleId ? FIT_TITLE_MAX : undefined, badge: Boolean(type.badge) }));
     }
     this.fit = fit;
@@ -178,7 +181,8 @@ export class CollectionView {
     if (type.async) {
       cell.textContent = "…";
       type.async(v, ctx).then((s) => (cell.textContent = s));
-    } else if (type.badge) cell.append(el("span", { class: `badge badge-${v}` }, formatValue(field, v, ctx)));
+    } else if (type.cell) cell.append(type.cell(v, field, ctx));
+    else if (type.badge) cell.append(el("span", { class: `badge badge-${v}` }, formatValue(field, v, ctx)));
     else cell.textContent = formatValue(field, v, ctx);
   }
 

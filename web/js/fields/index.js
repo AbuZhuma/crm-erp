@@ -3,7 +3,9 @@
 //
 // A type: `format(value, field, ctx)` → text; `editor(field, value, ctx)` → `{ node,
 // get(), set(value), focus() }`, where `get()` is `{ value }` or `{ error, params }`;
-// `align` ("end" for numbers).
+// `align` ("end" for numbers). Optional: `view(value, ctx)` → a node for a read-only card,
+// `cell(value, field, ctx)` → a node for a table cell, with `short(value)` the text the
+// column is fitted to.
 
 import text from "./text.js";
 import number from "./number.js";
