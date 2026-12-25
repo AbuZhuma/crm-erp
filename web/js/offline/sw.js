@@ -58,8 +58,9 @@ self.addEventListener("fetch", (e) => {
     if (path === "/" || path.startsWith("/w/")) return e.respondWith(page(req, path));
     return;
   }
-  // Records and locks change too often to keep; an export is a download.
-  if (path.startsWith("/api/v1/workspaces/") && !/\/(records|locks|export)(\/|$)/.test(path)) {
+  // Records and locks change too often to keep; an export is a download; files are not
+  // kept on the device (docs/034).
+  if (path.startsWith("/api/v1/workspaces/") && !/\/(records|locks|export|files)(\/|$)/.test(path)) {
     e.respondWith(data(req));
   }
 });

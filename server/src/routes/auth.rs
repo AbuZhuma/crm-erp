@@ -118,14 +118,16 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> AppRes
         let hash = session::token_hash(token);
         state.db.write(move |c| sessions::delete(c, &hash)).await?;
     }
-    let mut resp = Redirect::to("/auth/signed-out").into_response();
+    // 307 keeps the POST: the account service signs the visitor out of abuzhuma too, so
+    // the next sign-in asks for the password again (docs/028).
+    let mut resp = Redirect::temporary(&accounts::logout_url(&state.config)).into_response();
     resp.headers_mut()
         .insert(header::SET_COOKIE, session::clear_session_cookie());
     Ok(resp)
 }
 
-/// Shown after signing out. Going to `/` would sign the visitor straight back in, since
-/// the abuzhuma session is still open.
+/// Shown after signing out, when the account service sends the browser back. The
+/// service worker wipes this device on the way here.
 pub async fn signed_out(t: Locale) -> AppResult {
     let page = MessageTpl {
         title: t.signed_out_title,

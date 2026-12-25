@@ -48,7 +48,7 @@ pub static STRINGS: Strings = Strings {
     tokens_error: "Не получилось: {}",
     btn_save: "Сохранить",
     signed_out_title: "Вы вышли",
-    signed_out_text: "Сессия в CRM закрыта. Аккаунт abuzhuma остаётся в системе.",
+    signed_out_text: "Вы вышли из CRM и из аккаунта abuzhuma. Чтобы войти снова, понадобятся логин и пароль.",
     sign_in_again: "Войти снова",
     signin_error_title: "Не удалось войти",
     signin_error_text:

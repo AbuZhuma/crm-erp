@@ -99,4 +99,10 @@ impl Config {
     pub fn callback_url(&self) -> String {
         format!("{}/auth/callback", self.public_url)
     }
+
+    /// Where the account service sends the browser back after signing out. It must be on
+    /// the same site as `callback_url` (docs/028).
+    pub fn signed_out_url(&self) -> String {
+        format!("{}/auth/signed-out", self.public_url)
+    }
 }

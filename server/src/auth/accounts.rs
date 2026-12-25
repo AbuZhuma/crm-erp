@@ -44,6 +44,17 @@ pub fn authorize_url(config: &Config, state: &str) -> String {
     )
 }
 
+/// Where signing out sends the browser: the account service signs the visitor out there
+/// too and sends them back to our «signed out» page (docs/028).
+pub fn logout_url(config: &Config) -> String {
+    format!(
+        "{}/oauth/logout?client_id={}&next={}",
+        config.accounts_url,
+        encode(&config.client_id),
+        encode(&config.signed_out_url()),
+    )
+}
+
 /// Exchange a sign-in code for the account. Any failure (bad code, service down,
 /// unexpected answer) is an error: the visitor is not signed in.
 pub async fn exchange_code(

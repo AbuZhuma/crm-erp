@@ -48,7 +48,7 @@ pub static STRINGS: Strings = Strings {
     tokens_error: "Failed: {}",
     btn_save: "Save",
     signed_out_title: "Signed out",
-    signed_out_text: "Your CRM session is closed. Your abuzhuma account stays signed in.",
+    signed_out_text: "You are signed out of the CRM and of your abuzhuma account. To sign in again you will need your login and password.",
     sign_in_again: "Sign in again",
     signin_error_title: "Sign-in failed",
     signin_error_text: "Sign-in did not finish: the link expired or the sign-in service is unavailable. Please try again.",
