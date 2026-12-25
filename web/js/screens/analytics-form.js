@@ -1,7 +1,7 @@
 // What to count in a table (docs/027): how (count, sum, average, …, a day's average, the
 // best day) and of which number field, by which date, split by periods or parts of the
 // date or by a choice or reference field, a second breakdown, and conditions. The
-// analytics screen and the builder's field widgets ask the same way.
+// report builder and the builder's field widgets ask the same way.
 
 import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";

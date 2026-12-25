@@ -12,6 +12,7 @@ import { el } from "../core/dom.js";
 import { chartLayout, fitLabel, nearestPoint } from "./chart-layout.js";
 
 const SVG = "http://www.w3.org/2000/svg";
+/** The least height; a chart given more room by its place (the report builder) fills it. */
 const HEIGHT = 200;
 
 function svg(tag, attrs = {}, ...children) {
@@ -47,14 +48,16 @@ export class Chart {
 
   draw() {
     const width = Math.round(this.node.clientWidth);
+    const height = Math.max(HEIGHT, Math.round(this.node.clientHeight));
     if (!width) return;
-    if (width === this.width) return;
+    if (width === this.width && height === this.height) return;
     this.width = width;
-    const lay = chartLayout({ series: this.series.map((s) => s.values), lines: this.lines.map((l) => l.value), width, height: HEIGHT, bar: this.bar, stacked: this.stacked });
+    this.height = height;
+    const lay = chartLayout({ series: this.series.map((s) => s.values), lines: this.lines.map((l) => l.value), width, height, bar: this.bar, stacked: this.stacked });
     this.layout = lay;
-    this.svg.setAttribute("viewBox", `0 0 ${width} ${HEIGHT}`);
+    this.svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     this.svg.setAttribute("width", width);
-    this.svg.setAttribute("height", HEIGHT);
+    this.svg.setAttribute("height", height);
     const { plot } = lay;
     const right = plot.left + plot.width;
     const grid = lay.ticks.map((tk) => [svg("line", { class: tk.v === 0 ? "chart-base" : "chart-grid", x1: plot.left, x2: right, y1: tk.y, y2: tk.y }), svg("text", { class: "chart-tick", x: plot.left - 6, y: tk.y, "text-anchor": "end", "dominant-baseline": "middle" }, this.format(tk.v))]);

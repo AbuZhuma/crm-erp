@@ -1,0 +1,11 @@
+id = "dashboard.analytics"
+title = { ru = "Аналитика", en = "Analytics" }
+
+# No tables of its own: the report builder counts over the tables of other sections (docs/036).
+[[pages]]
+name = { ru = "Отчёт", en = "Report" }
+
+[[pages.blocks]]
+widget = "core.report"
+targets = {}
+width = 4

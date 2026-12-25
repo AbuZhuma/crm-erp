@@ -1,0 +1,3 @@
+id = "core.report"
+kind = "core.explorer"
+title = { ru = "Конструктор отчёта", en = "Report builder" }

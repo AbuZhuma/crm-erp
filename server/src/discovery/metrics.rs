@@ -27,7 +27,7 @@ pub fn add(doc: &mut Json) {
         ], None, vec![ok("200", "The metric", reference("Metric"))]),
     });
     paths["/workspaces/{ws}/collections/{id}/query"] = json!({
-        "post": op("collections.query", TAG, "Count what you choose in a table, as a metric is counted (the analytics screen): op over a number field, by periods of a date, by a choice or reference field (`by`) or by a part of the date (`part`), a second breakdown (`split`), conditions (`where`); period, from, to, all, compare, transform", vec![
+        "post": op("collections.query", TAG, "Count what you choose in a table, as a metric is counted (the report builder): op over a number field, by periods of a date, by a choice or reference field (`by`) or by a part of the date (`part`), a second breakdown (`split`), conditions (`where`); period, from, to, all, compare, transform", vec![
             ws(), path_param("id", "Collection ID"),
         ], Some(json!({ "type": "object", "required": ["op", "date"], "properties": {
             "op": { "enum": ["count", "sum", "avg", "min", "max", "last", "streak", "per_day", "best"] }, "field": { "type": "string" }, "date": { "type": "string" },

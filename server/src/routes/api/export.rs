@@ -1,6 +1,6 @@
 //! A table as CSV (docs/023) or Excel (docs/032). The plan is checked first, so a wrong
 //! filter is a JSON error; then CSV rows go out as they are read, Excel is sent whole. Analytics (docs/027): a block or a result of
-//! the analytics screen as CSV, a page as an Excel file, built whole: they are small.
+//! the report builder as CSV, a page as an Excel file, built whole: they are small.
 
 use axum::{
     body::{Body, Bytes},
@@ -112,7 +112,7 @@ pub async fn page_xlsx(
     Ok(download(f))
 }
 
-/// The question of the analytics screen in the body, its name in `?title=`.
+/// The question of the report builder in the body, its name in `?title=`.
 pub async fn query_csv(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,

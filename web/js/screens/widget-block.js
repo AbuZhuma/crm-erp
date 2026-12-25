@@ -38,6 +38,7 @@ export class WidgetBlock {
     const bound = Object.values(block.targets ?? {});
     this.colls = bound.length ? new Set(bound) : null;
     this.cleanups = [];
+    this.gones = [];
     this.seq = 0;
     this.last = 0;
     this.visible = false;
@@ -58,6 +59,8 @@ export class WidgetBlock {
       app,
       def: this.def,
       block,
+      page,
+      n,
       state: this.state,
       get range() {
         return range();
@@ -72,6 +75,8 @@ export class WidgetBlock {
       // The person's own action (a mark, another day): drawn again at once.
       reload: () => ((this.last = 0), this.soon()),
       onDestroy: (fn) => this.cleanups.push(fn),
+      // What outlives drawings ends only with the block.
+      onGone: (fn) => this.gones.push(fn),
     };
     const { store } = app;
     const touched = (r) => !r.collection_id || !this.colls || this.colls.has(r.collection_id);
@@ -124,7 +129,9 @@ export class WidgetBlock {
     if (seq !== this.seq || this.gone) return;
     this.clean();
     fill(this.toolsNode);
-    fill(this.body, kind.draw(this.view, data));
+    const node = kind.draw(this.view, data);
+    // A kind that keeps its node (the report builder) stays in place, focus and all.
+    if (this.body.childNodes.length !== 1 || this.body.firstChild !== node) fill(this.body, node);
   }
 
   /** The block's numbers as CSV, over the page's range. */
@@ -152,5 +159,6 @@ export class WidgetBlock {
     document.removeEventListener("visibilitychange", this.onShow);
     this.seen.disconnect();
     this.clean();
+    for (const fn of this.gones.splice(0)) fn();
   }
 }

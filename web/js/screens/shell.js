@@ -63,15 +63,8 @@ export class Shell {
       this.sidebar,
       el("div", { class: "sidebar-head" }, el("span", {}, t("sections")), el("span", { class: "sidebar-head-tools" }, whole, add)),
       items.length ? this.tree.node : el("p", { class: "sidebar-empty text-muted" }, t("no_sections")),
-      this.analytics(base),
       this.settings(base),
     );
-  }
-
-  /** The analytics screen: counts over any table (docs/027). */
-  analytics(base) {
-    const here = location.pathname === `${base}/analytics`;
-    return el("a", { class: `sidebar-item sidebar-analytics${here ? " is-active" : ""}`, href: `${base}/analytics`, "aria-current": here ? "page" : null }, icon("chart-bar"), el("span", {}, t("analytics")));
   }
 
   /** The folded group of the workspace's own pages; open while one of them is shown. */

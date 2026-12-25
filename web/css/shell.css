@@ -115,7 +115,6 @@ button.stopwatch-face { padding: 0; border: 0; background: none; font: inherit; 
 .sidebar-item.is-active { background: var(--c-selected); border-left-color: var(--c-accent); font-weight: 600; }
 .sidebar-item .icon { color: var(--c-text-muted); }
 .sidebar-item.is-active .icon { color: var(--c-accent); }
-.sidebar-analytics { margin-top: var(--s2); }
 
 /* Work area ---------------------------------------------------------------- */
 

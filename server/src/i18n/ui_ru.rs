@@ -800,7 +800,6 @@ pub const UI: &[(&str, &str)] = &[
     ("widget_transform_none", "значения"),
     ("widget_transform_cumulative", "нарастающий итог"),
     ("widget_transform_avg7", "среднее за 7 точек"),
-    ("analytics", "Аналитика"),
     ("analytics_empty", "Таблиц нет"),
     ("analytics_empty_text", "Аналитика считает по таблицам разделов. Когда в пространстве появятся таблицы, которые вы читаете, они будут здесь."),
     ("analytics_form", "Что посчитать"),

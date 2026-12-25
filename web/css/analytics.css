@@ -1,5 +1,5 @@
 /* Analytics (docs/027): the range of a page, series 5 to 8, stacked bars, the calendar of
-   days, pivot tables, shares, plan and fact, and the analytics screen. Linked the first
+   days, pivot tables, shares, plan and fact, and the report builder. Linked the first
    time one of them is shown: the pages most opened do not carry it. */
 
 /* The range of a page's widgets */
@@ -77,19 +77,27 @@
 .plan-missed li { display: flex; gap: var(--s2); padding: 2px 0; border-bottom: 1px solid var(--c-border); }
 .plan-missed time { flex: none; width: 72px; color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
 
-/* The analytics screen */
-.analytics { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) var(--s5); min-height: 100%; background: var(--c-page); }
-.analytics-form { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3); background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); align-self: start; }
-.analytics-form h2 { margin: 0; font-size: var(--fs-md); }
-.analytics-result { display: flex; flex-direction: column; min-width: 0; }
-.analytics-result .widget { flex: 1; }
+/* The report builder (docs/036): as high as the page's visible part, the form scrolling
+   on its own on the left, the result filling the rest on the right. */
+.page-blocks:has(.explorer) { container-type: size; }
+.widget:has(> .widget-body > .explorer) { height: max(480px, calc(100cqh - 2 * var(--s3))); }
+.widget-body:has(> .explorer) { display: flex; min-height: 0; }
+.explorer { flex: 1; display: grid; grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--s2) var(--s3); min-height: 0; }
+.explorer > .range-bar { grid-column: 1 / -1; padding: 0; background: none; }
+.explorer-form { display: flex; flex-direction: column; gap: var(--s3); min-height: 0; overflow-y: auto; padding: var(--s3); border: 1px solid var(--c-border); border-radius: var(--radius); }
+.explorer-form h3 { margin: 0; font-size: var(--fs-md); }
+.explorer-out { display: flex; min-width: 0; flex-direction: column; min-height: 0; border: 1px solid var(--c-border); border-radius: var(--radius); }
+.explorer-body { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: var(--s2) var(--s3) var(--s3); }
+.explorer-body > div { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.explorer-body .widget-chart { flex: 1; min-height: 0; }
+.explorer-body .chart { flex: 1 1 0; height: auto; min-height: 200px; }
+.explorer-body .pivot { max-height: none; }
+.explorer-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .range-more { margin-left: auto; }
-.analytics-result .range-bar { padding: 0 0 var(--s2); }
 .analytics-filters { display: flex; flex-direction: column; gap: var(--s2); }
-.analytics-filter { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); align-items: center; padding-bottom: var(--s2); border-bottom: 1px solid var(--c-border); }
+.analytics-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s1); align-items: center; padding-bottom: var(--s2); border-bottom: 1px solid var(--c-border); }
 .analytics-filter-value { grid-column: 1 / -1; display: flex; gap: var(--s1); align-items: center; }
 .analytics-filter-value > :first-child { flex: 1; min-width: 0; }
-.analytics-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .analytics-show { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 
 /* "Other": the series past the eighth, added up, in a neutral grey */

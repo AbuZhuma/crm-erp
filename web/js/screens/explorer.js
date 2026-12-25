@@ -1,7 +1,8 @@
-// The analytics screen (docs/027): a table, what to count in it and how to split it, a
+// The report builder (docs/027, 036): a table, what to count in it and how to split it, a
 // range of days, and how to show it — lines, bars, stacked bars, a pivot, a number, shares
-// or a calendar. The same kinds draw it as on a page, so "Put on a page" makes a widget
-// block that shows exactly this, without a change to any package file.
+// or a calendar. A kind of page block draws it; the same kinds draw the result as on a
+// page, so "Put on a page" makes a widget block that shows exactly this, without a change
+// to any package file. What is chosen is kept on this device, for each block apart.
 
 import * as api from "../core/api.js";
 import { el, fill } from "../core/dom.js";
@@ -31,16 +32,16 @@ const SHOWS = {
 const TRANSFORMS = ["cumulative", "avg7"];
 const WAIT = 300;
 
-export class AnalyticsScreen {
-  constructor(app) {
+export class Explorer {
+  /** `key`: where the choice is kept on this device, one for each block. */
+  constructor(app, key) {
     this.app = app;
-    app.setTitle(t("analytics"));
-    this.key = `crm-analytics:${app.store.ws.id}`;
+    this.key = `crm-explorer:${key}`;
     this.seq = 0;
     this.cleanups = [];
     const tables = this.tables();
     if (!tables.length) {
-      fill(app.body, el("div", { class: "empty-state" }, el("h2", {}, t("analytics_empty")), el("p", { class: "text-muted" }, t("analytics_empty_text"))));
+      this.node = el("div", { class: "empty-state" }, el("h2", {}, t("analytics_empty")), el("p", { class: "text-muted" }, t("analytics_empty_text")));
       return;
     }
     let saved = {};
@@ -57,32 +58,32 @@ export class AnalyticsScreen {
     this.form = new QueryForm(app.store, this.coll, { query: saved.coll === this.coll ? saved.query : null, period: saved.period ?? null, onChange: soon });
     this.showSel = new Select({ options: Object.keys(SHOWS).map((k) => ({ id: k, label: t(`analytics_show_${k}`) })), value: this.show, label: t("analytics_show"), allowClear: false, onChange: (v) => ((this.show = v), soon()) });
     this.transformSel = new Select({ options: TRANSFORMS.map((v) => ({ id: v, label: t(`widget_transform_${v}`) })), value: this.transform, label: t("widget_transform"), empty: t("widget_transform_none"), onChange: (v) => ((this.transform = v), soon()) });
-    this.range = new RangeBar(app, `analytics:${app.store.ws.id}`, soon);
+    this.range = new RangeBar(app, `explorer:${key}`, soon);
     this.tools = el("div", { class: "widget-tools" });
-    this.head = el("h2", { class: "widget-title" });
-    this.body = el("div", { class: "widget-body" });
+    this.head = el("h3", { class: "widget-title" });
+    this.body = el("div", { class: "explorer-body" });
     const place = el("button", { type: "button", class: "btn btn-primary", onclick: () => this.place() }, t("analytics_place"));
     const field = (label, s) => el("label", { class: "field" }, el("span", { class: "field-label" }, label), s.node);
     const form = el(
       "aside",
-      { class: "analytics-form", "aria-label": t("analytics_form") },
-      el("h2", {}, t("analytics_what")),
+      { class: "explorer-form", "aria-label": t("analytics_form") },
+      el("h3", {}, t("analytics_what")),
       field(t("analytics_table"), this.table),
       this.form.node,
       field(t("analytics_show"), this.showSel),
       field(t("widget_transform"), this.transformSel),
-      el("div", { class: "analytics-actions" }, place, el("button", { type: "button", class: "btn", onclick: () => this.save() }, icon("download"), t("export_result"))),
+      el("div", { class: "explorer-actions" }, place, el("button", { type: "button", class: "btn", onclick: () => this.save() }, icon("download"), t("export_result"))),
     );
-    const result = el("section", { class: "analytics-result" }, this.range.node, el("div", { class: "widget" }, el("header", { class: "widget-head" }, this.head, this.tools), this.body));
-    fill(app.body, el("div", { class: "analytics" }, form, result));
+    const out = el("section", { class: "explorer-out" }, el("header", { class: "widget-head" }, this.head, this.tools), this.body);
+    // The range over both columns: on a small laptop its buttons fit in one line.
+    this.node = el("div", { class: "explorer" }, this.range.node, form, out);
     this.run();
   }
 
-  same() {
-    return true;
+  /** Counted again: records of the workspace changed. */
+  refresh() {
+    if (this.form) this.soon();
   }
-
-  update() {}
 
   /** Tables the member reads, by section. */
   tables() {
@@ -188,8 +189,7 @@ export class AnalyticsScreen {
     for (const fn of this.cleanups.splice(0)) fn();
   }
 
-  /** The result as a widget block of a page the member sets up. */
-  /** What is shown, as CSV under the name the screen gives it. */
+  /** What is shown, as CSV under the name the builder gives it. */
   async save() {
     const q = this.question();
     if (q.error) return;
@@ -198,6 +198,7 @@ export class AnalyticsScreen {
     save(path, { params: [["title", this.name(q.query).slice(0, 120).trim()]], body: q.body, fallback: "analytics.csv" });
   }
 
+  /** The result as a widget block of a page the member sets up. */
   async place() {
     const q = this.question();
     if (q.error) return toast(q.error, { kind: "error" });

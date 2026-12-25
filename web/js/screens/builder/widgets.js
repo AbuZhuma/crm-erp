@@ -76,7 +76,7 @@ export async function addWidget(b, id, page = null, at = null) {
   const only = def.targets.length ? onlyTargets(b, def) : {};
   const answer = only ? { targets: only } : await targetsDialog(b, def, { hint: t("widget_targets_hint"), confirm: t("cat_to_page") });
   if (!answer || typeof answer !== "object") return;
-  const block = { widget: id, targets: answer.targets, width: 2 };
+  const block = { widget: id, targets: answer.targets, width: WIDE.has(def.widget_kind) ? 4 : 2 };
   const key = fieldSeriesTarget(def);
   if (key) {
     const got = await fieldDialog(store, answer.targets[key]);
@@ -147,7 +147,10 @@ function targetsSetting(b, def, block, save) {
 }
 
 const reads = (store, def) => store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.reads ?? null;
-const ownKind = (store, def) => reads(store, def) !== null;
+/** A widget that finds its tables and may leave some out; the report builder finds none. */
+const ownKind = (store, def) => (reads(store, def)?.length ?? 0) > 0;
+/** Kinds that need the whole width of a page. */
+const WIDE = new Set(["core.explorer"]);
 
 /** A widget that finds its tables: which of them it shows. */
 function skipSetting(store, def, block, save) {

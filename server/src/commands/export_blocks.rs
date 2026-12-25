@@ -1,4 +1,4 @@
-//! Exports of analytics (docs/027): a block of a page or a result of the analytics screen
+//! Exports of analytics (docs/027): a block of a page or a result of the report builder
 //! as CSV, a whole page as an Excel file. What is counted, and who may see it, is exactly
 //! what the block's data API answers; this only names and lays it out.
 
@@ -129,7 +129,7 @@ fn csv_file(t: &Table) -> File {
     }
 }
 
-/// `POST /collections/{id}/query/export?title=`: a result of the analytics screen as CSV,
+/// `POST /collections/{id}/query/export?title=`: a result of the report builder as CSV,
 /// named as the screen names it.
 pub fn query_csv(
     conn: &Connection,

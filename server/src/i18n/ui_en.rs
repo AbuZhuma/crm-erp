@@ -800,7 +800,6 @@ pub const UI: &[(&str, &str)] = &[
     ("widget_transform_none", "values"),
     ("widget_transform_cumulative", "running total"),
     ("widget_transform_avg7", "average of 7 points"),
-    ("analytics", "Analytics"),
     ("analytics_empty", "No tables"),
     ("analytics_empty_text", "Analytics counts over the tables of sections. Once the workspace has tables you read, they are here."),
     ("analytics_form", "What to count"),

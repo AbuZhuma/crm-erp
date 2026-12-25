@@ -267,7 +267,7 @@ pub fn or_reason(r: Result<Json, ApiError>) -> Result<Json, ApiError> {
     }
 }
 
-/// A question of the analytics screen (docs/027): what to count in a table, chosen on
+/// A question of the report builder (docs/027, 036): what to count in a table, chosen on
 /// screen, with the period and range of a metric.
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]

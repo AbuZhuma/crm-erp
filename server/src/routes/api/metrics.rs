@@ -34,7 +34,7 @@ pub async fn block_data(
     .await
 }
 
-/// What the analytics screen counts in a table.
+/// What the report builder counts in a table.
 pub async fn query_collection(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,

@@ -35,6 +35,8 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
     ("core.share", "share", Data::Metrics),
     ("core.countdown", "countdown", Data::Records),
     ("core.list", "list", Data::Records),
+    // The report builder (docs/036): it asks the metrics API itself, over any table.
+    ("core.explorer", "explorer", Data::Own(&[])),
     ("today.header", "today-head", Data::Own(&["today.task"])),
     ("today.timeline", "today-tasks", Data::Own(&["today.task"])),
     ("today.checklist", "today-tasks", Data::Own(&["today.task"])),

@@ -1,5 +1,5 @@
 //! A block's numbers as a table (docs/027), the one shape every export is written from:
-//! a CSV of one block or of a result of the analytics screen, a sheet of a page's Excel
+//! a CSV of one block or of a result of the report builder, a sheet of a page's Excel
 //! file. Numbers stay exact, as the API writes them; only names are added.
 
 use chrono::NaiveDate;

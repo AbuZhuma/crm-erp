@@ -1,7 +1,7 @@
 //! The metric engine through the API (docs/027): quarters, weekdays and hours, a second
 //! breakdown, a day's average and the best day, the range before, running totals, all
-//! the time, goals on a widget, plan and fact of duties, and a question of the analytics
-//! screen.
+//! the time, goals on a widget, plan and fact of duties, a question of the report
+//! builder, and the Analytics section template that holds it.
 
 use axum::http::Method;
 use serde_json::{json, Value as Json};
@@ -160,7 +160,7 @@ async fn the_engine_counts_time_every_way() {
         ["10800".to_string(), "2400".to_string()]
     );
 
-    // The analytics screen's own question: count by hour of sessions longer than 20 min.
+    // The report builder's own question: count by hour of sessions longer than 20 min.
     let q = a
         .post(
             &format!("/workspaces/{ws}/collections/{sessions}/query"),
@@ -337,4 +337,67 @@ async fn plan_and_fact_of_duties() {
         ))
         .await;
     assert_eq!(r.code(), "invalid_range");
+}
+
+#[tokio::test]
+async fn the_analytics_section_template_holds_the_report_builder() {
+    let app = TestApp::new("report-builder").await;
+    let a = app.user("AZ-00000001").await;
+    let ws = a
+        .post("/workspaces", json!({ "name": "Reports" }))
+        .await
+        .ok();
+    let ws = id(&ws);
+    let made = a
+        .post(
+            &format!("/workspaces/{ws}/sections/from-template"),
+            json!({ "template": "dashboard.analytics" }),
+        )
+        .await
+        .ok();
+    assert_eq!(made["section"]["name"], "Аналитика", "{made}");
+    assert_eq!(made["collections"], json!([]), "{made}");
+    let page = &made["pages"][0];
+    assert_eq!(page["name"], "Отчёт");
+    assert_eq!(
+        page["blocks"],
+        json!([{ "widget": "core.report", "targets": {}, "width": 4 }]),
+    );
+
+    // It reads nothing as a block: the builder asks the metrics API itself.
+    let base = format!("/workspaces/{ws}/pages/{}", id(page));
+    let d = a.get(&format!("{base}/blocks/0/data")).await.ok();
+    assert_eq!(d["series"], json!([]), "{d}");
+
+    // Nothing of a metric widget's own settings applies to it.
+    for bad in [
+        json!({ "period": "month" }),
+        json!({ "from": "2026-12-01", "to": "2026-12-31" }),
+        json!({ "field": { "date": "created_at", "op": "count" } }),
+        json!({ "chart": "bar" }),
+    ] {
+        let mut block = json!({ "widget": "core.report", "targets": {}, "width": 4 });
+        block
+            .as_object_mut()
+            .unwrap()
+            .extend(bad.as_object().unwrap().clone());
+        let r = a
+            .patch(
+                &base,
+                json!({ "revision": page["revision"], "blocks": [block] }),
+            )
+            .await;
+        assert_eq!(r.code(), "invalid_block", "{bad}: {}", r.body);
+    }
+
+    let catalog = a.get("/catalog").await.ok();
+    let kind = catalog["widget_kinds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["id"] == "core.explorer")
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(kind["module"], "js/kinds/explorer.js", "{kind}");
+    assert_eq!(kind["title"]["ru"], "Конструктор отчёта", "{kind}");
 }

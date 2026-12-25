@@ -121,7 +121,7 @@ async fn blocks_pages_and_questions_go_to_files() {
     );
     assert!(csv.contains("\r\nИтого,0,0,"), "{csv}");
 
-    // The analytics screen: a question in the body, its name in the address.
+    // The report builder: a question in the body, its name in the address.
     let q = json!({ "op": "sum", "field": "duration", "date": "start", "by": "direction", "from": "2026-12-01", "to": "2026-12-31" });
     let r = a
         .post(
