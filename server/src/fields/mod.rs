@@ -11,6 +11,7 @@ mod choice;
 mod clock;
 mod currency;
 mod def;
+pub mod file;
 mod member;
 mod money;
 mod multi;
@@ -154,6 +155,10 @@ pub trait FieldType: Send + Sync {
     fn is_member(&self) -> bool {
         false
     }
+    /// For `core.file`: the value lists uploaded files (docs/034).
+    fn is_file(&self) -> bool {
+        false
+    }
 }
 
 type Build = fn(&Options) -> Result<Box<dyn FieldType>, String>;
@@ -176,6 +181,7 @@ pub const TYPES: &[(&str, Build)] = &[
     ("core.member", member::member),
     ("core.time", clock::clock),
     ("core.repeat", repeat::repeat),
+    ("core.file", file::file),
 ];
 
 pub fn build(type_id: &str, options: &Options) -> Result<Box<dyn FieldType>, String> {
@@ -193,6 +199,7 @@ fn least_options(type_id: &str) -> Options {
             options: Some(vec![Choice {
                 id: "a".into(),
                 title: Title::Plain("a".into()),
+                closed: false,
             }]),
             ..Options::default()
         },

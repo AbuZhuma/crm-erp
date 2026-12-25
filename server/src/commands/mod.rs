@@ -31,6 +31,7 @@ mod export_table;
 mod export_xlsx;
 pub mod feed;
 pub mod field_values;
+pub mod files;
 pub mod forms;
 pub mod goals;
 pub mod grants;
@@ -100,6 +101,8 @@ pub struct Env {
     pub max_own_workspaces: i64,
     /// For accounts first seen through an invitation.
     pub default_timezone: String,
+    /// Uploaded files (docs/034).
+    pub files: crate::files::Store,
 }
 
 /// Who sends a command or a query.

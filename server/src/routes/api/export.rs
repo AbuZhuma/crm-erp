@@ -146,7 +146,12 @@ fn download(f: File) -> axum::response::Response {
 }
 
 /// `attachment` with the name in UTF-8 (RFC 6266) and a plain fallback.
-fn disposition(name: &str) -> String {
+pub(super) fn disposition(name: &str) -> String {
+    named("attachment", name)
+}
+
+/// `kind` (`attachment` or `inline`) with the name in both forms.
+pub(super) fn named(kind: &str, name: &str) -> String {
     let plain: String = name
         .chars()
         .map(|c| {
@@ -165,7 +170,7 @@ fn disposition(name: &str) -> String {
             encoded.push_str(&format!("%{b:02X}"));
         }
     }
-    format!("attachment; filename=\"{plain}\"; filename*=UTF-8''{encoded}")
+    format!("{kind}; filename=\"{plain}\"; filename*=UTF-8''{encoded}")
 }
 
 #[cfg(test)]

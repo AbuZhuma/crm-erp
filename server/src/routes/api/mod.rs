@@ -10,6 +10,7 @@ mod builder;
 mod catalog;
 mod discovery;
 mod export;
+mod files;
 mod live;
 mod locks;
 mod me;

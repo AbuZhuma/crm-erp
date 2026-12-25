@@ -11,6 +11,7 @@ pub mod collections;
 pub mod commands;
 pub mod extra;
 pub mod field_values;
+pub mod files;
 pub mod forms;
 pub mod grants;
 pub mod jobs;

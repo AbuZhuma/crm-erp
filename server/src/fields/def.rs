@@ -55,6 +55,9 @@ impl Title {
 pub struct Choice {
     pub id: String,
     pub title: Title,
+    /// In this state a deadline no longer burns (docs/034): «Сегодня» leaves it out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub closed: bool,
 }
 
 /// Type options. Each type says which of them it accepts; any other set option is an error.
@@ -82,6 +85,12 @@ pub struct Options {
     /// Choices: people may add their own values besides the options (docs/027).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub open: Option<bool>,
+    /// Files: more than one (docs/034).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub multiple: Option<bool>,
+    /// Files: kinds taken, such as `pdf` and `image`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accept: Option<Vec<String>>,
 }
 
 impl Options {
@@ -102,6 +111,8 @@ impl Options {
         add("options", self.options.is_some());
         add("target", self.target.is_some());
         add("open", self.open.is_some());
+        add("multiple", self.multiple.is_some());
+        add("accept", self.accept.is_some());
         set
     }
 

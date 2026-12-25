@@ -8,6 +8,7 @@ mod course;
 mod export;
 mod field_types;
 mod fields;
+mod files;
 mod finance;
 mod jobs;
 mod limits;

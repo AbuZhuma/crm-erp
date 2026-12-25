@@ -326,6 +326,15 @@ pub(super) fn cell(plan: &Plan, c: &Column, item: &Json) -> (String, bool) {
             })
             .unwrap_or_default(),
         "core.member" => member(plan, v),
+        "core.file" => v
+            .as_array()
+            .map(|l| {
+                l.iter()
+                    .filter_map(|f| f["name"].as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
+            .unwrap_or_default(),
         "core.money" => format!("{} {}", plain(&v["amount"]), plain(&v["currency"])),
         "core.bool" => match (v.as_bool(), plan.lang.as_str()) {
             (Some(true), "en") => "yes".into(),

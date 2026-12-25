@@ -360,3 +360,45 @@ fn a_currency_is_picked_from_iso_4217() {
     assert!(def_error("core.currency", json!({ "currencies": ["ABC"] })).contains("ISO 4217"));
     assert!(def_error("core.currency", json!({ "max_len": 3 })).contains("max_len"));
 }
+
+#[test]
+fn files_keep_whole_descriptions_within_their_options() {
+    let one = field("core.file", json!({ "accept": ["image"] }));
+    let png = json!({ "id": "01890a5d-ac96-774b-bcce-b302099a8057", "name": "a.png", "size": 10, "type": "image/png" });
+    let pdf = json!({ "id": "01890a5d-ac96-774b-bcce-b302099a8058", "name": "a.pdf", "size": 10, "type": "application/pdf" });
+    assert_eq!(one.canonical(&json!([png])).unwrap(), json!([png]));
+    assert_eq!(one.canonical(&json!([pdf])).unwrap_err().code, "file_type");
+    assert_eq!(
+        one.canonical(&json!([png, png])).unwrap_err().code,
+        "too_many_files"
+    );
+    assert_eq!(
+        one.canonical(&json!(["01890a5d-ac96-774b-bcce-b302099a8057"]))
+            .unwrap_err()
+            .code,
+        "invalid_value",
+        "IDs are completed by the commands first"
+    );
+    let many = field("core.file", json!({ "multiple": true }));
+    assert_eq!(
+        many.canonical(&json!([png, pdf])).unwrap(),
+        json!([png, pdf])
+    );
+    assert_eq!(
+        many.canonical(&json!([png, png])).unwrap_err().code,
+        "invalid_value",
+        "twice"
+    );
+    assert!(many.canonical(&json!([])).unwrap().is_null());
+    assert!(build(
+        "core.file",
+        &serde_json::from_value(json!({ "accept": ["docx"] })).unwrap()
+    )
+    .is_err());
+    assert!(build(
+        "core.file",
+        &serde_json::from_value(json!({ "options": [] })).unwrap()
+    )
+    .is_err());
+    assert_eq!(many.ty.ops(), &[Op::Empty, Op::NotEmpty]);
+}

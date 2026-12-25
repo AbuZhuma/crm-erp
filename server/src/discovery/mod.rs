@@ -7,6 +7,7 @@
 
 mod actions;
 mod builder;
+mod files;
 mod metrics;
 mod objects;
 mod people;
@@ -268,6 +269,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     actions::add(&mut doc);
     metrics::add(&mut doc);
     today::add(&mut doc);
+    files::add(&mut doc);
     stopwatch::add(&mut doc);
     rules::add(&mut doc);
     people::add(&mut doc);

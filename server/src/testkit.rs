@@ -64,11 +64,15 @@ pub fn enc(s: &str) -> String {
 }
 
 pub fn config(name: &str) -> Config {
+    let dir = std::env::temp_dir().join(format!("crm-api-{name}-{}", std::process::id()));
     Config {
         bind: "127.0.0.1:0".into(),
-        database_path: std::env::temp_dir()
-            .join(format!("crm-api-{name}-{}", std::process::id()))
-            .join("crm.db"),
+        database_path: dir.join("crm.db"),
+        files: crate::files::Store {
+            dir: dir.join("files"),
+            max_file: 64 * 1024,
+            max_workspace: 256 * 1024,
+        },
         static_dir: Path::new(env!("CARGO_MANIFEST_DIR")).join("../web"),
         public_url: "http://localhost:8080".into(),
         accounts_url: MOCK.into(),
@@ -220,6 +224,43 @@ impl Client<'_> {
         let body = body.map(|b| ("application/json", b.to_string()));
         self.send_to(method, &format!("/api/v1{path}"), body, key)
             .await
+    }
+
+    /// One file as a browser uploads it: multipart with the part `file`.
+    pub async fn upload(&self, path: &str, name: &str, bytes: &[u8]) -> Resp {
+        let boundary = "crm-test-boundary";
+        let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").into_bytes();
+        body.extend_from_slice(bytes);
+        body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+        let mut req = Request::builder()
+            .method(Method::POST)
+            .uri(format!("/api/v1{path}"));
+        match &self.auth {
+            Auth::Session(t) => req = req.header(header::COOKIE, format!("{SESSION_COOKIE}={t}")),
+            Auth::Token(t) => req = req.header(header::AUTHORIZATION, format!("Bearer {t}")),
+            Auth::None => {}
+        }
+        req = req.header(
+            header::CONTENT_TYPE,
+            format!("multipart/form-data; boundary={boundary}"),
+        );
+        let resp = self
+            .app
+            .router
+            .clone()
+            .oneshot(req.body(Body::from(body)).unwrap())
+            .await
+            .unwrap();
+        let status = resp.status();
+        let headers = resp.headers().clone();
+        let bytes = to_bytes(resp.into_body(), 64 << 20).await.unwrap();
+        let body = serde_json::from_slice(&bytes).unwrap_or(Json::Null);
+        Resp {
+            status,
+            headers,
+            body,
+            raw: bytes.to_vec(),
+        }
     }
 
     /// A page of the interface (no `/api/v1` prefix), as a browser on this site asks.

@@ -241,3 +241,23 @@ body.is-dragging.is-drag-blocked, body.is-dragging.is-drag-blocked * { cursor: n
   pointer-events: none;
 }
 .drag-handle { touch-action: none; color: var(--c-text-muted); }
+
+/* Files of a record (docs/034): links with sizes, a zone to pick or drop more */
+.file-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.file-item { display: flex; align-items: center; gap: var(--s2); min-height: 26px; }
+.file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-size { flex: none; font-size: var(--fs-sm); }
+.file-download { flex: none; padding: 0 var(--s1); text-decoration: none; }
+.file-remove { width: 26px; height: 26px; margin-left: auto; }
+.file-field { display: flex; flex-direction: column; gap: var(--s2); }
+.file-zone { display: flex; align-items: center; gap: var(--s2); padding: var(--s2); border: 1px dashed var(--c-border-strong); border-radius: var(--radius); }
+.file-zone.is-over { border-color: var(--c-accent); background: var(--c-selected); }
+.file-zone[hidden] { display: none; }
+.file-input { display: none; }
+.file-uploading { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-sm); }
+.file-uploading progress { flex: 1; max-width: 200px; }
+.file-note:empty { display: none; }
+.file-note { margin: 0; font-size: var(--fs-sm); }
+.field-readonly .file-list { white-space: normal; }
+.file-viewer { display: flex; flex-direction: column; gap: var(--s3); align-items: center; }
+.file-viewer img { max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid var(--c-border); }

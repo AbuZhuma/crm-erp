@@ -7,6 +7,7 @@ use rusqlite::Connection;
 use serde_json::{Map, Value as Json};
 use std::sync::Arc;
 
+use super::files::{self, Writer};
 use crate::db::collections::{self, Collection};
 use crate::db::members;
 use crate::db::records::{self, Record};
@@ -150,24 +151,50 @@ pub struct NewValues {
     pub columns: Vec<Sql>,
     /// User fields with a value.
     pub extra: Map<String, Json>,
+    /// File fields with files: `(fields.<id> or extra.<id>, value)` (docs/034).
+    pub files: Vec<(String, Json)>,
+}
+
+/// A value as sent; for a file field, the uploads it names checked and completed.
+fn incoming(
+    conn: &Connection,
+    who: &Writer,
+    f: &Field,
+    name: &str,
+    raw: &Json,
+) -> Result<Json, ApiError> {
+    if f.ty.is_file() {
+        files::resolve(conn, who, name, raw)
+    } else {
+        Ok(raw.clone())
+    }
 }
 
 pub fn for_create(
     conn: &Connection,
     reg: &Registry,
-    ws_id: &str,
+    who: &Writer,
     t: &Target,
     fields_in: &Map<String, Json>,
     extra_in: &Map<String, Json>,
 ) -> Result<NewValues, ApiError> {
+    let ws_id = who.ws_id;
     unknown_keys(fields_in, &t.schema.fields, "fields.")?;
     unknown_keys(extra_in, &t.user_fields, "extra.")?;
     let mut fields = Map::new();
     let mut columns = Vec::new();
+    let mut with_files = Vec::new();
     for f in &t.schema.fields {
         let name = format!("fields.{}", f.id());
+        let raw = incoming(
+            conn,
+            who,
+            f,
+            &name,
+            fields_in.get(f.id()).unwrap_or(&Json::Null),
+        )?;
         let v = f
-            .canonical(fields_in.get(f.id()).unwrap_or(&Json::Null))
+            .canonical(&raw)
             .map_err(|e| field_error(e, name.clone()))?;
         if v.is_null() && f.def.required {
             return Err(ApiError::invalid("required", "a value is required").field(name));
@@ -175,13 +202,23 @@ pub fn for_create(
         check_ref(conn, reg, ws_id, f, &v, &name)?;
         check_member(conn, ws_id, f, &v, &name)?;
         columns.extend(columns_of(f, &v)?);
+        if f.ty.is_file() && !v.is_null() {
+            with_files.push((name, v.clone()));
+        }
         fields.insert(f.id().to_string(), v);
     }
     let mut extra = Map::new();
     for f in &t.user_fields {
         let name = format!("extra.{}", f.id());
+        let raw = incoming(
+            conn,
+            who,
+            f,
+            &name,
+            extra_in.get(f.id()).unwrap_or(&Json::Null),
+        )?;
         let v = f
-            .canonical(extra_in.get(f.id()).unwrap_or(&Json::Null))
+            .canonical(&raw)
             .map_err(|e| field_error(e, name.clone()))?;
         if v.is_null() {
             if f.def.required {
@@ -191,12 +228,16 @@ pub fn for_create(
         }
         check_ref(conn, reg, ws_id, f, &v, &name)?;
         check_member(conn, ws_id, f, &v, &name)?;
+        if f.ty.is_file() {
+            with_files.push((name, v.clone()));
+        }
         extra.insert(f.id().to_string(), v);
     }
     Ok(NewValues {
         fields,
         columns,
         extra,
+        files: with_files,
     })
 }
 
@@ -210,6 +251,8 @@ pub struct Changed {
     pub extra_after: Map<String, Json>,
     /// The record's whole new `extra`, if any user field changed.
     pub new_extra: Option<Map<String, Json>>,
+    /// File fields that changed: `(key, before, after)` (docs/034).
+    pub files: Vec<(String, Json, Json)>,
 }
 
 impl Changed {
@@ -221,12 +264,13 @@ impl Changed {
 pub fn for_update(
     conn: &Connection,
     reg: &Registry,
-    ws_id: &str,
+    who: &Writer,
     t: &Target,
     old: &Record,
     fields_in: &Map<String, Json>,
     extra_in: &Map<String, Json>,
 ) -> Result<Changed, ApiError> {
+    let ws_id = who.ws_id;
     unknown_keys(fields_in, &t.schema.fields, "fields.")?;
     unknown_keys(extra_in, &t.user_fields, "extra.")?;
     let mut c = Changed::default();
@@ -237,8 +281,9 @@ pub fn for_update(
         .filter(|f| fields_in.contains_key(f.id()))
     {
         let name = format!("fields.{}", f.id());
+        let raw = incoming(conn, who, f, &name, &fields_in[f.id()])?;
         let v = f
-            .canonical(&fields_in[f.id()])
+            .canonical(&raw)
             .map_err(|e| field_error(e, name.clone()))?;
         let prev = old.fields.get(f.id()).cloned().unwrap_or_default();
         if v == prev {
@@ -252,6 +297,9 @@ pub fn for_update(
         for (col, val) in f.column_names().into_iter().zip(columns_of(f, &v)?) {
             c.sets.push((col, val));
         }
+        if f.ty.is_file() {
+            c.files.push((name.clone(), prev.clone(), v.clone()));
+        }
         c.before.insert(f.id().to_string(), prev);
         c.after.insert(f.id().to_string(), v);
     }
@@ -262,8 +310,9 @@ pub fn for_update(
         .filter(|f| extra_in.contains_key(f.id()))
     {
         let name = format!("extra.{}", f.id());
+        let raw = incoming(conn, who, f, &name, &extra_in[f.id()])?;
         let v = f
-            .canonical(&extra_in[f.id()])
+            .canonical(&raw)
             .map_err(|e| field_error(e, name.clone()))?;
         let prev = old.extra.get(f.id()).cloned().unwrap_or_default();
         if v == prev {
@@ -274,6 +323,9 @@ pub fn for_update(
         }
         check_ref(conn, reg, ws_id, f, &v, &name)?;
         check_member(conn, ws_id, f, &v, &name)?;
+        if f.ty.is_file() {
+            c.files.push((name.clone(), prev.clone(), v.clone()));
+        }
         if v.is_null() {
             extra.remove(f.id());
         } else {

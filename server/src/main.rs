@@ -13,6 +13,7 @@ mod discovery;
 mod error;
 mod events;
 mod fields;
+mod files;
 mod i18n;
 mod jobs;
 mod live;
@@ -60,6 +61,13 @@ async fn main() -> anyhow::Result<()> {
     );
     let bind = config.bind.clone();
     let state = AppState::new(config, db, registry)?;
+    // Uploads never attached, left from before a restart (docs/034).
+    let env = state.env();
+    let stale = state
+        .db
+        .write(move |tx| commands::files::take_stale(tx, &env).map_err(anyhow::Error::from))
+        .await?;
+    files::remove_all(&stale);
     let app = app::router(state);
 
     let listener = tokio::net::TcpListener::bind(&bind).await?;

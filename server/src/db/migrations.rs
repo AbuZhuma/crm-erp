@@ -294,6 +294,26 @@ const MIGRATIONS: &[&str] = &[
     "",
     // 12: code, see `CODE`.
     "",
+    // 13: uploaded files (docs/034). A file is uploaded first and attached to a record's
+    // field when the record is saved; removed from the field it is marked deleted, so the
+    // record's history can bring it back. The bytes are on disk, not here.
+    "CREATE TABLE files (
+         id TEXT PRIMARY KEY,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         name TEXT NOT NULL,
+         type TEXT NOT NULL,                   -- told by the first bytes
+         size INTEGER NOT NULL,                -- bytes
+         sha256 TEXT NOT NULL,
+         uploaded_by TEXT NOT NULL REFERENCES members(id),
+         created_at INTEGER NOT NULL,
+         collection_id TEXT,                   -- where it is attached; NULL until saved
+         record_id TEXT,
+         field TEXT,                           -- `fields.<id>` or `extra.<id>`
+         deleted_at INTEGER
+     ) STRICT;
+     CREATE INDEX files_workspace ON files(workspace_id);
+     CREATE INDEX files_record ON files(record_id) WHERE record_id IS NOT NULL;
+     CREATE INDEX files_unattached ON files(created_at) WHERE record_id IS NULL;",
 ];
 
 /// A migration written in code.

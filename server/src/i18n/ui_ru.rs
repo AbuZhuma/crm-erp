@@ -863,6 +863,17 @@ pub const UI: &[(&str, &str)] = &[
     ("err_invalid_metric", "Показатель нельзя посчитать по этой таблице"),
     ("err_invalid_range", "Слишком длинный или неверный диапазон дат"),
     ("err_invalid_block", "Блок настроен не до конца"),
+    // Files (docs/034)
+    ("file_pick", "Выбрать файлы"),
+    ("file_drop", "или перетащите сюда"),
+    ("file_download", "Скачать"),
+    ("file_remove", "Убрать файл «{name}»"),
+    ("file_offline", "Нет связи: файлы загрузятся, когда она появится. Попробуйте позже."),
+    ("file_too_many", "Здесь не больше {n} файлов"),
+    ("file_uploading", "Файл ещё загружается"),
+    ("size_b", "Б"),
+    ("size_kb", "КБ"),
+    ("size_mb", "МБ"),
     // Export (docs/023)
     ("export_block", "Скачать CSV"),
     ("export_result", "Скачать CSV"),

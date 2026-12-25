@@ -13,6 +13,7 @@ import choice from "./choice.js";
 import ref from "./ref.js";
 import member from "./member.js";
 import repeat from "./repeat.js";
+import file from "./file.js";
 
 const TYPES = {
   "core.text": text.text,
@@ -31,6 +32,7 @@ const TYPES = {
   "core.member": member,
   "core.time": time.clock,
   "core.repeat": repeat,
+  "core.file": file,
 };
 
 /** A type this client does not know is shown as text and not edited. */

@@ -863,6 +863,17 @@ pub const UI: &[(&str, &str)] = &[
     ("err_invalid_metric", "The metric cannot be counted over this table"),
     ("err_invalid_range", "The range of dates is too long or wrong"),
     ("err_invalid_block", "The block is not set up fully"),
+    // Files (docs/034)
+    ("file_pick", "Choose files"),
+    ("file_drop", "or drop them here"),
+    ("file_download", "Download"),
+    ("file_remove", "Remove the file “{name}”"),
+    ("file_offline", "No connection: files are uploaded once it is back. Try again later."),
+    ("file_too_many", "At most {n} files here"),
+    ("file_uploading", "A file is still uploading"),
+    ("size_b", "B"),
+    ("size_kb", "KB"),
+    ("size_mb", "MB"),
     // Export (docs/023)
     ("export_block", "Download CSV"),
     ("export_result", "Download CSV"),

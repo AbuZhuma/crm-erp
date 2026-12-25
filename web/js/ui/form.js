@@ -68,8 +68,10 @@ export class RecordForm {
         if (!control.contains(e.relatedTarget)) this.check(row);
       });
     } else {
-      const shown = formatValue(field, this.initial(field), ctx);
-      control = el("div", { class: "field-readonly" }, shown || "—");
+      // A type may show its value as more than text: files as links (docs/034).
+      const view = typeOf(field.type).view?.(this.initial(field), ctx);
+      const shown = view ?? (formatValue(field, this.initial(field), ctx) || "—");
+      control = el("div", { class: "field-readonly" }, shown);
       const later = typeOf(field.type).async;
       if (later && this.initial(field)) later(this.initial(field), ctx).then((s) => (control.textContent = s));
     }

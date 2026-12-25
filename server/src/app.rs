@@ -110,6 +110,7 @@ fn env_of(
         metrics: metrics.clone(),
         max_own_workspaces: config.max_own_workspaces,
         default_timezone: config.default_timezone.name().to_string(),
+        files: config.files.clone(),
     }
 }
 

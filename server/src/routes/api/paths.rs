@@ -1,13 +1,14 @@
 //! Every method of `/api/v1` and its handler.
 
 use axum::{
+    extract::DefaultBodyLimit,
     routing::{delete, get, patch, post, put},
     Router,
 };
 
 use super::{
-    access, actions, builder, catalog, discovery, export, live, locks, me, members, metrics, org,
-    processes, records, rules, stopwatch, structure, today, workspaces,
+    access, actions, builder, catalog, discovery, export, files, live, locks, me, members, metrics,
+    org, processes, records, rules, stopwatch, structure, today, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -255,6 +256,12 @@ pub fn router() -> Router<AppState> {
             get(export::block_csv),
         )
         .route(&format!("{ws}/pages/{{id}}/export"), get(export::page_xlsx))
+        // The upload counts its bytes itself, against MAX_FILE_MB (docs/034).
+        .route(
+            &format!("{ws}/files"),
+            post(files::upload).layer(DefaultBodyLimit::disable()),
+        )
+        .route(&format!("{ws}/files/{{id}}"), get(files::download))
         .route(
             &format!("{ws}/collections/{{id}}/values/{{field}}"),
             get(records::used_values),

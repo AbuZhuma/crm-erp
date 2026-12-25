@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
 use super::access::{self, set_keys, Access, Need};
+use super::files::Writer;
 use super::values::{self, Target};
 use super::{check_revision, Caller, Entry, Env, Journal};
 use crate::access::atoms::{RECORDS_CREATE, RECORDS_UPDATE};
@@ -69,11 +70,16 @@ pub fn insert(
     input: &CreateInput,
 ) -> Result<Record, ApiError> {
     let fields = super::states::on_create(reg, t, &input.fields)?;
-    let v = values::for_create(conn, reg, &a.ws.id, t, &fields, &input.extra)?;
     let id = match &input.id {
         Some(raw) => client_id(conn, raw, j.now)?,
         None => new_id(),
     };
+    let who = Writer {
+        ws_id: &a.ws.id,
+        member_id: &a.member_id,
+        record_id: &id,
+    };
+    let v = values::for_create(conn, reg, &who, t, &fields, &input.extra)?;
     let extra = Json::Object(v.extra.clone()).to_string();
     records::insert(
         conn,
@@ -88,6 +94,9 @@ pub fn insert(
             extra,
         },
     )?;
+    for (key, value) in &v.files {
+        super::files::link(conn, &t.coll.id, &id, key, &Json::Null, value, j.now)?;
+    }
     super::timers::created(conn, reg, t, &id, j.now)?;
     let mut after = json!({ "fields": strip_nulls(v.fields) });
     if !v.extra.is_empty() {
@@ -223,7 +232,12 @@ pub fn update(
         ));
     }
     check_revision(old.revision, input.revision)?;
-    let c = values::for_update(conn, &env.reg, ws_id, &t, &old, &input.fields, &input.extra)?;
+    let who = Writer {
+        ws_id,
+        member_id: &a.member_id,
+        record_id: id,
+    };
+    let c = values::for_update(conn, &env.reg, &who, &t, &old, &input.fields, &input.extra)?;
     if c.is_empty() {
         return Ok(shown(&a, &t, old));
     }
@@ -248,6 +262,9 @@ pub fn update(
     )?;
     if !applied {
         return Err(anyhow::anyhow!("record {id} changed inside the write lock").into());
+    }
+    for (key, before, after) in &c.files {
+        super::files::link(conn, &t.coll.id, id, key, before, after, j.now)?;
     }
     let (mut before, mut after) = (json!({}), json!({}));
     if !c.after.is_empty() {
