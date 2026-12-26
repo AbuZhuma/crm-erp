@@ -146,6 +146,9 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .dialog-head { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--c-border); }
 .dialog-title { font-size: var(--fs-md); }
 .dialog-body { padding: var(--s4); overflow-y: auto; }
+/* A dialog body of several parts one under another: a note, fields, checkboxes. */
+.dialog-stack { display: flex; flex-direction: column; gap: var(--s3); }
+.dialog-stack > p { margin: 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 1px solid var(--c-border); }
 
 /* Notices ------------------------------------------------------------------------------------ */

@@ -29,6 +29,8 @@
 .tpl-text { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .tpl-meta { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .home-limit { margin: var(--s2) 0 0; font-size: var(--fs-sm); }
+.home-load > .text-muted { margin: 0 0 var(--s3); }
+.home-problems { margin: var(--s1) 0 0; padding-left: var(--s4); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .home-subtitle { font-size: var(--fs-md); margin-top: var(--s2); }
 
 .ws-list {

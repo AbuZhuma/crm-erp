@@ -1,0 +1,133 @@
+//! Checks of a workspace file against this server's packages (docs/046): every schema
+//! and field the file uses is here with the same type, and what the structure names
+//! (processes, actions, rules, views, widgets, permissions) exists. JSON kept in columns
+//! must read as the server reads it.
+
+use std::collections::BTreeMap;
+
+use serde::de::DeserializeOwned;
+use serde_json::Value as Json;
+
+use super::format::{Manifest, Problems, Structure};
+use super::remap::is_id;
+use crate::access::atoms;
+use crate::db::collections::{parse_fields, Attached, AttachedAction};
+use crate::db::transfer::Row;
+use crate::packages::Registry;
+use crate::views::{Group, PageBlock};
+
+pub fn schemas(reg: &Registry, m: &Manifest, p: &mut Problems) {
+    for (id, sigs) in &m.schemas {
+        let Some(s) = reg.schema(id) else {
+            p.add("manifest", format!("schema `{id}` is not on this server"));
+            continue;
+        };
+        for sig in sigs {
+            match s.fields.iter().find(|f| f.id() == sig.id) {
+                None => p.add(
+                    "manifest",
+                    format!("field `{id}.{}` is not on this server", sig.id),
+                ),
+                Some(f) if f.def.type_id != sig.type_id => p.add(
+                    "manifest",
+                    format!(
+                        "field `{id}.{}` is `{}` here and `{}` in the file",
+                        sig.id, f.def.type_id, sig.type_id
+                    ),
+                ),
+                Some(_) => {}
+            }
+        }
+    }
+}
+
+fn text<'r>(row: &'r Row, key: &str) -> &'r str {
+    row.get(key).and_then(Json::as_str).unwrap_or_default()
+}
+
+/// A column that keeps JSON, read as the server reads it.
+fn parsed<T: DeserializeOwned>(row: &Row, key: &str, at: &str, p: &mut Problems) -> Option<T> {
+    match serde_json::from_str(text(row, key)) {
+        Ok(v) => Some(v),
+        Err(e) => {
+            p.add(format!("{at}.{key}"), e);
+            None
+        }
+    }
+}
+
+fn collection(reg: &Registry, m: &Manifest, row: &Row, at: &str, p: &mut Problems) {
+    let schema = text(row, "schema_id");
+    if !m.schemas.contains_key(schema) {
+        p.add(at, format!("schema `{schema}` is not in the manifest"));
+    }
+    if let Err(e) = parse_fields(text(row, "fields")) {
+        p.add(format!("{at}.fields"), e);
+    }
+    for a in parsed::<Vec<Attached>>(row, "processes", at, p).unwrap_or_default() {
+        if !reg.processes.contains_key(&a.process) {
+            p.add(at, format!("process `{}` is not on this server", a.process));
+        }
+    }
+    for a in parsed::<Vec<AttachedAction>>(row, "actions", at, p).unwrap_or_default() {
+        if !reg.actions.contains_key(&a.action) {
+            p.add(at, format!("action `{}` is not on this server", a.action));
+        }
+    }
+}
+
+fn page(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
+    for b in parsed::<Vec<PageBlock>>(row, "blocks", at, p).unwrap_or_default() {
+        match b {
+            PageBlock::View(v) if !reg.views.contains_key(&v.view) => {
+                p.add(at, format!("view `{}` is not on this server", v.view));
+            }
+            PageBlock::Widget(w) if !reg.widgets.contains_key(&w.widget) => {
+                p.add(at, format!("widget `{}` is not on this server", w.widget));
+            }
+            _ => {}
+        }
+    }
+}
+
+fn rule(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
+    let id = text(row, "rule");
+    if !reg.rules.contains_key(id) {
+        p.add(at, format!("rule `{id}` is not on this server"));
+    }
+    parsed::<BTreeMap<String, String>>(row, "targets", at, p);
+}
+
+fn role(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
+    for atom in parsed::<Vec<String>>(row, "permissions", at, p).unwrap_or_default() {
+        if !atoms::known(reg, &atom) {
+            p.add(at, format!("permission `{atom}` is not on this server"));
+        }
+    }
+}
+
+fn assignment(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
+    let id = text(row, "role_id");
+    if !is_id(id) && !reg.roles.contains_key(id) {
+        p.add(at, format!("role `{id}` is not on this server"));
+    }
+}
+
+pub fn structure(reg: &Registry, m: &Manifest, s: &Structure, p: &mut Problems) {
+    for (table, rows) in &s.tables {
+        for (n, row) in rows.iter().enumerate() {
+            let at = format!("{table}.{n}");
+            match table.as_str() {
+                "collections" => collection(reg, m, row, &at, p),
+                "pages" => page(reg, row, &at, p),
+                "forms" => {
+                    parsed::<Vec<Group>>(row, "layout", &at, p);
+                }
+                "rules" => rule(reg, row, &at, p),
+                "roles" => role(reg, row, &at, p),
+                "role_assignments" => assignment(reg, row, &at, p),
+                _ => {}
+            }
+        }
+    }
+}

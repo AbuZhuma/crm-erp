@@ -27,6 +27,8 @@ pub struct Config {
     pub dev: bool,
     /// Uploaded files and their limits (docs/034).
     pub files: crate::files::Store,
+    /// Bytes a workspace file to load may have (docs/046).
+    pub max_import: u64,
 }
 
 fn var(key: &str) -> Option<String> {
@@ -87,6 +89,7 @@ impl Config {
             rate_limit_per_minute: number("RATE_LIMIT_PER_MINUTE", 1200)?,
             dev: var("DEV").is_some_and(|v| v == "1"),
             files,
+            max_import: mb("MAX_IMPORT_MB", 2048)?,
         };
         if !config.dev && !config.public_url.starts_with("https://") {
             bail!("PUBLIC_URL must be https outside DEV=1");

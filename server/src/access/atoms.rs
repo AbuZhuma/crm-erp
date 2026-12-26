@@ -14,6 +14,8 @@ const STEP_LEVEL: u8 = 2;
 /// An atom and the narrowest object it can be given on.
 pub const ATOMS: &[(&str, u8)] = &[
     ("workspace.configure", 0),
+    // The whole workspace into a file, or a copy of it (docs/046).
+    ("workspace.export", 0),
     ("members.invite", 0),
     ("members.manage", 0),
     ("positions.manage", 0),
@@ -34,6 +36,7 @@ pub const ATOMS: &[(&str, u8)] = &[
 ];
 
 pub const WORKSPACE_CONFIGURE: &str = "workspace.configure";
+pub const WORKSPACE_EXPORT: &str = "workspace.export";
 pub const MEMBERS_INVITE: &str = "members.invite";
 pub const MEMBERS_MANAGE: &str = "members.manage";
 pub const POSITIONS_MANAGE: &str = "positions.manage";

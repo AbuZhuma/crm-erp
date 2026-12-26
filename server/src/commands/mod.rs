@@ -61,6 +61,7 @@ pub mod templates;
 pub mod timers;
 pub mod today;
 mod today_plan;
+pub mod transfer;
 pub use today_plan::plan as today_plan;
 pub mod transitions;
 pub mod user_fields;

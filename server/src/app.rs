@@ -126,6 +126,10 @@ pub fn router(state: AppState) -> Router {
     let pages = Router::new()
         .route("/", get(routes::ui::home::show))
         .route("/workspaces/new", post(routes::ui::home::create))
+        .route(
+            "/workspaces/import",
+            post(routes::ui::home::import).layer(axum::extract::DefaultBodyLimit::disable()),
+        )
         .route("/w/{ws}", get(routes::ui::workspace::root))
         .route("/w/{ws}/restore", post(routes::ui::home::restore))
         .route("/w/{ws}/{*rest}", get(routes::ui::workspace::nested))

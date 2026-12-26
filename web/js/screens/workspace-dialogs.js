@@ -1,4 +1,4 @@
-// Renaming and archiving the workspace.
+// Renaming, archiving, downloading and copying the workspace (docs/046).
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -50,4 +50,60 @@ export async function archiveWorkspace(app) {
   } catch (e) {
     toast(errorText(e), { kind: "error" });
   }
+}
+
+function filesBox() {
+  const box = el("input", { type: "checkbox", class: "checkbox", checked: true });
+  return { box, node: el("label", { class: "check-row" }, box, el("span", {}, t("ws_export_files"))) };
+}
+
+/** The whole workspace as a `.crm` file, with the files of records or without. */
+export async function exportWorkspace(app) {
+  const { store } = app;
+  const files = filesBox();
+  await openDialog({
+    title: t("ws_export"),
+    body: el("div", { class: "dialog-stack" }, el("p", { class: "text-muted" }, t("ws_export_text")), files.node),
+    actions: [
+      { label: t("cancel") },
+      {
+        label: t("ws_export_go"),
+        primary: true,
+        run: () => {
+          const a = el("a", { href: `/api/v1${store.path(`/export?files=${files.box.checked}`)}`, download: "", hidden: true });
+          document.body.append(a);
+          a.click();
+          a.remove();
+        },
+      },
+    ],
+  });
+}
+
+/** A copy of the workspace made on the server; it opens when ready. */
+export async function copyWorkspace(app) {
+  const { store } = app;
+  const input = el("input", { class: "input input-wide", value: t("ws_copy_name", { name: store.ws.name }), maxlength: "100", "aria-label": t("name") });
+  const files = filesBox();
+  const error = el("div", { class: "field-error", role: "alert" });
+  await openDialog({
+    title: t("ws_copy"),
+    body: el("div", { class: "dialog-stack" }, el("p", { class: "text-muted" }, t("ws_copy_text")), el("label", { class: "field" }, el("span", { class: "field-label" }, t("name")), input), files.node, error),
+    actions: [
+      { label: t("cancel") },
+      {
+        label: t("ws_copy_go"),
+        primary: true,
+        run: async () => {
+          try {
+            const made = await api.post(store.path("/copy"), { name: input.value.trim(), files: files.box.checked });
+            location.href = `/w/${made.workspace.id}`;
+          } catch (e) {
+            error.textContent = errorText(e);
+            return false;
+          }
+        },
+      },
+    ],
+  });
 }

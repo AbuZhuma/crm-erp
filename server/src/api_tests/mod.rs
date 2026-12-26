@@ -31,4 +31,7 @@ mod rules;
 mod stopwatch;
 mod structure;
 mod today;
+mod transfer;
+mod transfer_bad;
+mod transfer_trip;
 mod ui;

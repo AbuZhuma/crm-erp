@@ -31,6 +31,7 @@ pub mod sections;
 pub mod sessions;
 pub mod stopwatches;
 pub mod tokens;
+pub mod transfer;
 pub mod users;
 pub mod workspaces;
 

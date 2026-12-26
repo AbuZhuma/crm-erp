@@ -16,6 +16,7 @@ mod rules;
 mod steps;
 mod stopwatch;
 mod today;
+mod transfer;
 
 use serde_json::{json, Map, Value as Json};
 
@@ -270,6 +271,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     metrics::add(&mut doc);
     today::add(&mut doc);
     files::add(&mut doc);
+    transfer::add(&mut doc);
     stopwatch::add(&mut doc);
     rules::add(&mut doc);
     people::add(&mut doc);

@@ -73,6 +73,7 @@ pub fn config(name: &str) -> Config {
             max_file: 64 * 1024,
             max_workspace: 256 * 1024,
         },
+        max_import: 1024 * 1024,
         static_dir: Path::new(env!("CARGO_MANIFEST_DIR")).join("../web"),
         public_url: "http://localhost:8080".into(),
         accounts_url: MOCK.into(),
@@ -228,13 +229,27 @@ impl Client<'_> {
 
     /// One file as a browser uploads it: multipart with the part `file`.
     pub async fn upload(&self, path: &str, name: &str, bytes: &[u8]) -> Resp {
+        self.multipart(&format!("/api/v1{path}"), name, bytes, &[])
+            .await
+    }
+
+    /// A multipart form to any address: the part `file` and text parts.
+    pub async fn multipart(
+        &self,
+        uri: &str,
+        name: &str,
+        bytes: &[u8],
+        texts: &[(&str, &str)],
+    ) -> Resp {
         let boundary = "crm-test-boundary";
-        let mut body = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").into_bytes();
+        let mut body = Vec::new();
+        for (key, value) in texts {
+            body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n").as_bytes());
+        }
+        body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").as_bytes());
         body.extend_from_slice(bytes);
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
-        let mut req = Request::builder()
-            .method(Method::POST)
-            .uri(format!("/api/v1{path}"));
+        let mut req = Request::builder().method(Method::POST).uri(uri);
         match &self.auth {
             Auth::Session(t) => req = req.header(header::COOKIE, format!("{SESSION_COOKIE}={t}")),
             Auth::Token(t) => req = req.header(header::AUTHORIZATION, format!("Bearer {t}")),

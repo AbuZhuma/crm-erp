@@ -35,7 +35,7 @@ pub struct TransferInput {
     pub member: String,
 }
 
-fn check_limit(conn: &Connection, user_id: &str, limit: i64) -> Result<(), ApiError> {
+pub(super) fn check_limit(conn: &Connection, user_id: &str, limit: i64) -> Result<(), ApiError> {
     if workspaces::count_active_owned(conn, user_id)? >= limit {
         return Err(ApiError::conflict(
             "limit_reached",

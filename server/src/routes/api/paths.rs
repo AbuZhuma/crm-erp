@@ -8,7 +8,7 @@ use axum::{
 
 use super::{
     access, actions, builder, catalog, discovery, export, files, live, locks, me, members, metrics,
-    org, processes, records, rules, stopwatch, structure, today, workspaces,
+    org, processes, records, rules, stopwatch, structure, today, transfer, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -25,7 +25,13 @@ pub fn router() -> Router<AppState> {
             "/workspaces",
             get(workspaces::list).post(workspaces::create),
         )
+        .route(
+            "/workspaces/import",
+            post(transfer::import).layer(DefaultBodyLimit::disable()),
+        )
         .route(ws, get(workspaces::get).patch(workspaces::rename))
+        .route(&format!("{ws}/export"), get(transfer::export))
+        .route(&format!("{ws}/copy"), post(transfer::copy))
         .route(&format!("{ws}/archive"), post(workspaces::archive))
         .route(&format!("{ws}/restore"), post(workspaces::restore))
         .route(&format!("{ws}/transfer"), post(workspaces::transfer))

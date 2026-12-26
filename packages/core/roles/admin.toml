@@ -2,6 +2,7 @@ id = "core.admin"
 title = { ru = "Администратор пространства", en = "Workspace administrator" }
 permissions = [
     "workspace.configure",
+    "workspace.export",
     "members.invite",
     "members.manage",
     "positions.manage",

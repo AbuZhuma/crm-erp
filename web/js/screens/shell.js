@@ -7,7 +7,7 @@ import { t } from "../core/i18n.js";
 import { openMenu, menuButton } from "../ui/menu.js";
 import { Tree } from "../ui/tree.js";
 import { icon } from "../ui/icon.js";
-import { archiveWorkspace, renameWorkspace } from "./workspace-dialogs.js";
+import { archiveWorkspace, copyWorkspace, exportWorkspace, renameWorkspace } from "./workspace-dialogs.js";
 import { createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
 
 /** The workspace's own pages, folded under one heading so the sections have the room. */
@@ -91,6 +91,10 @@ export class Shell {
       .map((w) => ({ label: w.id === store.ws.id ? `✓ ${w.name}` : w.name, run: () => (location.href = `/w/${w.id}`) }));
     items.push("-", { label: t("all_workspaces"), run: () => (location.href = "/") });
     if (store.canWorkspace("workspace.configure")) items.push({ label: t("ws_rename"), run: () => renameWorkspace(this.app) });
+    if (store.canWorkspace("workspace.export")) {
+      items.push({ label: t("ws_export"), run: () => exportWorkspace(this.app) });
+      if (!store.archived) items.push({ label: t("ws_copy"), run: () => copyWorkspace(this.app) });
+    }
     if (store.mine.owner && !store.archived) items.push({ label: t("ws_archive"), danger: true, run: () => archiveWorkspace(this.app) });
     return items;
   }

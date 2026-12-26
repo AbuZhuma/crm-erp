@@ -3,7 +3,7 @@
 
 use askama::Template;
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Multipart, Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Redirect},
     Form,
@@ -12,8 +12,9 @@ use serde::Deserialize;
 
 use super::outcome;
 use crate::auth::PageUser;
-use crate::commands::{self, read, stopwatch, workspaces, Caller, Via};
+use crate::commands::{self, read, stopwatch, transfer, workspaces, Caller, Via};
 use crate::db::{ts, users::User};
+use crate::error::ApiError;
 use crate::error::AppResult;
 use crate::i18n::Locale;
 use crate::routes::{personal, render, Shell};
@@ -40,6 +41,16 @@ struct HomeTpl {
     /// The template chosen before a refusal; empty for none.
     template: String,
     spaces: Vec<SpaceItem>,
+    /// A workspace file that was not loaded: why, and its problems.
+    load_error: Option<String>,
+    load_problems: Vec<String>,
+}
+
+/// Why a workspace file was not loaded, as the page shows it.
+#[derive(Default)]
+struct Refusal {
+    error: Option<String>,
+    problems: Vec<String>,
 }
 
 /// A workspace template as the form offers it.
@@ -81,7 +92,15 @@ pub async fn show(
     let code = q.error.as_deref().map(known_error);
     let who = user.clone();
     personal(
-        page(&state, t, user, code, NewWorkspace::default()).await,
+        page(
+            &state,
+            t,
+            user,
+            code,
+            NewWorkspace::default(),
+            Refusal::default(),
+        )
+        .await,
         &who,
     )
 }
@@ -113,6 +132,7 @@ async fn page(
     user: User,
     error: Option<&'static str>,
     typed: NewWorkspace,
+    refusal: Refusal,
 ) -> AppResult {
     let c = caller(user.clone());
     let env = state.env();
@@ -158,6 +178,8 @@ async fn page(
         archived,
         name: typed.name,
         template: typed.template,
+        load_error: refusal.error,
+        load_problems: refusal.problems,
         t,
     };
     render(StatusCode::OK, page)
@@ -184,7 +206,7 @@ pub async fn create(
             let id = ws["id"].as_str().unwrap_or_default();
             Ok(Redirect::to(&format!("/w/{id}")).into_response())
         }
-        Err(code) => page(&state, t, user, Some(code), form).await,
+        Err(code) => page(&state, t, user, Some(code), form, Refusal::default()).await,
     }
 }
 
@@ -206,4 +228,65 @@ pub async fn restore(
         Err(code) => format!("/?error={code}"),
     };
     Ok(Redirect::to(&to).into_response())
+}
+
+fn refusal(t: &Locale, e: ApiError, state: &AppState) -> Refusal {
+    let mb = |n: u64| (n / 1024 / 1024).to_string();
+    let error = match e.code {
+        "invalid_file" => t.home_load_err_file.to_string(),
+        "file_too_large" => t
+            .home_load_err_size
+            .replace("{}", &mb(state.config.max_import)),
+        "no_file" => t.home_load_err_no_file.to_string(),
+        "limit_reached" => t
+            .home_err_limit
+            .replace("{}", &state.config.max_own_workspaces.to_string()),
+        "invalid_name" => t.home_err_name.to_string(),
+        _ => t.home_err_other.to_string(),
+    };
+    let problems = e
+        .details
+        .as_ref()
+        .and_then(|d| d["problems"].as_array())
+        .map(|list| {
+            list.iter()
+                .filter_map(|p| p.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    Refusal {
+        error: Some(error),
+        problems,
+    }
+}
+
+/// `POST /workspaces/import`: a workspace file (docs/046) as a new workspace, then open
+/// it. A refusal comes back on the same page with the file's problems listed.
+pub async fn import(
+    State(state): State<AppState>,
+    t: Locale,
+    PageUser(user): PageUser,
+    form: Multipart,
+) -> AppResult {
+    let c = caller(user.clone());
+    let done = match crate::routes::api::receive(&state, form).await {
+        Ok(r) => transfer::import(&state, &c, r.temp.0.clone(), r.file_name, r.name).await,
+        Err(e) => Err(e),
+    };
+    let done = match done {
+        Ok(resp) => outcome(Ok(resp))
+            .await
+            .map_err(|code| ApiError::invalid(code, "")),
+        Err(e) => Err(e),
+    };
+    match done {
+        Ok(v) => {
+            let id = v["workspace"]["id"].as_str().unwrap_or_default();
+            Ok(Redirect::to(&format!("/w/{id}")).into_response())
+        }
+        Err(e) => {
+            let r = refusal(&t, e, &state);
+            page(&state, t, user, None, NewWorkspace::default(), r).await
+        }
+    }
 }
