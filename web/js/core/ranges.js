@@ -19,6 +19,19 @@ export function dayIn(tz, now = new Date()) {
   }
 }
 
+/** Days a list filter on a date may name; the server counts the same (`fields/relative.rs`). */
+export const DAY_WORDS = ["today", "yesterday", "tomorrow", "week_start", "month_start"];
+
+/** The day a word stands for, counted from `today` (`YYYY-MM-DD`); weeks start on Monday. */
+export function dayOfWord(word, today) {
+  if (word === "today") return today;
+  if (word === "yesterday") return add(today, -1);
+  if (word === "tomorrow") return add(today, 1);
+  if (word === "week_start") return calendar(today, "week").from;
+  if (word === "month_start") return calendar(today, "month").from;
+  return null;
+}
+
 /** The first and last day of the calendar period `today` is in. */
 function calendar(today, unit) {
   const d = utc(today);

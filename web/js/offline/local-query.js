@@ -6,6 +6,8 @@
 //
 // Pure: no DOM, no storage. Tested with `node --test`.
 
+import { DAY_WORDS, dayOfWord } from "../core/ranges.js";
+
 const DECIMALS = new Set(["core.decimal", "core.money"]);
 const INTEGERS = new Set(["core.integer", "core.duration"]);
 const COMMON = new Set(["created_at", "updated_at"]);
@@ -37,7 +39,7 @@ function stored(field, v) {
 }
 
 /** A filter value from the query string (`f.<field>=<op>:<raw>`), as the server reads it. */
-function filterValue(field, raw, me) {
+function filterValue(field, raw, me, today) {
   const type = field.type;
   if (DECIMALS.has(type)) return scaled(raw, field.scale ?? 2);
   if (type === "core.bool") return raw === "true" ? 1 : raw === "false" ? 0 : null;
@@ -45,6 +47,7 @@ function filterValue(field, raw, me) {
   if (INTEGERS.has(type)) return /^-?\d+$/.test(raw) ? Number(raw) : null;
   if (type === "core.multi") return JSON.stringify(raw);
   if (type === "core.member" && raw === "me") return me;
+  if (type === "core.date" && DAY_WORDS.includes(raw)) return today ? dayOfWord(raw, today) : null;
   return raw;
 }
 
@@ -90,9 +93,10 @@ function reader(fields, id) {
 /**
  * Query parameters (`[key, value]` pairs, as for `/records`) into a plan, or null if a
  * parameter is not understood here: then the copy cannot answer and the screen says so.
- * `me`: the member ID that `me` in a member filter stands for.
+ * `me`: the member ID that `me` in a member filter stands for; `today`: the reader's day
+ * (`YYYY-MM-DD`) that `today`, `week_start` and the like are counted from.
  */
-export function plan(params, fields, me = null) {
+export function plan(params, fields, me = null, today = null) {
   const filters = [];
   let sort = null;
   let desc = false;
@@ -115,7 +119,7 @@ export function plan(params, fields, me = null) {
     let x = null;
     if (op !== "empty" && op !== "notempty") {
       const field = COMMON.has(id) ? { type: "core.datetime" } : fields.find((f) => f.id === id);
-      x = filterValue(field, rest.join(":"), me);
+      x = filterValue(field, rest.join(":"), me, today);
       if (x === null) return null;
     }
     filters.push((r) => test(read(r), x));

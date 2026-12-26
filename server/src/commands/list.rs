@@ -12,6 +12,7 @@ use crate::access::Scope;
 use crate::db::extra;
 use crate::db::record_list::{self, Deleted, Filter, ListQuery, Target};
 use crate::error::ApiError;
+use crate::fields::relative::{self, Now};
 use crate::fields::{self, Field, FieldDef, Op, Options, Title};
 
 pub const PAGE_DEFAULT: usize = 50;
@@ -131,6 +132,12 @@ pub fn records(
         deleted: Deleted::Exclude,
         owners: a.owners_filter(),
     };
+    let now = Now {
+        member: &a.member_id,
+        today: chrono::Utc::now()
+            .with_timezone(&super::metrics::tz_of(caller))
+            .date_naive(),
+    };
     let (mut sort_key, mut cursor, mut pick, mut want_count) =
         (String::from("id"), None, None::<Vec<String>>, false);
     for (key, value) in params {
@@ -150,11 +157,9 @@ pub fn records(
                         key,
                     )
                 })?;
-            // `me` in a member field is the caller.
-            let raw = match raw {
-                Some(fields::ME) if field.ty.is_member() => Some(a.member_id.as_str()),
-                other => other,
-            };
+            // `me`, `today` and the like stand for the caller and their day.
+            let raw = raw.map(|r| relative::resolve(field, r, &now));
+            let raw = raw.as_deref();
             let value = match (op.takes_value(), raw) {
                 (true, Some(raw)) => Some(
                     field

@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::fields::{Field, Op, Title};
+use crate::fields::{relative, Field, Op, Title};
 
 /// Kinds of views the code can draw. A view file picks one; a package with code adds its
 /// own here, like field types.
@@ -171,7 +171,18 @@ impl Fields {
         }
     }
 
+    /// Filters of processes, actions, rules and widgets: fixed values only.
     pub fn check_filters(&self, filters: &[Filter]) -> Result<(), String> {
+        self.filters_with(filters, false)
+    }
+
+    /// Filters of lists (views, page blocks): a value may also be a word that the list
+    /// puts in for the reader, such as `today` (see [`crate::fields::relative`]).
+    pub fn check_list_filters(&self, filters: &[Filter]) -> Result<(), String> {
+        self.filters_with(filters, true)
+    }
+
+    fn filters_with(&self, filters: &[Filter], words: bool) -> Result<(), String> {
         if filters.len() > MAX_FILTERS {
             return Err(format!("at most {MAX_FILTERS} filters"));
         }
@@ -201,6 +212,7 @@ impl Fields {
                         f.field, f.op
                     ))
                 }
+                (true, Some(v)) if words && relative::is_word(field, v) => {}
                 (true, Some(v)) if self.exact => {
                     field
                         .ty
@@ -259,7 +271,7 @@ impl Fields {
             self.check_sort(s)?;
         }
         if let Some(f) = &b.filters {
-            self.check_filters(f)?;
+            self.check_list_filters(f)?;
         }
         Ok(())
     }

@@ -153,9 +153,9 @@ export class Copies {
    * Rows of a kept, whole copy for list parameters, or null if the copy cannot answer
    * (not kept, not downloaded yet, or parameters it does not understand).
    */
-  async query(collId, params, fields, me) {
+  async query(collId, params, fields, me, today) {
     const t = await this.db.get("tables", collId);
-    const p = plan(params, fields, me);
+    const p = plan(params, fields, me, today);
     if (!t?.complete || !p) return null;
     return run(p, await this.db.byIndex("records", "coll", collId));
   }

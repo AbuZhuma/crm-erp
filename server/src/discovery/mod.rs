@@ -25,7 +25,7 @@ use crate::commands::Caller;
 use crate::db::collections::Collection;
 use crate::db::sections::Section;
 use crate::db::workspaces::Workspace;
-use crate::fields::Field;
+use crate::fields::{relative, Field};
 use crate::packages::Registry;
 
 /// What the caller can reach, read under the same access rules as every query.
@@ -205,10 +205,19 @@ fn collection_api(
     ];
     for f in &schema_fields {
         let ops = field_json(f)["ops"].clone();
+        // Words the list counts for the caller (docs/056).
+        let words = match f.def.type_id.as_str() {
+            "core.date" => format!(
+                " Instead of a date: {}, in your time zone.",
+                relative::DAYS.join(", ")
+            ),
+            "core.member" => " `me`: you.".to_string(),
+            _ => String::new(),
+        };
         params.push(query_param(
             &format!("f.{}", f.id()),
             &format!(
-                "Filter on «{}»: `<op>:<value>`; ops: {}.",
+                "Filter on «{}»: `<op>:<value>`; ops: {}.{words}",
                 f.def.title.get(lang),
                 ops.as_array()
                     .map(|a| a

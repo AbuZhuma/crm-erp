@@ -7,7 +7,7 @@ const cases = JSON.parse(readFileSync(new URL("./query-cases.json", import.meta.
 
 for (const c of cases.cases) {
   test(`as on the server: ${c.name}`, () => {
-    const p = plan(c.params, cases.fields);
+    const p = plan(c.params, cases.fields, null, cases.today);
     assert.ok(p, "the plan is understood");
     assert.deepEqual(run(p, cases.records).map((r) => r.id), c.expect);
   });

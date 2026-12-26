@@ -3,12 +3,14 @@
 //! [`op_sql`] and [`order_sql`]. The offline client's tests read the same file, so a
 //! difference between the two shows up on whichever side moved.
 
+use chrono::NaiveDate;
 use rusqlite::types::Value as Sql;
 use rusqlite::{params_from_iter, Connection};
 use serde_json::{Map, Value as Json};
 
 use super::configure;
 use super::record_list::{op_sql, order_sql};
+use crate::fields::relative::{self, Now};
 use crate::fields::{parse_datetime, Field, FieldDef, Op, Options, Title};
 
 const CASES: &str = include_str!("../../../web/tests/query-cases.json");
@@ -55,7 +57,7 @@ fn table(conn: &Connection, fields: &[(Field, bool)], records: &[Json]) {
     }
 }
 
-fn run(conn: &Connection, fields: &[(Field, bool)], params: &[Json]) -> Vec<String> {
+fn run(conn: &Connection, fields: &[(Field, bool)], params: &[Json], now: &Now) -> Vec<String> {
     let common: Vec<Field> = COMMON
         .iter()
         .map(|c| field(&serde_json::json!({ "id": c, "type": "core.datetime" })))
@@ -86,7 +88,7 @@ fn run(conn: &Connection, fields: &[(Field, bool)], params: &[Json]) -> Vec<Stri
         let op = Op::parse(op).filter(|op| f.ty.ops().contains(op)).unwrap();
         let v = match raw {
             Some(raw) => {
-                values.push(f.ty.filter(raw).unwrap());
+                values.push(f.ty.filter(&relative::resolve(f, raw, now)).unwrap());
                 format!("?{}", values.len())
             }
             None => String::new(),
@@ -119,9 +121,11 @@ fn query_cases_hold_in_sqlite() {
     let conn = Connection::open_in_memory().unwrap();
     configure(&conn).unwrap();
     table(&conn, &fields, cases["records"].as_array().unwrap());
+    let today = NaiveDate::parse_from_str(cases["today"].as_str().unwrap(), "%Y-%m-%d").unwrap();
+    let now = Now { member: "m", today };
     let mut wrong = Vec::new();
     for case in cases["cases"].as_array().unwrap() {
-        let got = run(&conn, &fields, case["params"].as_array().unwrap());
+        let got = run(&conn, &fields, case["params"].as_array().unwrap(), &now);
         let want: Vec<String> = serde_json::from_value(case["expect"].clone()).unwrap();
         if got != want {
             wrong.push(format!("{}: got {got:?}", case["name"]));

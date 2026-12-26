@@ -127,7 +127,7 @@ impl Loader {
             };
             let mut checks = vec![fields.check_columns(&v.columns)];
             checks.extend(v.sort.as_ref().map(|s| fields.check_sort(s)));
-            checks.push(fields.check_filters(&v.filters));
+            checks.push(fields.check_list_filters(&v.filters));
             match (&v.badge, v.view_kind.as_str()) {
                 (Some(_), kind) if kind != "core.cards" => {
                     checks.push(Err("`badge` is only for cards".into()))

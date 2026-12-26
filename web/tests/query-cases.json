@@ -1,5 +1,6 @@
 {
   "about": "Filters and sorting as the server does them in SQLite and the offline client does them in JS (docs/019). Both test suites read this file: server/src/db/query_cases.rs and web/tests/local-query.test.mjs. `expect` lists record IDs in order.",
+  "today": "2026-07-01",
   "fields": [
     { "id": "title", "type": "core.text", "source": "fields" },
     { "id": "n", "type": "core.integer", "source": "fields" },
@@ -71,6 +72,9 @@
     { "name": "multi: contains the whole option, not a longer one", "params": [["f.tags", "contains:mon"]], "expect": ["r01", "r05"] },
     { "name": "multi: another option", "params": [["f.tags", "contains:month"]], "expect": ["r02"] },
     { "name": "multi: empty", "params": [["f.tags", "empty"]], "expect": ["r04", "r06", "r07", "r08", "r09", "r10"] },
-    { "name": "time of day: before noon, in time order", "params": [["f.slot", "lt:12:00"], ["sort", "slot"]], "expect": ["r03", "r01"] }
+    { "name": "time of day: before noon, in time order", "params": [["f.slot", "lt:12:00"], ["sort", "slot"]], "expect": ["r03", "r01"] },
+    { "name": "a day word: yesterday, counted from `today`", "params": [["f.day", "eq:yesterday"]], "expect": ["r02"] },
+    { "name": "a day word: before the week starts on Monday", "params": [["f.day", "lt:week_start"]], "expect": ["r01", "r04", "r05", "r10"] },
+    { "name": "a day word: up to tomorrow, newest day first", "params": [["f.day", "lte:tomorrow"], ["sort", "-day"]], "expect": ["r02", "r10", "r01", "r05", "r04"] }
   ]
 }
