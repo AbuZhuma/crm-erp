@@ -16,7 +16,9 @@ use crate::metrics::fields::problems;
 use crate::metrics::widget::{reads, WidgetBlock, WidgetDef, MAX_TITLE, MAX_WIDTH};
 
 const MAX_SKIP: usize = 100;
-use crate::packages::Registry;
+use crate::fields::Field;
+use crate::packages::{own, Registry};
+use crate::views::Fields;
 
 pub fn parse_day(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
@@ -139,10 +141,18 @@ pub fn check(
                 .unwrap_or_default();
             let coll = collections::get(conn, &a.ws.id, &coll_id)?
                 .ok_or_else(|| ApiError::not_found("collection"))?;
-            // Metrics read the schema's columns; own fields of a table live elsewhere.
-            let fields = reg
-                .fields_of(&coll.schema_id)
+            // Metrics read the schema's columns, an own table's too; extra fields of a
+            // table live elsewhere.
+            let schema = own::schema_of(reg, &coll)
                 .ok_or_else(|| anyhow::anyhow!("unknown schema {}", coll.schema_id))?;
+            let fields = Fields {
+                list: schema
+                    .fields
+                    .iter()
+                    .filter_map(|f| Field::new(f.def.clone()).ok())
+                    .collect(),
+                exact: true,
+            };
             let m = MetricDef::field_series(fs, b.period.unwrap_or(Period::Day));
             match problems(&m, &fields).into_iter().next() {
                 Some(e) => Err(bad(at("field"), e)),

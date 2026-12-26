@@ -138,6 +138,27 @@ async fn a_form_block_names_a_form_and_no_records() {
         .post(&pages, json!({ "name": "Bad", "blocks": bad }))
         .await;
     assert_eq!(r.status, 422, "a form shows no columns: {}", r.body);
+    // A widget counts the own table's columns: posts by week, split by a choice.
+    let r = field(
+        &u,
+        &ws,
+        &posts,
+        json!({ "type": "core.date", "title": "Sent" }),
+    )
+    .await;
+    assert_eq!(r["own"]["fields"][1]["id"], "f2");
+    let chart = json!([{ "widget": "core.field_chart", "targets": { "table": id(&posts) }, "period": "week",
+                         "field": { "date": "f2", "op": "count", "split": "f1" } }]);
+    let r = u
+        .post(&pages, json!({ "name": "Chart", "blocks": chart }))
+        .await;
+    assert_eq!(r.status, 422, "a text field splits nothing: {}", r.body);
+    let chart = json!([{ "widget": "core.field_chart", "targets": { "table": id(&posts) }, "period": "week",
+                         "field": { "date": "f2", "op": "count" } }]);
+    let r = u
+        .post(&pages, json!({ "name": "Chart", "blocks": chart }))
+        .await;
+    assert_eq!(r.status, 201, "{}", r.body);
     let catalog = u.get("/catalog").await.ok();
     let kinds: Vec<&str> = catalog["view_kinds"]
         .as_array()
