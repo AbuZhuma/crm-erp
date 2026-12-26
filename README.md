@@ -1,97 +1,120 @@
 # crm.abuzhuma.com
 
-Конструктор CRM/ERP. Вход — через аккаунты abuzhuma.com. Архитектура и решения — в [docs/](docs/README.md).
+A CRM/ERP builder. Sign-in goes through abuzhuma.com accounts. Architecture and decisions are in
+[docs/](docs/README.md) (in Russian).
 
-## Стек
+## Stack
 
-Rust (axum, tokio), SQLite (rusqlite, WAL), askama, HTML + CSS + чистый JS без фреймворков.
-Деплой: Docker-образ в GHCR, `docker compose` за общим edge-nginx (репозиторий abuzhuma, `infra/`).
+Rust (axum, tokio), SQLite (rusqlite, WAL), askama, HTML + CSS + plain JS without frameworks.
+Deployment: a Docker image in GHCR, `docker compose` behind the shared edge nginx (abuzhuma
+repository, `infra/`).
 
-## Структура
+## Layout
 
 ```
 server/src/
-  main.rs            запуск
-  app.rs             состояние, маршруты, слои (заголовки безопасности, проверка Origin)
-  config.rs          переменные окружения
-  error.rs           ошибки страниц и API
-  auth/              кто делает запрос: сессии, вход через abuzhuma, экстракторы
-  db/                весь SQL: пул соединений, миграции, users, sessions
-  i18n/              русский и английский
-  routes/            HTTP-обработчики: auth, pages, profile, api
-server/templates/    askama: base.html (оболочка), страницы
-web/                 статика: css/ (tokens, base, shell, components), favicon
-deploy/              compose, пример .env, vhost для edge
-docs/                ТЗ, архитектура, отчёты по этапам
+  main.rs            start-up
+  app.rs             state, routes, layers (security headers, Origin check)
+  config.rs          environment variables
+  error.rs           page and API errors
+  auth/              who makes the request: sessions, sign-in through abuzhuma, API tokens
+  routes/            HTTP and WebSocket handlers: pages, wiki, api/
+  commands/          rules, rights and the command pipeline
+  db/                all SQL: connection pool, migrations, tables
+  packages/          the package registry read from packages/
+  fields/ views.rs metrics/ process/ rules/   field types, views, widgets, processes, rules
+  wiki/              wiki pages built from the registry
+  i18n/              Russian and English
+server/templates/    askama: base.html (the shell) and pages
+packages/            packages: schemas, templates, widgets, processes, wiki texts (TOML, Markdown)
+web/                 static files: css/, js/ (ES modules), tests/, icons
+tools/               check.sh, the browser stand (tools/stand), import scripts
+deploy/              compose, an example .env, the edge vhost
+docs/                specs, plans and stage reports
 ```
 
-## Запуск локально
+## Running locally
 
-Нужна запущенная abuzhuma (в её репозитории: `DEV=1 ADMIN_PASSWORD=... BIND=127.0.0.1:8080 cargo run -p server`).
+abuzhuma must be running (in its repository: `DEV=1 ADMIN_PASSWORD=... BIND=127.0.0.1:8080 cargo run -p server`).
 
-1. В админке abuzhuma `/admin/services` добавить сервис: ID `crm`, адрес возврата
-   `http://localhost:8081/auth/callback`. Скопировать секрет.
-2. Запустить crm:
+1. In the abuzhuma admin, `/admin/services`, add a service: ID `crm`, return address
+   `http://localhost:8081/auth/callback`. Copy its secret.
+2. Start crm:
    ```sh
    DEV=1 BIND=127.0.0.1:8081 PUBLIC_URL=http://localhost:8081 \
-   ACCOUNTS_URL=http://127.0.0.1:8080 CLIENT_SECRET=<секрет> cargo run -p server
+   ACCOUNTS_URL=http://127.0.0.1:8080 CLIENT_SECRET=<secret> cargo run -p server
    ```
-3. Открыть <http://localhost:8081>.
+3. Open <http://localhost:8081>.
 
-abuzhuma открывать по `127.0.0.1`, а crm — по `localhost`: так у них разные cookie, как в
-проде на разных доменах.
+Open abuzhuma at `127.0.0.1` and crm at `localhost`: that way they get separate cookies, as
+on their separate domains in production.
 
-## Переменные окружения
+To check the interface without abuzhuma, use the stand: see [tools/stand/README.md](tools/stand/README.md).
 
-| Переменная | По умолчанию | Что это |
+## Environment variables
+
+| Variable | Default | Meaning |
 |---|---|---|
-| `PUBLIC_URL` | обязательна | адрес сервиса, `https://crm.abuzhuma.com` |
-| `CLIENT_SECRET` | обязательна | секрет сервиса из `/admin/services` abuzhuma |
-| `CLIENT_ID` | `crm` | ID сервиса в abuzhuma |
-| `ACCOUNTS_URL` | `https://abuzhuma.com` | сервис аккаунтов |
-| `DEFAULT_TIMEZONE` | `Asia/Bishkek` | часовой пояс новых пользователей |
-| `BIND` | `0.0.0.0:8080` | адрес для прослушивания |
-| `DATABASE_PATH` | `data/crm.db` | файл SQLite |
-| `STATIC_DIR` | `web` | статика |
-| `DEV` | — | `1`: cookie без `Secure`, разрешён http |
-| `RUST_LOG` | `info` | уровень логов |
+| `PUBLIC_URL` | required | the service address, `https://crm.abuzhuma.com` |
+| `CLIENT_SECRET` | required | the service secret from abuzhuma `/admin/services` |
+| `CLIENT_ID` | `crm` | the service ID in abuzhuma |
+| `ACCOUNTS_URL` | `https://abuzhuma.com` | the accounts service |
+| `DEFAULT_TIMEZONE` | `Asia/Bishkek` | time zone of new users |
+| `BIND` | `0.0.0.0:8080` | address to listen on |
+| `DATABASE_PATH` | `data/crm.db` | the SQLite file |
+| `FILES_DIR` | `files/` next to the database | uploaded files |
+| `PACKAGES_DIR` | `packages` | the packages |
+| `MAX_FILE_MB` | `25` | largest uploaded file |
+| `MAX_WORKSPACE_FILES_MB` | `5120` | files per workspace in total |
+| `MAX_OWN_WORKSPACES` | `50` | workspaces one user may own |
+| `RATE_LIMIT_PER_MINUTE` | `1200` | API requests per caller (token or user) per minute |
+| `STATIC_DIR` | `web` | static files |
+| `DEV` | — | `1`: cookies without `Secure`, plain http allowed |
+| `RUST_LOG` | `info` | log level |
 
-## Адреса
+## Addresses
 
-| Адрес | Что |
+| Address | What |
 |---|---|
-| `/` | главная (только после входа) |
-| `/profile` | профиль: ID, логин, часовой пояс, язык |
-| `/auth/login?next=`, `/auth/callback` | вход через abuzhuma |
-| `/auth/logout` (POST), `/auth/signed-out` | выход |
-| `/lang/{ru,en}?next=` | переключение языка |
-| `/api/v1/me` | текущий пользователь (JSON) |
-| `/healthz` | проверка здоровья для Docker |
+| `/` | home (signed-in only) |
+| `/w/{workspace}` | a workspace |
+| `/profile` | profile: ID, login, time zone, language, API tokens |
+| `/wiki`, `/wiki/{id}` | packages and their details |
+| `/api/docs` | the API reference for the current user |
+| `/api/v1/…` | the API (session cookie or `Bearer crm_…` token) |
+| `/auth/login?next=`, `/auth/callback` | sign-in through abuzhuma |
+| `/auth/logout` (POST), `/auth/signed-out` | sign-out |
+| `/lang/{ru,en}?next=` | switch the language |
+| `/healthz` | health check for Docker |
 
-## Безопасность
+## Security
 
-- Своих паролей нет; вход только через abuzhuma (OAuth 2.0 authorization code + `state` в
-  cookie, сверка без утечки по времени).
-- Сессия: cookie `crm_sid` (`HttpOnly`, `SameSite=Lax`, `Secure`), в базе — только SHA-256 токена.
-- Запросы, меняющие данные, с чужим `Origin` отклоняются (в том числе с других поддоменов abuzhuma.com).
-- CSP: всё только со своего адреса, без inline-скриптов.
+- No passwords of its own; sign-in only through abuzhuma (OAuth 2.0 authorization code with
+  `state` in a cookie, compared in constant time).
+- Session: the `crm_sid` cookie (`HttpOnly`, `SameSite=Lax`, `Secure`); the database keeps only
+  the token's SHA-256.
+- Requests that change data with a foreign `Origin` are rejected (including other abuzhuma.com
+  subdomains).
+- CSP: everything from the service's own address only, no inline scripts.
 
-## Деплой
+## Deployment
 
-Первый раз:
-1. VPS подготовлен по `infra/README.md` из репозитория abuzhuma.
-2. В abuzhuma `/admin/services`: сервис `crm`, адрес возврата `https://crm.abuzhuma.com/auth/callback`.
-3. На сервере: `/app/crm/.env` из `deploy/env.example` (`chmod 600`).
-4. Секреты репозитория: `SSH_HOST`, `SSH_KEY`.
-5. DNS: `crm.abuzhuma.com` → VPS.
+First time:
+1. The VPS is prepared per `infra/README.md` in the abuzhuma repository.
+2. In abuzhuma `/admin/services`: service `crm`, return address `https://crm.abuzhuma.com/auth/callback`.
+3. On the server: `/app/crm/.env` from `deploy/env.example` (`chmod 600`).
+4. Repository secrets: `SSH_HOST`, `SSH_KEY`.
+5. DNS: `crm.abuzhuma.com` → the VPS.
 
-Дальше — push в `main`: проверки → образ → выкладка → проверка здоровья → vhost → проверка
-домена. Откат: прежний тег в `IMAGE_TAG` в `/app/crm/.env`, затем `docker compose up -d`.
+After that, a push to `main` runs: checks → image → rollout → health check → vhost → domain
+check. Rollback: put the previous tag in `IMAGE_TAG` in `/app/crm/.env`, then
+`docker compose up -d`.
 
-## Проверки
+## Checks
 
 ```sh
-cargo fmt --all
-cargo clippy --all-targets -- -D warnings
-cargo test
+tools/check.sh
 ```
+
+It runs `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and the
+client tests, as CI does.
