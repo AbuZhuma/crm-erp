@@ -21,7 +21,11 @@
     <div class="sidebar-head">{{ t.ws_sections }}</div>
     <ul class="tree" id="sections">
       {%- for s in tree %}
+      {%- if s.heading %}
+      <li class="tree-row is-heading" data-depth="{{ s.depth }}"><span class="tree-label tree-heading">{{ s.name }}</span></li>
+      {%- else %}
       <li class="tree-row" data-depth="{{ s.depth }}"><a class="tree-label{% if current.as_deref() == Some(s.id.as_str()) %} is-active{% endif %}" href="/w/{{ ws_id }}/s/{{ s.id }}">{{ s.name }}</a></li>
+      {%- endif %}
       {%- endfor %}
     </ul>
   </nav>

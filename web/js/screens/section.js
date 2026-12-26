@@ -60,6 +60,7 @@ export class SectionScreen {
     const { store } = this;
     const section = store.sections.get(this.id);
     if (!section) return this.gone();
+    if (section.kind === "category") return this.category(section);
     this.app.setTitle(section.name);
     fill(
       this.app.actions,
@@ -86,6 +87,15 @@ export class SectionScreen {
     fill(this.app.actions);
     fill(this.tabsNode);
     fill(this.main, el("p", { class: "message message-warning" }, t("section_gone")));
+  }
+
+  /** A category has no page of its own; its address says so. */
+  category(section) {
+    this.app.setTitle(section.name);
+    this.drop();
+    fill(this.app.actions, this.canConfigure() ? menuButton(t("actions"), () => sectionMenu(this.app, this.id), "btn btn-ghost btn-icon") : null);
+    fill(this.tabsNode);
+    fill(this.main, emptyState({ icon: "folder", title: section.name, text: t("category_page", { name: section.name }) }));
   }
 
   drop() {
@@ -120,6 +130,7 @@ export class SectionScreen {
   }
 
   drawTabs() {
+    if (this.store.sections.get(this.id)?.kind === "category") return fill(this.tabsNode);
     if (this.pages?.length) {
       const items = this.pages.map((p) => ({ id: p.id, label: p.name, href: `${this.base}?page=${p.id}` }));
       return fill(this.tabsNode, this.pages.length > 1 ? tabs(items, this.pageId, { label: t("pages") }) : null);

@@ -56,6 +56,11 @@ fn live_section(conn: &Connection, a: &Access, id: &str) -> Result<(), ApiError>
         Some(s) if s.archived_at.is_some() => {
             Err(ApiError::invalid("invalid_section", "the section is archived").field("section_id"))
         }
+        Some(s) if s.is_category() => Err(ApiError::invalid(
+            "invalid_section",
+            "a category holds only sections",
+        )
+        .field("section_id")),
         Some(_) => a
             .require(SECTION_CONFIGURE, &Scope::Section(id.to_string()))
             .map_err(|e| e.field("section_id")),

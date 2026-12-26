@@ -312,7 +312,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
                 items
                     .push(json!({ "id": c.id, "name": c.name, "schema": c.schema_id, "tag": tag }));
             }
-            ws_sections.push(json!({ "id": s.id, "name": s.name, "parent_id": s.parent_id, "collections": items }));
+            ws_sections.push(json!({ "id": s.id, "name": s.name, "parent_id": s.parent_id, "kind": s.kind, "collections": items }));
         }
         tree.push(json!({ "id": ws.id, "name": ws.name, "sections": ws_sections }));
     }

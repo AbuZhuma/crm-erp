@@ -8,7 +8,7 @@ import { openMenu, menuButton } from "../ui/menu.js";
 import { Tree } from "../ui/tree.js";
 import { icon } from "../ui/icon.js";
 import { archiveWorkspace, copyWorkspace, exportWorkspace, renameWorkspace } from "./workspace-dialogs.js";
-import { createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
+import { createCategory, createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
 
 /** The workspace's own pages, folded under one heading so the sections have the room. */
 const SETTINGS = [
@@ -31,7 +31,7 @@ export class Shell {
       rowExtra: (it) =>
         store.canSection("section.configure", it.id)
           ? [
-              el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small tree-add", title: t("section_new_sub"), "aria-label": `${t("section_new_sub")}: ${it.label}`, onclick: () => createSection(app, it.id) }, icon("plus")),
+              el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small tree-add", title: t(subKey(it)), "aria-label": `${t(subKey(it))}: ${it.label}`, onclick: () => createSection(app, it.id) }, icon("plus")),
               menuButton(t("actions"), () => sectionMenu(app, it.id), "btn btn-ghost btn-icon tree-menu"),
             ]
           : null,
@@ -57,7 +57,11 @@ export class Shell {
     const items = this.items();
     this.tree.render(items, this.current());
     const canTop = store.canWorkspace("section.configure") && !store.archived;
-    const add = canTop ? el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small", title: t("section_new"), "aria-label": t("section_new"), onclick: () => createSection(this.app, null) }, icon("plus")) : null;
+    const made = [
+      { label: t("section_new"), run: () => createSection(this.app, null) },
+      { label: t("category_new"), run: () => createCategory(this.app) },
+    ];
+    const add = canTop ? menuButton(t("create"), () => made, "btn btn-ghost btn-icon btn-small", icon("plus")) : null;
     const whole = el("a", { class: "btn btn-ghost btn-icon btn-small", href: `${base}/structure`, title: t("structure_title"), "aria-label": t("structure_title") }, icon("folder"));
     fill(
       this.sidebar,
@@ -106,13 +110,16 @@ export function sectionItems(store) {
   const items = [];
   const walk = (parent) => {
     for (const s of store.childrenOf(parent)) {
-      items.push({ id: s.id, parent: parent ?? null, label: s.name, href: `${base}/s/${s.id}` });
+      items.push({ id: s.id, parent: parent ?? null, label: s.name, href: `${base}/s/${s.id}`, heading: s.kind === "category" });
       walk(s.id);
     }
   };
   walk(null);
   return items;
 }
+
+/** The "+" of a row: a subsection, or a section of the category. */
+const subKey = (it) => (it.heading ? "category_section_new" : "section_new_sub");
 
 /** May sections be made somewhere here: at the top, or inside a section one sets up. The server checks the place itself. */
 function canPlace(store) {
@@ -127,6 +134,8 @@ export function sectionTree(app, opts) {
     onMove: (id, target, zone) => moveSection(app, id, target, zone),
     onPlace: (p, target, zone) => placeTemplate(app, p.item.id, target, zone),
     accepts: (p) => p.type === "tree" || (p.type === "palette" && p.item.kind === "template" && canPlace(store)),
+    // A category stands at the top level only.
+    fits: (p, target, zone) => p.type !== "tree" || store.sections.get(p.id)?.kind !== "category" || (zone !== "inside" && !target?.parent),
     canDrag: (it) => store.canSection("section.configure", it.id),
     ...opts,
   });

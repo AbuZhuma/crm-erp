@@ -10,7 +10,7 @@ import { t, title } from "../core/i18n.js";
 import { draggable, dropZone } from "../ui/drag.js";
 import { emptyState } from "../ui/empty.js";
 import { icon } from "../ui/icon.js";
-import { archiveSection, createSection, moveToTop, placeTemplate, renameSection } from "./section-dialogs.js";
+import { archiveSection, createCategory, createSection, moveToTop, placeTemplate, renameSection } from "./section-dialogs.js";
 import { sectionItems, sectionTree } from "./shell.js";
 
 export class StructureScreen {
@@ -45,7 +45,11 @@ export class StructureScreen {
 
   update() {
     this.app.setTitle(t("structure_title"));
-    fill(this.app.actions, this.canTop() ? el("button", { type: "button", class: "btn btn-primary", onclick: () => createSection(this.app, null) }, icon("plus"), t("section_new")) : null);
+    fill(
+      this.app.actions,
+      this.canTop() ? el("button", { type: "button", class: "btn", onclick: () => createCategory(this.app) }, icon("folder"), t("category_new")) : null,
+      this.canTop() ? el("button", { type: "button", class: "btn btn-primary", onclick: () => createSection(this.app, null) }, icon("plus"), t("section_new")) : null,
+    );
     this.draw();
   }
 
@@ -64,7 +68,7 @@ export class StructureScreen {
   /** The counts and the tools of a section's row. */
   extra(it) {
     const { app, store } = this;
-    const counts = el("span", { class: "st-counts text-muted" }, t("structure_counts", { tables: store.collectionsIn(it.id).length, pages: store.pagesIn(it.id).length }));
+    const counts = it.heading ? null : el("span", { class: "st-counts text-muted" }, t("structure_counts", { tables: store.collectionsIn(it.id).length, pages: store.pagesIn(it.id).length }));
     if (!store.canSection("section.configure", it.id) || store.archived) return counts;
     const tool = (name, label, run) => el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small", title: label, "aria-label": `${label}: ${it.label}`, onclick: run }, icon(name));
     return [
@@ -72,10 +76,10 @@ export class StructureScreen {
       el(
         "span",
         { class: "st-tools" },
-        el("a", { class: "btn btn-ghost btn-icon btn-small", href: `/w/${store.ws.id}/s/${it.id}/build`, title: t("builder"), "aria-label": `${t("builder")}: ${it.label}` }, icon("builder")),
+        it.heading ? null : el("a", { class: "btn btn-ghost btn-icon btn-small", href: `/w/${store.ws.id}/s/${it.id}/build`, title: t("builder"), "aria-label": `${t("builder")}: ${it.label}` }, icon("builder")),
         tool("edit", t("rename"), (e) => this.renameAt(e.currentTarget.closest(".tree-row"), e)),
-        tool("plus", t("section_new_sub"), () => createSection(app, it.id)),
-        tool("archive", t("section_archive"), () => archiveSection(app, it.id)),
+        tool("plus", t(it.heading ? "category_section_new" : "section_new_sub"), () => createSection(app, it.id)),
+        tool("archive", t(it.heading ? "category_archive" : "section_archive"), () => archiveSection(app, it.id)),
       ),
     ];
   }

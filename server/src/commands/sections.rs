@@ -10,7 +10,7 @@ use super::{
 };
 use crate::access::atoms::SECTION_CONFIGURE;
 use crate::access::Scope;
-use crate::db::sections::{self, Section};
+use crate::db::sections::{self, Section, CATEGORY};
 use crate::db::{self, new_id};
 use crate::error::ApiError;
 
@@ -20,6 +20,8 @@ pub struct CreateInput {
     pub name: String,
     pub parent_id: Option<String>,
     pub position: Option<i64>,
+    /// `section` (the default) or `category`.
+    pub kind: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -52,6 +54,27 @@ fn may_place(a: &Access, parent: Option<&str>) -> Result<(), ApiError> {
     a.require(SECTION_CONFIGURE, &scope)
 }
 
+/// A category stands at the top level only; a section may stand anywhere.
+fn category_on_top(category: bool, parent: Option<&str>) -> Result<(), ApiError> {
+    if category && parent.is_some() {
+        return Err(
+            ApiError::invalid("invalid_parent", "a category stands at the top level only")
+                .field("parent_id"),
+        );
+    }
+    Ok(())
+}
+
+fn kind_of(input: Option<&str>) -> Result<&'static str, ApiError> {
+    match input {
+        None | Some("section") => Ok("section"),
+        Some(CATEGORY) => Ok(CATEGORY),
+        Some(_) => {
+            Err(ApiError::invalid("invalid_kind", "kind is `section` or `category`").field("kind"))
+        }
+    }
+}
+
 fn live_parent(conn: &Connection, a: &Access, parent: Option<&str>) -> Result<(), ApiError> {
     if let Some(p) = parent {
         let s = sections::get(conn, &a.ws.id, p)?
@@ -78,17 +101,22 @@ pub fn create(
 ) -> Result<Section, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     let name = clean_name(&input.name, "name")?;
+    let kind = kind_of(input.kind.as_deref())?;
+    category_on_top(kind == CATEGORY, input.parent_id.as_deref())?;
     let place = Place {
         parent_id: input.parent_id,
         position: input.position,
+        kind,
     };
     insert(conn, j, &a, name, place, None)
 }
 
-/// Where a new section goes.
+/// Where a new section goes, and what it is.
 pub struct Place {
     pub parent_id: Option<String>,
     pub position: Option<i64>,
+    /// `section` or `category`.
+    pub kind: &'static str,
 }
 
 /// A new section with the checks of its place: the limit, a live parent and the right to
@@ -123,6 +151,7 @@ pub(super) fn insert(
         created_at: j.now,
         archived_at: None,
         template_id,
+        kind: place.kind.to_string(),
     };
     sections::insert(conn, &s)?;
     siblings.insert(at, s.id.clone());
@@ -131,6 +160,9 @@ pub(super) fn insert(
     let mut after = json!({ "name": s.name, "parent_id": s.parent_id, "position": at });
     if let Some(t) = &s.template_id {
         after["template_id"] = json!(t);
+    }
+    if s.is_category() {
+        after["kind"] = json!(CATEGORY);
     }
     j.record(
         conn,
@@ -170,6 +202,7 @@ pub fn update(
         .clone()
         .unwrap_or_else(|| old.parent_id.clone());
     if parent != old.parent_id {
+        category_on_top(old.is_category(), parent.as_deref())?;
         live_parent(conn, &a, parent.as_deref())?;
         may_place(&a, parent.as_deref())?;
         db::access::bump(conn, ws_id)?;
@@ -260,6 +293,12 @@ pub fn set_archived(
     }
     if !archive {
         live_parent(conn, &a, old.parent_id.as_deref())?;
+    } else if old.is_category() && sections::has_live_children(conn, id)? {
+        // Its sections would come up to the top level unseen.
+        return Err(ApiError::conflict(
+            "category_not_empty",
+            "Move the sections out of the category first.",
+        ));
     }
     sections::set_archived(conn, id, archive.then_some(j.now))?;
     j.record(

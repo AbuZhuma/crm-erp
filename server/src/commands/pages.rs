@@ -90,6 +90,12 @@ fn live_section(conn: &Connection, env: &Env, a: &Access, id: &str) -> Result<()
             "The section is archived; restore it first.",
         ));
     }
+    if s.is_category() {
+        return Err(ApiError::invalid(
+            "invalid_section",
+            "a category holds only sections",
+        ));
+    }
     Ok(())
 }
 

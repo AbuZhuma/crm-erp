@@ -314,6 +314,9 @@ const MIGRATIONS: &[&str] = &[
      CREATE INDEX files_workspace ON files(workspace_id);
      CREATE INDEX files_record ON files(record_id) WHERE record_id IS NOT NULL;
      CREATE INDEX files_unattached ON files(created_at) WHERE record_id IS NULL;",
+    // 14: categories of sections (docs/053): a top-level heading of the side panel that
+    // only holds sections.
+    "ALTER TABLE sections ADD COLUMN kind TEXT NOT NULL DEFAULT 'section';",
 ];
 
 /// A migration written in code.

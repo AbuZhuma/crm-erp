@@ -82,6 +82,18 @@
 }
 .tree-label:hover { color: var(--c-text); text-decoration: none; }
 .tree-label.is-active { font-weight: 600; }
+/* A category: a heading that folds, set apart from the rows above it; dragged like a row. */
+.tree-row.is-heading { margin-top: var(--s2); }
+.tree-row.is-heading:first-child { margin-top: 0; }
+.tree-heading {
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+.tree-heading:hover { color: var(--c-text); }
 .tree-menu { width: 26px; height: 26px; visibility: hidden; }
 .tree-row:hover .tree-menu, .tree-menu:focus-visible, .tree-menu[aria-expanded="true"] { visibility: visible; }
 .tree-add { width: 26px; height: 26px; visibility: hidden; }

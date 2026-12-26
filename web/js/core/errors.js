@@ -12,6 +12,7 @@ const KNOWN = {
   not_found: "err_not_found",
   archived: "err_archived",
   limit_reached: "err_limit",
+  category_not_empty: "err_category_not_empty",
   invalid_name: "err_name",
   field_exists: "err_field_exists",
   field_has_data: "err_field_has_data",

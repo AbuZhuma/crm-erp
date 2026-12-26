@@ -4,6 +4,7 @@ mod access;
 mod actions;
 mod analytics;
 mod builder;
+mod categories;
 mod course;
 mod export;
 mod field_types;

@@ -74,6 +74,7 @@ pub fn apply_in(
     let place = Place {
         parent_id: input.parent_id,
         position: input.position,
+        kind: "section",
     };
     let section = sec::insert(conn, j, &a, name, place, Some(t.id.clone()))?;
     let mut keys: HashMap<&str, String> = HashMap::new();

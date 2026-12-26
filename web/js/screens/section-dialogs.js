@@ -1,5 +1,6 @@
 // Sections: create (also from a template dropped into the tree), rename, move (dialog,
-// drag and drop, up and down), archive.
+// drag and drop, up and down), archive. Categories: top-level headings that hold only
+// sections (docs/053).
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -55,6 +56,15 @@ export async function createSection(app, parentId, { template = null } = {}) {
     title: parentId ? t("section_new_sub") : t("section_new"),
     body: el("div", { class: "form" }, label(t("template"), pick.node), label(t("name"), name), error),
     actions: [{ label: t("cancel") }, { label: t("create"), primary: true, run: make }],
+  });
+}
+
+/** A new category, last at the top. */
+export function createCategory(app) {
+  const { store } = app;
+  return nameDialog(t("category_new"), "", async (name) => {
+    store.putSection(await api.post(store.path("/sections"), { name, kind: "category" }));
+    await store.refreshRights();
   });
 }
 
@@ -159,13 +169,15 @@ async function moveDialog(app, id) {
 export async function archiveSection(app, id) {
   const { store } = app;
   const s = store.sections.get(id);
-  const ok = await confirmDialog(t("section_archive"), t("section_archive_text", { name: s.name }), { confirm: t("section_archive"), danger: true });
+  const cat = s.kind === "category";
+  const what = cat ? "category_archive" : "section_archive";
+  const ok = await confirmDialog(t(what), t(`${what}_text`, { name: s.name }), { confirm: t(what), danger: true });
   if (!ok) return;
   try {
     await api.post(store.path(`/sections/${id}/archive`), {});
     await reload(app);
     if (location.pathname.includes(id)) app.router.go(`/w/${store.ws.id}`);
-    toast(t("section_archived", { name: s.name }));
+    toast(t(cat ? "category_archived" : "section_archived", { name: s.name }));
   } catch (e) {
     toast(errorText(e), { kind: "error" });
   }
@@ -175,6 +187,7 @@ export async function archiveSection(app, id) {
 export function sectionMenu(app, id) {
   const { store } = app;
   const s = store.sections.get(id);
+  if (s.kind === "category") return categoryMenu(app, s);
   return [
     { label: t("builder"), run: () => app.router.go(`/w/${store.ws.id}/s/${id}/build`) },
     { label: t("collection_new"), run: () => createCollection(app, id) },
@@ -186,5 +199,18 @@ export function sectionMenu(app, id) {
     { label: t("section_move"), run: () => moveDialog(app, id) },
     "-",
     { label: t("section_archive"), danger: true, run: () => archiveSection(app, id) },
+  ];
+}
+
+/** The "⋯" menu of a category: it holds sections and stands at the top. */
+function categoryMenu(app, s) {
+  return [
+    { label: t("category_section_new"), run: () => createSection(app, s.id) },
+    "-",
+    { label: t("rename"), run: () => nameDialog(t("rename"), s.name, (name) => update(app, s.id, { name })) },
+    { label: t("move_up"), run: () => step(app, s.id, -1) },
+    { label: t("move_down"), run: () => step(app, s.id, 1) },
+    "-",
+    { label: t("category_archive"), danger: true, run: () => archiveSection(app, s.id) },
   ];
 }

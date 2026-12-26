@@ -25,6 +25,8 @@ pub struct TreeRow {
     pub id: String,
     pub name: String,
     pub depth: usize,
+    /// A category: a heading without a page of its own.
+    pub heading: bool,
 }
 
 #[derive(Template)]
@@ -143,6 +145,7 @@ fn tree(sections: &[Section]) -> Vec<TreeRow> {
                 id: s.id.clone(),
                 name: s.name.clone(),
                 depth,
+                heading: s.is_category(),
             });
             walk(all, Some(&s.id), depth + 1, out);
         }
