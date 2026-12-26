@@ -10,7 +10,7 @@ use crate::db::forms;
 use crate::error::ApiError;
 use crate::fields::Field;
 use crate::packages::Registry;
-use crate::views::{Block, Fields, PageBlock, MAX_BLOCKS};
+use crate::views::{Block, Fields, PageBlock, FORM_KIND, MAX_BLOCKS};
 
 pub(super) fn bad(field: String, message: impl Into<String>) -> ApiError {
     ApiError::invalid("invalid_block", message).field(field)
@@ -85,6 +85,14 @@ fn check_view(
     }
     if let Some(form) = &b.form {
         check_form(conn, reg, ws_id, &coll, form, at("form"))?;
+    }
+    if view.view_kind == FORM_KIND
+        && (b.columns.is_some() || b.sort.is_some() || b.filters.is_some())
+    {
+        return Err(bad(
+            format!("blocks.{n}"),
+            "a form block shows no records: no columns, sort or filters",
+        ));
     }
     collection_fields(reg, &coll)?
         .check_block(b)

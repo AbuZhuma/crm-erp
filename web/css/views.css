@@ -11,6 +11,12 @@
 .page-blocks.is-single .page-block-head { display: none; }
 .page-block-head { display: flex; align-items: baseline; gap: var(--s2); padding: var(--s2) var(--s5) 0; background: var(--c-panel); }
 .page-block-title { font-size: var(--fs-md); }
+/* A form block (docs/056): as tall as its fields, the tables below take the rest. */
+.page-block-form { flex: 0 0 auto; }
+.form-block { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s5) var(--s4); background: var(--c-panel); }
+.form-block .record-form:not(:has(.form-group)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); }
+.form-block .record-form .field-wide { grid-column: 1 / -1; }
+.form-block-foot { display: flex; align-items: center; gap: var(--s3); }
 
 /* Cards --------------------------------------------------------------------------------- */
 

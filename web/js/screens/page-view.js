@@ -10,6 +10,13 @@ import { t, title } from "../core/i18n.js";
 import { CollectionView } from "./collection-view.js";
 import { sortParam } from "./table-state.js";
 import { WidgetBlock } from "./widget-block.js";
+import { FormBlock } from "./form-block.js";
+
+/** The block's heading: the table, and the view's name only when it says more than the table's: not «Темы Темы». */
+function blockHead(view, coll) {
+  const viewName = title(view.title);
+  return el("header", { class: "page-block-head" }, el("h2", { class: "page-block-title" }, coll.name), viewName && viewName !== coll.name ? el("span", { class: "text-muted" }, viewName) : null);
+}
 
 export class PageView {
   /** `onOpen(row, block, field)` and `onNew(block)`; a block is `{ n, collId, form }`. */
@@ -19,14 +26,15 @@ export class PageView {
     this.id = page.id;
     this.blocks = [];
     this.widgets = [];
+    this.forms = [];
     this.active = null;
     this.node = el("div", { class: "page-blocks" });
     this.range = null;
     const counts = page.blocks.some((b) => b.widget && countsDays(app.store, b.widget));
     this.ranged = counts ? this.rangeBar() : null;
     page.blocks.forEach((b, n) => (b.widget ? this.addWidget(b, n, onOpen, onNew) : this.add(b, n, onOpen, onNew)));
-    this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length);
-    if (!this.blocks.length && !this.widgets.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
+    this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length && !this.forms.length);
+    if (!this.blocks.length && !this.widgets.length && !this.forms.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
   }
 
   /** A block whose view or collection the person cannot see is left out quietly. */
@@ -35,6 +43,7 @@ export class PageView {
     const view = store.views.get(b.view);
     const coll = store.collections.get(b.collection);
     if (!view || !coll || !store.canCollection("records.read", coll.id)) return;
+    if (view.view_kind === "core.form") return this.addForm(b, view, coll);
     const block = { n, collId: coll.id, form: b.form ?? null };
     const use = () => (this.active = block);
     block.view = new CollectionView(this.app, coll.id, {
@@ -48,11 +57,16 @@ export class PageView {
       onOpen: (row, field) => (use(), onOpen(row, block, field)),
       onNew: () => (use(), onNew(block)),
     });
-    // The view's name only when it says more than the table's: not «Темы Темы».
-    const viewName = title(view.title);
-    const head = el("header", { class: "page-block-head" }, el("h2", { class: "page-block-title" }, coll.name), viewName && viewName !== coll.name ? el("span", { class: "text-muted" }, viewName) : null);
-    this.node.append(el("section", { class: "page-block", onfocusin: use, onpointerdown: use }, head, block.view.node));
+    this.node.append(el("section", { class: "page-block", onfocusin: use, onpointerdown: use }, blockHead(view, coll), block.view.node));
     this.blocks.push(block);
+  }
+
+  /** A form for new records (docs/056), for those who may make them. */
+  addForm(b, view, coll) {
+    if (this.app.store.archived || !this.app.store.canCollection("records.create", coll.id)) return;
+    const form = new FormBlock(this.app, coll.id, b.form ?? null);
+    this.node.append(el("section", { class: "page-block page-block-form" }, blockHead(view, coll), form.node));
+    this.forms.push(form);
   }
 
   /** A widget; its records open in the panel like those of a table on the page. */
@@ -115,6 +129,7 @@ export class PageView {
 
   destroy() {
     for (const b of this.blocks) b.view.destroy();
+    for (const f of this.forms) f.destroy();
     for (const w of this.widgets) w.destroy();
   }
 }

@@ -8,7 +8,11 @@ use crate::fields::{relative, Field, Op, Title};
 
 /// Kinds of views the code can draw. A view file picks one; a package with code adds its
 /// own here, like field types.
-pub const VIEW_KINDS: &[&str] = &["core.table", "core.cards"];
+pub const VIEW_KINDS: &[&str] = &["core.table", "core.cards", FORM_KIND];
+
+/// A view kind that shows no records: a form that adds one (docs/056). Its block names no
+/// columns, sort or filters; the form it shows is the block's `form`.
+pub const FORM_KIND: &str = "core.form";
 pub const MAX_COLUMNS: usize = 60;
 pub const MAX_FILTERS: usize = 20;
 pub const MAX_GROUPS: usize = 20;

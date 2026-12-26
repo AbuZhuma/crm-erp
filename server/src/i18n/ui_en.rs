@@ -555,6 +555,7 @@ pub const UI: &[(&str, &str)] = &[
     // Working offline
     ("offline_not_kept", "No connection, and this table is not kept on this device. Tables opened in the last 30 days are available offline."),
     ("record_not_sent", "Changes to this record are not sent yet: they go to the server once there is a connection."),
+    ("record_added", "Record added"),
     ("unsent_n", "Not sent: {n}"),
     ("unsent_hint", "Changes made offline. Click to see them."),
     ("outbox_title", "Changes not sent"),

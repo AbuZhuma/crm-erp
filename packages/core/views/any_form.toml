@@ -1,0 +1,7 @@
+id = "core.any_form"
+title = { ru = "Форма добавления", en = "Add form" }
+kind = "core.form"
+# A form open on the page for new records of any table (docs/056); the block's `form`
+# picks the fields, without one every field in order.
+requires = ["*"]
+columns = []

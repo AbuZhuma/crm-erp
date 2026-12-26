@@ -8,7 +8,7 @@ use super::loader::{read_toml, Loader};
 use super::manifest::{FormFile, ViewFile};
 use super::registry::{package_of, Form, View};
 use crate::fields::Title;
-use crate::views::{SEPARATORS, VIEW_KINDS};
+use crate::views::{FORM_KIND, SEPARATORS, VIEW_KINDS};
 
 /// Views and forms serve the records of one collection, so they name one target.
 pub(super) fn one_target(requires: Vec<String>) -> Result<String, String> {
@@ -103,6 +103,10 @@ impl Loader {
                     v.view_kind,
                     package_of(&v.view_kind)
                 ));
+            }
+            if v.view_kind == FORM_KIND && v.requires != ANY {
+                fail(format!("a form view is the core's own, for `{ANY}`"));
+                continue;
             }
             // A view of any table (docs/056) is the core's own and starts from every field.
             if v.requires == ANY {

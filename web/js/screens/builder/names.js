@@ -24,8 +24,8 @@ export function widgetIcon(def) {
   return WIDGET_ICONS[def.widget_kind] ?? (def.widget_kind?.startsWith("today.") ? "calendar" : "widget");
 }
 
-/** The icon of a view: a table or cards. */
-export const viewIcon = (view) => (view?.view_kind === "core.cards" ? "cards" : "table");
+/** The icon of a view: a table, cards or a form. */
+export const viewIcon = (view) => ({ "core.cards": "cards", "core.form": "form" })[view?.view_kind] ?? "table";
 
 /** The icon of a palette item: its kind, or what exactly it is when the client knows it. */
 export function itemIcon(store, item) {

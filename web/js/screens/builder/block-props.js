@@ -26,6 +26,8 @@ function patched(block, patch) {
   return next;
 }
 
+const isForm = (view) => view?.view_kind === "core.form";
+
 /** Does every field a block's settings name exist in `fields`? */
 function settingsFit(block, ids) {
   const named = [...(block.columns ?? []), block.sort?.field, ...(block.filters ?? []).map((f) => f.field)].filter(Boolean);
@@ -62,7 +64,7 @@ export function blockProps(b, page, n) {
     },
   });
   const views = [...store.views.values()].filter((v) => coll && store.fits(coll.schema, v.requires));
-  const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: v.id })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save({ view: id }) });
+  const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: v.id })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save(isForm(store.views.get(id)) ? { view: id, columns: undefined, sort: undefined, filters: undefined } : { view: id }) });
   const packageForms = [...store.packageForms.values()].filter((f) => coll && store.fits(coll.schema, f.requires));
   const formOptions = [...packageForms.map((f) => ({ id: f.id, label: title(f.title), hint: f.id })), ...(coll ? store.formsOf(coll.id) : []).map((f) => ({ id: f.id, label: f.name, hint: t("form_own_short") }))];
   const formSelect = new Select({ options: formOptions, value: block.form ?? null, label: t("kind_form"), empty: t("form_all_fields"), onChange: (id) => save({ form: id ?? undefined }) });
@@ -75,10 +77,10 @@ export function blockProps(b, page, n) {
     field(t("collection"), collSelect.node),
     field(t("kind_view"), viewSelect.node),
     field(t("kind_form"), formSelect.node),
-    el("h4", { class: "props-sub" }, t("block_own")),
-    view && coll ? columnsSetting(block, view, fields, save, own) : null,
-    view && coll ? sortSetting(block, view, fields, save, own) : null,
-    view && coll ? filtersSetting(block, view, fields, save, own, app.ctx) : null,
+    // A form shows no records, so it has nothing to sort or filter (docs/056).
+    ...(view && coll && !isForm(view)
+      ? [el("h4", { class: "props-sub" }, t("block_own")), columnsSetting(block, view, fields, save, own), sortSetting(block, view, fields, save, own), filtersSetting(block, view, fields, save, own, app.ctx)]
+      : []),
     actionList([{ label: t("block_remove"), danger: true, run: () => removeBlock(b, page, n) }]),
   );
 }

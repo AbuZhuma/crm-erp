@@ -1,5 +1,6 @@
-//! Words in list filters (docs/056): `today`, `week_start` and the like are counted from
-//! the reader's day in their time zone, `me` is the reader; pages keep the word.
+//! Pages over own tables (docs/056): words in list filters (`today`, `week_start` and the
+//! like are counted from the reader's day in their time zone, `me` is the reader; pages
+//! keep the word), and form blocks that add records on the page.
 
 use chrono::{Datelike, Duration, NaiveDate};
 use serde_json::{json, Value as Json};
@@ -102,4 +103,47 @@ async fn day_words_and_me_are_counted_for_the_reader() {
         )
         .await;
     assert_eq!(bad.status, 422, "{}", bad.body);
+}
+
+#[tokio::test]
+async fn a_form_block_names_a_form_and_no_records() {
+    let app = crate::testkit::TestApp::new("own-form-block").await;
+    let (u, ws, sec) = start(&app).await;
+    let posts = table(&u, &ws, &sec, "Posts").await;
+    field(
+        &u,
+        &ws,
+        &posts,
+        json!({ "type": "core.text", "title": "Text" }),
+    )
+    .await;
+    let form = u
+        .post(
+            &format!("/workspaces/{ws}/collections/{}/forms", id(&posts)),
+            json!({ "name": "Quick", "groups": [{ "title": "Post", "fields": ["f1"] }] }),
+        )
+        .await;
+    assert_eq!(form.status, 201, "{}", form.body);
+    let pages = format!("/workspaces/{ws}/sections/{sec}/pages");
+    let blocks = json!([
+        { "view": "core.any_form", "collection": id(&posts), "form": form.body["id"] },
+        { "view": "core.any_table", "collection": id(&posts) },
+    ]);
+    let page = u
+        .post(&pages, json!({ "name": "Posts", "blocks": blocks }))
+        .await;
+    assert_eq!(page.status, 201, "{}", page.body);
+    let bad = json!([{ "view": "core.any_form", "collection": id(&posts), "columns": ["f1"] }]);
+    let r = u
+        .post(&pages, json!({ "name": "Bad", "blocks": bad }))
+        .await;
+    assert_eq!(r.status, 422, "a form shows no columns: {}", r.body);
+    let catalog = u.get("/catalog").await.ok();
+    let kinds: Vec<&str> = catalog["view_kinds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|k| k["id"].as_str())
+        .collect();
+    assert!(kinds.contains(&"core.form"), "{kinds:?}");
 }
