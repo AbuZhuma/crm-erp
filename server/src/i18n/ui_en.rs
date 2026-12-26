@@ -106,7 +106,7 @@ pub const UI: &[(&str, &str)] = &[
     ("own_table", "Own table"),
     ("own_table_fields", "Table fields"),
     ("own_table_fields_of", "Table fields: {name}"),
-    ("own_table_fields_text", "The structure of this table. A field's type is fixed once made; its title, “required”, place and options change. A removed field keeps its data and can come back."),
+    ("own_table_fields_text", "The structure of this table: titles, “required”, order, options and types of fields. A type changes only if every value fits. A removed field keeps its data and can come back."),
     ("own_table_empty", "No fields yet. Add the first one."),
     ("own_fields_removed", "Removed fields"),
     ("own_fields_removed_text", "Their data is kept. A field brought back is optional."),
@@ -115,6 +115,9 @@ pub const UI: &[(&str, &str)] = &[
     ("field_option", "Option"),
     ("field_option_new", "Add option"),
     ("field_options_of", "Options: {name}"),
+    ("field_retype", "Change type"),
+    ("field_retype_of", "Field type: {name}"),
+    ("field_retype_text", "Every value is converted: text and numbers into each other, an option by its title. If any does not fit, nothing changes. The old values stay in the table."),
     // Table
     ("record", "Record"),
     ("record_new", "New record"),
@@ -601,6 +604,7 @@ pub const UI: &[(&str, &str)] = &[
     ("err_option_in_use", "Records hold this option; it cannot go."),
     ("err_field_in_use", "A page or form shows this field; take it off there first."),
     ("err_not_own_table", "Only possible in an own table."),
+    ("err_type_mismatch", "Values of {records} record(s) do not fit. Fix them or pick another type."),
     ("err_unknown", "Something went wrong. Try again later."),
     // Processes
     ("processes", "Processes"),

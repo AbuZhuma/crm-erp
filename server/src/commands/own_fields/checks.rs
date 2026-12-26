@@ -133,6 +133,32 @@ pub(super) fn uses(
     Ok(out)
 }
 
+/// Names of the live pages whose filters or widgets read the field's values: a new type
+/// would make them mean something else, so they are changed first.
+pub(super) fn read_by(
+    conn: &Connection,
+    ws: &str,
+    coll_id: &str,
+    field: &str,
+) -> Result<Vec<String>, ApiError> {
+    Ok(pages::list(conn, ws)?
+        .into_iter()
+        .filter(|p| p.archived_at.is_none())
+        .filter(|p| {
+            p.blocks.iter().any(|b| match b {
+                PageBlock::View(v) => {
+                    v.collection == coll_id
+                        && v.filters
+                            .as_ref()
+                            .is_some_and(|fs| fs.iter().any(|f| f.field == field))
+                }
+                PageBlock::Widget(_) => block_shows(b, coll_id, field),
+            })
+        })
+        .map(|p| p.name)
+        .collect())
+}
+
 fn block_shows(b: &PageBlock, coll_id: &str, field: &str) -> bool {
     match b {
         PageBlock::View(v) => {

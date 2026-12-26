@@ -9,6 +9,7 @@
 mod boolean;
 mod choice;
 mod clock;
+pub mod convert;
 mod currency;
 mod def;
 pub mod file;

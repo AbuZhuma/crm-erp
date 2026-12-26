@@ -33,7 +33,7 @@ export function idFromTitle(text) {
 const label = (text, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control);
 
 /** Type options a user sets when adding a field; others keep the type's defaults. */
-function optionsFor(app, typeId) {
+export function optionsFor(app, typeId) {
   const { store } = app;
   if (typeId === "core.decimal") {
     const scale = el("input", { class: "input input-number", type: "number", min: "0", max: "9", value: "2", "aria-label": t("field_scale") });

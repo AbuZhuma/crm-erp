@@ -76,6 +76,8 @@ export class CollectionView {
       store.on("collections", (c) => (!c || c.id === this.id) && store.collections.has(this.id) && this.rebuild()),
       store.on("mine", () => this.rebuild()),
       store.on("rights", () => this.load()),
+      // Its values were rewritten, as by a new type of a field (docs/056).
+      store.on("reload", (id) => id === this.id && this.load()),
       store.on("outbox", () => this.table.draw()),
     ];
     this.rebuild();

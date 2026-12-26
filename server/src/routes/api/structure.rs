@@ -280,3 +280,26 @@ pub async fn move_field(
     )
     .await
 }
+
+pub async fn retype_field(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id, field)): Path<(String, String, String)>,
+    body: Cmd<uf::AddInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| {
+            let path = uf::FieldPath {
+                ws: &ws,
+                coll: &id,
+                field: &field,
+            };
+            uf::retype(tx, j, env, c, path, body.body)
+        },
+    )
+    .await
+}

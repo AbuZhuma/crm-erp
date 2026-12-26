@@ -20,6 +20,7 @@ const KNOWN = {
   option_in_use: "err_option_in_use",
   field_in_use: "err_field_in_use",
   not_own_table: "err_not_own_table",
+  type_mismatch: "err_type_mismatch",
   field_managed: "err_field_managed",
   state_forbids_edit: "err_state_forbids_edit",
   transition_blocked: "err_step_blocked",

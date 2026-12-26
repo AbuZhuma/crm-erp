@@ -315,3 +315,16 @@ pub fn move_to(
     let (a, t) = open(conn, env, caller, path.ws, path.coll, input.revision)?;
     own_fields::move_to(conn, j, &env.reg, &a, &t, path.field, input.position)
 }
+
+/// A new type for a field of an own table; every value converted or nothing changed.
+pub fn retype(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &Caller,
+    path: FieldPath,
+    input: AddInput,
+) -> Result<Collection, ApiError> {
+    let (a, t) = open(conn, env, caller, path.ws, path.coll, input.revision)?;
+    own_fields::retype(conn, j, &env.reg, &a, &t, path.field, input.field)
+}

@@ -8,9 +8,11 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
 mod checks;
+mod retype;
 
 pub(super) use checks::check_target;
 use checks::{choices, first_column, uses};
+pub use retype::retype;
 
 use super::access::Access;
 use super::{values, Entry, Journal, MAX_OWN_FIELDS};

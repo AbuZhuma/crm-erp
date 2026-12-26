@@ -203,6 +203,10 @@ pub fn router() -> Router<AppState> {
             post(structure::move_field),
         )
         .route(
+            &format!("{ws}/collections/{{id}}/fields/{{field}}/type"),
+            post(structure::retype_field),
+        )
+        .route(
             &format!("{ws}/collections/{{id}}/records"),
             get(records::list).post(records::create),
         )

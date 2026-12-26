@@ -151,6 +151,48 @@ pub fn sync_own(tx: &rusqlite::Connection, reg: &Registry, schema: &Schema) -> R
     sync_schema(tx, reg, schema)
 }
 
+/// Clear the way for a field of an own table to take a new type (docs/056): its index is
+/// dropped and its columns are renamed to `<name>__was<mark>`, so their data stays in the
+/// table, out of the way. `schema_tables` forgets them; the next sync adds the new ones.
+pub fn set_aside(
+    tx: &rusqlite::Connection,
+    schema_id: &str,
+    table: &str,
+    field: &str,
+    columns: &[String],
+    mark: i64,
+) -> Result<()> {
+    let (stored_cols, stored_indexes): (String, String) = tx.query_row(
+        "SELECT columns, indexes FROM schema_tables WHERE schema_id = ?1",
+        [schema_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let mut cols: Vec<ColumnSpec> = serde_json::from_str(&stored_cols)?;
+    let mut indexes: Vec<String> = serde_json::from_str(&stored_indexes)?;
+    if indexes.iter().any(|f| f == field) {
+        tx.execute_batch(&format!(
+            "DROP INDEX IF EXISTS \"{}\"",
+            index_name(table, field)
+        ))?;
+        indexes.retain(|f| f != field);
+    }
+    for c in columns {
+        tx.execute_batch(&format!(
+            "ALTER TABLE \"{table}\" RENAME COLUMN \"{c}\" TO \"{c}__was{mark}\""
+        ))?;
+    }
+    cols.retain(|c| !columns.contains(&c.name));
+    tx.execute(
+        "UPDATE schema_tables SET columns = ?2, indexes = ?3 WHERE schema_id = ?1",
+        params![
+            schema_id,
+            serde_json::to_string(&cols)?,
+            serde_json::to_string(&indexes)?
+        ],
+    )?;
+    Ok(())
+}
+
 fn sync_schema(tx: &rusqlite::Connection, reg: &Registry, schema: &Schema) -> Result<()> {
     let cols = desired_columns(schema);
     let indexes = desired_indexes(schema);

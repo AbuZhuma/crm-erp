@@ -1,8 +1,10 @@
-//! Counts the field constructor of own tables needs (docs/056) before it changes a
-//! structure: live records, empty values, records holding an option.
+//! What the field constructor of own tables needs (docs/056) before it changes a
+//! structure: live records, empty values, records holding an option; and the values of a
+//! field read and written whole for a change of its type.
 
 use anyhow::Result;
-use rusqlite::{params, Connection};
+use rusqlite::types::Value as Sql;
+use rusqlite::{params, params_from_iter, Connection};
 
 /// Live records of the collection.
 pub fn live(conn: &Connection, table: &str, collection_id: &str) -> Result<i64> {
@@ -46,4 +48,53 @@ pub fn with_option(
         params![collection_id, option],
         |r| r.get(0),
     )?)
+}
+
+/// Every record's values in `columns`, deleted records too; records with none are left out.
+pub fn values(
+    conn: &Connection,
+    table: &str,
+    collection_id: &str,
+    columns: &[String],
+) -> Result<Vec<(String, Vec<Sql>)>> {
+    let cols: Vec<String> = columns.iter().map(|c| format!("\"{c}\"")).collect();
+    let sql = format!(
+        "SELECT id, {} FROM \"{table}\" WHERE collection_id = ?1 AND \"{}\" IS NOT NULL",
+        cols.join(", "),
+        columns[0]
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map([collection_id], |r| {
+        let mut vals = Vec::with_capacity(columns.len());
+        for i in 0..columns.len() {
+            vals.push(r.get::<_, Sql>(i + 1)?);
+        }
+        Ok((r.get::<_, String>(0)?, vals))
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// Write `columns` of each record; one statement, run once per record in the caller's
+/// transaction.
+pub fn write_values(
+    conn: &Connection,
+    table: &str,
+    columns: &[String],
+    rows: &[(String, Vec<Sql>)],
+) -> Result<()> {
+    let sets: Vec<String> = columns
+        .iter()
+        .enumerate()
+        .map(|(i, c)| format!("\"{c}\" = ?{}", i + 2))
+        .collect();
+    let mut stmt = conn.prepare(&format!(
+        "UPDATE \"{table}\" SET {} WHERE id = ?1",
+        sets.join(", ")
+    ))?;
+    for (id, vals) in rows {
+        let mut all = vec![Sql::Text(id.clone())];
+        all.extend(vals.iter().cloned());
+        stmt.execute(params_from_iter(all))?;
+    }
+    Ok(())
 }

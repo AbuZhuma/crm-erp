@@ -10,7 +10,8 @@ import { confirmDialog, openDialog } from "../ui/dialog.js";
 import { toast } from "../ui/toast.js";
 import { icon } from "../ui/icon.js";
 import { nameDialog } from "./workspace-dialogs.js";
-import { addField, change } from "./user-fields.js";
+import { Select } from "../ui/select.js";
+import { addField, change, optionsFor } from "./user-fields.js";
 
 const CHOICES = new Set(["core.choice", "core.multi"]);
 
@@ -79,6 +80,39 @@ function optionsDialog(app, collId, f) {
   });
 }
 
+/** A new type: every value is converted on the server, or none is and it says why. */
+function retypeDialog(app, collId, f) {
+  const { store } = app;
+  const types = store.catalog.field_types.map((ft) => ({ id: ft.id, label: title(ft.title) || ft.id, hint: ft.id }));
+  const extra = el("div", {});
+  const error = el("div", { class: "field-error", role: "alert" });
+  let options = optionsFor(app, f.type);
+  const type = new Select({ options: types, value: f.type, label: t("field_type"), allowClear: false, onChange: (v) => ((options = optionsFor(app, v)), fill(extra, options.node)) });
+  fill(extra, options.node);
+  return openDialog({
+    title: t("field_retype_of", { name: title(f.title) }),
+    body: el("div", { class: "form" }, el("p", { class: "text-muted" }, t("field_retype_text")), el("label", { class: "field" }, el("span", { class: "field-label" }, t("field_type")), type.node), extra, error),
+    actions: [
+      { label: t("cancel") },
+      {
+        label: t("field_retype"),
+        primary: true,
+        run: async () => {
+          const c = store.collections.get(collId);
+          try {
+            store.putCollection(await api.post(store.path(`/collections/${collId}/fields/${f.id}/type`), { revision: c.revision, field: { type: type.value, ...options.get() } }));
+            // Values in the tables are of the new type now: read them again.
+            store.emit("reload", collId);
+          } catch (e) {
+            error.textContent = errorText(e);
+            return false;
+          }
+        },
+      },
+    ],
+  });
+}
+
 function actionsOf(app, collId, f, n, count) {
   const ghost = (label, iconName, run, extra = {}) =>
     el("button", { type: "button", class: "btn btn-ghost btn-icon", title: label, "aria-label": label, onclick: run, ...extra }, icon(iconName));
@@ -89,6 +123,7 @@ function actionsOf(app, collId, f, n, count) {
     ghost(t("move_down"), "arrow-down", () => send(app, collId, `${f.id}/move`, { position: n + 1 }), { disabled: n === count - 1 }),
     CHOICES.has(f.type) ? ghost(t("field_options"), "list", () => optionsDialog(app, collId, f)) : null,
     ghost(t("rename"), "edit", () => nameDialog(t("rename"), title(f.title), (name) => change(app, collId, f.id, { title: name }))),
+    ghost(t("field_retype"), "settings", () => retypeDialog(app, collId, f)),
     ghost(t("field_remove"), "trash", () => remove(app, collId, f), { class: "btn btn-ghost btn-icon btn-danger" }),
   );
 }
