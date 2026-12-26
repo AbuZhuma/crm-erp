@@ -14,6 +14,9 @@ const WIDTH = { "core.long_text": 260, "core.text": 200, "core.bool": 90, "core.
 
 export const defaultWidth = (type) => WIDTH[type] ?? 140;
 
+/** The form field a column shows, as `source.id`; null for «Создано» and the like (docs/039). */
+export const columnField = (col) => (col?.field ? `${col.field.source}.${col.field.id}` : null);
+
 // Widths from content (docs/032): an average character of the system font at --fs, the
 // header's a little narrower but bold with room for the sort arrow.
 const CHAR = 7.4;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FIT_MAX, FIT_MIN, fitWidth } from "../js/screens/table-state.js";
+import { FIT_MAX, FIT_MIN, columnField, fitWidth } from "../js/screens/table-state.js";
 import { isWhole, wholeOf } from "../js/screens/filter-panel.js";
 import { listParams } from "../js/screens/filters.js";
 
@@ -64,4 +64,12 @@ test("the widest columns give way when the columns do not fit", async () => {
   const c = shrinkWidest(widths, shown, 300);
   assert.equal(c.get("title"), 240, "not below the least");
   assert.equal(c.get("code"), 64, "narrow ones untouched");
+});
+
+test("a clicked column names the form field the record opens at (docs/039)", () => {
+  assert.equal(columnField({ id: "title", field: { id: "title", source: "fields" } }), "fields.title");
+  assert.equal(columnField({ id: "mood", field: { id: "mood", source: "extra" } }), "extra.mood");
+  // «Создано», «Изменено» and the like are not in the form: the record opens at the top.
+  assert.equal(columnField({ id: "created_at" }), null);
+  assert.equal(columnField(null), null);
 });

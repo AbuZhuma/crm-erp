@@ -141,4 +141,28 @@ export class RecordForm {
   focus() {
     this.rows[0]?.ed.focus();
   }
+
+  /**
+   * Bring the field `source.id` into view and mark it for a second; an editable one gets
+   * the cursor, at the end of its text (docs/039). False if the form has no such field.
+   */
+  focusField(key) {
+    const box = this.node.querySelector(`.field[data-field="${CSS.escape(key)}"]`);
+    if (!box) return false;
+    box.scrollIntoView({ block: "nearest" });
+    box.classList.add("is-located");
+    clearTimeout(this.locatedTimer);
+    this.locatedTimer = setTimeout(() => box.classList.remove("is-located"), 1000);
+    const row = this.rows.find((r) => `${r.field.source}.${r.field.id}` === key);
+    if (!row) return true;
+    row.ed.focus();
+    const input = document.activeElement;
+    // Number and date inputs have no caret position to set.
+    const caret = input?.tagName === "TEXTAREA" || (input?.tagName === "INPUT" && /^(text|search|url|email|tel)$/.test(input.type));
+    if (box.contains(input) && caret) {
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    }
+    return true;
+  }
 }

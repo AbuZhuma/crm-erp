@@ -62,9 +62,18 @@ export class RecordPanel {
     return true;
   }
 
-  async open(collId, id) {
-    // Opened again while it loads (the row, then the address): once is enough.
-    if ((this.record?.id === id || this.loading === id) && this.isOpen) return;
+  /** `at.field`: `source.id` of the field to open the form at (a clicked cell, docs/039). */
+  async open(collId, id, at = {}) {
+    // Opened again while it loads (the row, then the address): once is enough. Another
+    // cell of the open record only moves the cursor to its field.
+    if (this.loading === id && this.isOpen) {
+      this.at = at.field ?? this.at;
+      return;
+    }
+    if (this.record?.id === id && this.isOpen) {
+      if (at.field && this.tab === "data") this.form?.focusField(at.field);
+      return;
+    }
     if (this.dirty && !(await this.close())) return;
     this.lock.release();
     this.collId = collId;
@@ -72,6 +81,7 @@ export class RecordPanel {
     this.show();
     fill(this.node, el("p", { class: "detail-loading text-muted" }, t("loading")));
     this.loading = id;
+    this.at = at.field ?? null;
     try {
       // Without a connection the copy on this device, if the record is kept there.
       const r = await api.get(this.app.store.path(`/records/${id}`)).catch(async (e) => (e.status === 0 && (await this.app.copies?.get(id))) || Promise.reject(e));
@@ -79,6 +89,7 @@ export class RecordPanel {
       this.record = r;
       this.collId = r.collection_id;
       this.draw();
+      if (this.at) this.form?.focusField(this.at);
     } catch (e) {
       if (this.loading !== id) return;
       this.record = null;
@@ -202,7 +213,10 @@ export class RecordPanel {
       // The place's form (package or own); without one every field in order.
       groups: store.formGroups(this.formFor?.(this.collId)),
       start: this.start,
+      // The lock is taken by the first change, not by stepping in: a click on a cell
+      // puts the cursor in the form, and only looking must not lock the record.
       onChange: () => {
+        if (r && writable) this.lock.begin();
         this.lock.touch();
         this.dirty = true;
         save.disabled = false;
@@ -210,7 +224,6 @@ export class RecordPanel {
       },
     });
     this.form = form;
-    if (r && writable) form.node.addEventListener("focusin", () => this.lock.begin());
     append(body, [r?.deleted_at ? el("p", { class: "message message-warning" }, t("record_in_trash")) : null, processBar(this.app, this), recordActions(this.app, this), form.node]);
     const foot = writable
       ? el("form", { class: "detail-foot", onsubmit: (e) => (e.preventDefault(), this.submit(save, error)) }, save, el("button", { type: "button", class: "btn", onclick: () => (r ? this.revert() : this.close()) }, t("cancel")), error)

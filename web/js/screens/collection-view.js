@@ -16,7 +16,7 @@ import { icon } from "../ui/icon.js";
 import { emptyState } from "../ui/empty.js";
 import { toast } from "../ui/toast.js";
 import { exportItems } from "./export.js";
-import { FIT_TITLE_MAX, META, fitWidth, isDefault, loadState, nextSort, resetState, saveState, shrinkWidest } from "./table-state.js";
+import { FIT_TITLE_MAX, META, columnField, fitWidth, isDefault, loadState, nextSort, resetState, saveState, shrinkWidest } from "./table-state.js";
 import { filterButton, listParams } from "./filters.js";
 import { openColumns } from "./columns.js";
 import { editCell } from "./cell-edit.js";
@@ -30,7 +30,7 @@ const PAGE = 100;
 
 export class CollectionView {
   /**
-   * `onOpen(record)`: a row was opened; `onNew()`: "+ record" was pressed. A block of a
+   * `onOpen(record, field)`: a row was opened, at the field of the clicked column if any; `onNew()`: "+ record" was pressed. A block of a
    * page also gives `key` (where the setup is kept), `kind` ("core.table" or
    * "core.cards"), `base` (`{ columns, sort }` to start from), `fixed` filters, `badge`
    * and `first` (`<page>:<n>`, to use the records the server put into the page).
@@ -51,7 +51,7 @@ export class CollectionView {
     // Widths from the first rows, for columns whose width the person has not set.
     this.fit = null;
     const label = app.store.collections.get(collId)?.name;
-    const shared = { label, onOpen: (row) => onOpen(row), loadMore: () => this.loadMore(), rowClass: (row) => rowMarks(this, row) };
+    const shared = { label, onOpen: (row, col) => onOpen(row, columnField(col)), loadMore: () => this.loadMore(), rowClass: (row) => rowMarks(this, row) };
     this.table =
       kind === "core.cards"
         ? new CardGrid(shared)

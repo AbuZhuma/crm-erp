@@ -1,5 +1,5 @@
 // The edit lock of the record open in the panel (docs/019). Taken when the person
-// steps into a field, let go when they save, cancel or leave the record. While someone
+// changes a value (docs/039), let go when they save, cancel or leave the record. While someone
 // else holds it the panel is read only with their name; once it is let go the panel
 // reads the record again and can be edited.
 
@@ -36,15 +36,25 @@ export class PanelLock {
     return lockNote(this.app, lock, this.app.store.canCollection("locks.break", this.panel.collId));
   }
 
-  /** The person starts editing: take the lock; if someone was faster, show it. */
+  /**
+   * The person starts editing: take the lock, once however fast they type. If someone
+   * was faster, their name shows above the form; the edits stay, and saving them over
+   * the other person's change asks whose version stays.
+   */
   async begin() {
     const id = this.id;
-    if (!id || this.app.locks.holds("record", id)) return;
+    if (!id || this.taking === id || this.app.locks.holds("record", id)) return;
+    this.taking = id;
     try {
       const r = await this.app.locks.take("record", id);
-      if (!r.ok && this.id === id && !this.panel.dirty) this.panel.draw();
+      if (!r.ok && this.id === id) {
+        if (this.panel.dirty) this.panel.notice?.replaceChildren(this.note(r.lock));
+        else this.panel.draw();
+      }
     } catch {
       // No lock without a connection: saving still checks the revision.
+    } finally {
+      if (this.taking === id) this.taking = null;
     }
   }
 

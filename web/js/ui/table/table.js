@@ -13,7 +13,7 @@ const CHECK_WIDTH = 36;
 
 export class DataTable {
   /**
-   * opts: `{ label, onOpen(row), onEdit(row, col, cell, done), onSort(colId),
+   * opts: `{ label, onOpen(row, col), onEdit(row, col, cell, done), onSort(colId),
    * onResize(colId, width), onSelect(ids), loadMore(), rowClass(row) }`
    */
   constructor(opts) {
@@ -144,7 +144,8 @@ export class DataTable {
     node.addEventListener("click", (e) => {
       const c = e.target.closest("[data-col]");
       this.moveTo(i, c ? Number(c.dataset.col) : this.active.col, false);
-      this.opts.onOpen?.(row);
+      // The clicked column goes along, so the form opens at its field; Enter opens at the top.
+      this.opts.onOpen?.(row, c ? this.columns[Number(c.dataset.col)] : null);
     });
     node.addEventListener("dblclick", (e) => {
       const c = e.target.closest("[data-col]");

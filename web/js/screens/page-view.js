@@ -12,7 +12,7 @@ import { sortParam } from "./table-state.js";
 import { WidgetBlock } from "./widget-block.js";
 
 export class PageView {
-  /** `onOpen(row, block)` and `onNew(block)`; a block is `{ n, collId, form }`. */
+  /** `onOpen(row, block, field)` and `onNew(block)`; a block is `{ n, collId, form }`. */
   constructor(app, page, { onOpen, onNew }) {
     this.app = app;
     this.page = page;
@@ -45,7 +45,7 @@ export class PageView {
       fixed: b.filters ?? view.filters,
       badge: view.badge,
       first: `${this.id}:${n}`,
-      onOpen: (row) => (use(), onOpen(row, block)),
+      onOpen: (row, field) => (use(), onOpen(row, block, field)),
       onNew: () => (use(), onNew(block)),
     });
     // The view's name only when it says more than the table's: not «Темы Темы».
