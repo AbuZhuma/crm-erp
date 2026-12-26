@@ -1,7 +1,6 @@
 # crm.abuzhuma.com
 
-A CRM/ERP builder. Sign-in goes through abuzhuma.com accounts. Architecture and decisions are in
-[docs/](docs/README.md) (in Russian).
+A CRM/ERP builder. Sign-in goes through abuzhuma.com accounts.
 
 ## Stack
 
@@ -30,7 +29,6 @@ packages/            packages: schemas, templates, widgets, processes, wiki text
 web/                 static files: css/, js/ (ES modules), tests/, icons
 tools/               check.sh, the browser stand (tools/stand), import scripts
 deploy/              compose, an example .env, the edge vhost
-docs/                specs, plans and stage reports
 ```
 
 ## Running locally
