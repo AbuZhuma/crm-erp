@@ -95,7 +95,7 @@ pub fn mine(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<M
         if !a.sees_collection(&c.id) {
             continue;
         }
-        let Some(schema) = env.reg.schema(&c.schema_id) else {
+        let Some(schema) = crate::packages::own::schema_of(&env.reg, &c) else {
             continue;
         };
         let scope = Scope::Collection(c.id.clone());

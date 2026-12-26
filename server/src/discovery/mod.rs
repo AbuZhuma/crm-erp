@@ -117,7 +117,7 @@ fn collection_api(
     tag: &str,
 ) {
     let c = &reach.coll;
-    let Some(schema) = reg.schema(&c.schema_id) else {
+    let Some(schema) = crate::packages::own::schema_of(reg, c) else {
         return;
     };
     let schema_fields: Vec<Field> = schema

@@ -49,7 +49,7 @@ function collectionProps(b, c) {
     "div",
     { class: "props" },
     propsTitle("table", t("collection"), c.name, { b, rename: (name) => renameCollection(app, c.id, name) }),
-    prop(t("kind_schema"), wikiLink(c.schema, title(schema?.title) || c.schema)),
+    prop(t("kind_schema"), c.own ? t("own_table") : wikiLink(c.schema, title(schema?.title) || c.schema)),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
     processList(b, c, schema),
     actionsList(b, c),

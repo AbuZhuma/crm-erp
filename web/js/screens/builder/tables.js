@@ -72,7 +72,7 @@ export class TablesMode {
         onkeydown: (e) => (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget && (e.preventDefault(), b.select({ kind: "collection", id: c.id })),
       },
       el("div", { class: "bt-card-head" }, icon("table", "bt-icon"), el("span", { class: "bt-name" }, c.name)),
-      el("div", { class: "bt-sub text-muted" }, [title(schema?.title) || c.schema, t("fields_n", { n: store.fieldsOf(c.id).length })].join(" · ")),
+      el("div", { class: "bt-sub text-muted" }, [c.own ? t("own_table") : title(schema?.title) || c.schema, t("fields_n", { n: store.fieldsOf(c.id).length })].join(" · ")),
       chips.length ? el("ul", { class: "bt-chips" }, chips) : null,
     );
   }

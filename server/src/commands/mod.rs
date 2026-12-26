@@ -63,6 +63,7 @@ pub mod today;
 mod today_plan;
 pub mod transfer;
 pub use today_plan::plan as today_plan;
+pub mod own_fields;
 pub mod transitions;
 pub mod user_fields;
 mod values;
@@ -87,6 +88,9 @@ use crate::AppState;
 pub const MAX_SECTIONS: i64 = 500;
 pub const MAX_COLLECTIONS: i64 = 500;
 pub const MAX_USER_FIELDS: usize = 100;
+/// Own tables of a workspace and fields of one (docs/056), removed ones included.
+pub const MAX_OWN_TABLES: i64 = 500;
+pub const MAX_OWN_FIELDS: usize = 200;
 const NAME_MAX: usize = 100;
 
 /// What commands and queries need besides the database and the caller.

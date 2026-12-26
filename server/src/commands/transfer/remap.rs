@@ -16,6 +16,10 @@ use regex::Regex;
 
 use crate::db::new_id;
 
+/// The schema ID of an own table (docs/056): its collection ID without dashes.
+static OWN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"own\.t([0-9a-f]{32})").expect("own schema pattern"));
+
 static UUID: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         .expect("UUID pattern")
@@ -41,6 +45,8 @@ pub const VERBATIM: &[&str] = &["name"];
 
 pub struct Ids {
     map: HashMap<String, String>,
+    /// The same, without dashes: what an own table's schema ID holds.
+    plain: HashMap<String, String>,
     members: HashSet<String>,
     /// The member who loads the file.
     me: String,
@@ -50,6 +56,7 @@ impl Ids {
     pub fn new(members: &[String], me: &str) -> Self {
         Ids {
             map: HashMap::new(),
+            plain: HashMap::new(),
             members: members.iter().cloned().collect(),
             me: me.to_string(),
         }
@@ -62,13 +69,15 @@ impl Ids {
             return None;
         }
         let new = new_id();
-        self.map.insert(old.to_string(), new.clone());
+        self.set(old, &new);
         Some(new)
     }
 
     /// Take a given new ID for an old one (the workspace's own).
     pub fn set(&mut self, old: &str, new: &str) {
         self.map.insert(old.to_string(), new.to_string());
+        self.plain
+            .insert(old.replace('-', ""), new.replace('-', ""));
     }
 
     pub fn get(&self, old: &str) -> Option<&str> {
@@ -81,7 +90,11 @@ impl Ids {
 
     /// Every known ID in `s` replaced; anything else kept.
     pub fn text(&self, s: &str) -> String {
-        UUID.replace_all(s, |c: &regex::Captures| {
+        let s = OWN.replace_all(s, |c: &regex::Captures| match self.plain.get(&c[1]) {
+            Some(new) => format!("own.t{new}"),
+            None => c[0].to_string(),
+        });
+        UUID.replace_all(&s, |c: &regex::Captures| {
             let old = &c[0];
             match self.map.get(old) {
                 Some(new) => new.clone(),
@@ -117,6 +130,8 @@ mod tests {
             ids.text(&format!("position:{A}")),
             format!("position:{new}")
         );
+        let own = |id: &str| format!("own.t{}", id.replace('-', ""));
+        assert_eq!(ids.text(&own(A)), own(&new), "an own table's schema");
         assert_eq!(
             ids.text(&format!("field:{A}:title")),
             format!("field:{new}:title")

@@ -1,13 +1,15 @@
 //! User fields of a collection (docs/003, owner's decision 1): extra fields on top of the
 //! schema, values in `extra`. The type and options of a field are fixed once created;
 //! the title and "required" can change. A field with data cannot be removed.
+//!
+//! The same commands change the structure of an own table (docs/056), in `own_fields`.
 
 use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
 use super::access::{self, Access, Need};
-use super::{check_revision, values, Caller, Entry, Env, Journal, MAX_USER_FIELDS};
+use super::{check_revision, own_fields, values, Caller, Entry, Env, Journal, MAX_USER_FIELDS};
 use crate::access::atoms::SECTION_CONFIGURE;
 use crate::access::Scope;
 use crate::db::collections::{self, Collection};
@@ -29,6 +31,15 @@ pub struct UpdateInput {
     pub revision: i64,
     pub title: Option<Title>,
     pub required: Option<bool>,
+    /// The options of a choice field of an own table, in order.
+    pub options: Option<Vec<own_fields::ChoiceInput>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MoveInput {
+    pub revision: i64,
+    pub position: i64,
 }
 
 #[derive(Deserialize)]
@@ -66,7 +77,7 @@ fn open(
     Ok((a, t))
 }
 
-fn check_title(title: &Title) -> Result<(), ApiError> {
+pub(super) fn check_title(title: &Title) -> Result<(), ApiError> {
     let ok = match title {
         Title::Plain(s) => !s.trim().is_empty() && s.chars().count() <= 100,
         Title::Both(t) => !t.ru.trim().is_empty() && !t.en.trim().is_empty(),
@@ -121,6 +132,9 @@ pub fn add(
     input: AddInput,
 ) -> Result<Collection, ApiError> {
     let (a, t) = open(conn, env, caller, ws_id, coll_id, input.revision)?;
+    if t.coll.own.is_some() {
+        return own_fields::add(conn, j, &env.reg, &a, &t, input.field);
+    }
     if t.coll.fields.len() >= MAX_USER_FIELDS {
         return Err(ApiError::conflict(
             "limit_reached",
@@ -137,13 +151,9 @@ pub fn add(
         )
         .field("field.id"));
     }
+    // A reference may also point to an own table here (docs/056).
     if let Some(target) = &def.options.target {
-        if env.reg.schema(target).is_none() && !env.reg.interfaces.contains_key(target) {
-            return Err(
-                ApiError::invalid("invalid_field", format!("unknown target `{target}`"))
-                    .field("field.target"),
-            );
-        }
+        own_fields::check_target(conn, &env.reg, ws_id, target)?;
     }
     if def.required && records::count_missing_extra(conn, &t.schema, coll_id, &def.id)? > 0 {
         return Err(ApiError::conflict("field_has_gaps", "Existing records have no value yet; add the field as optional, fill it, then make it required."));
@@ -179,6 +189,21 @@ pub fn update(
         field: field_id,
     } = path;
     let (a, t) = open(conn, env, caller, ws_id, coll_id, input.revision)?;
+    if t.coll.own.is_some() {
+        let change = own_fields::Change {
+            title: input.title,
+            required: input.required,
+            options: input.options,
+        };
+        return own_fields::update(conn, j, &env.reg, &a, &t, field_id, change);
+    }
+    if input.options.is_some() {
+        return Err(ApiError::invalid(
+            "invalid_field",
+            "options of a user field are fixed once made",
+        )
+        .field("options"));
+    }
     let mut fields = t.coll.fields.clone();
     let def = fields
         .iter_mut()
@@ -235,6 +260,9 @@ pub fn remove(
         field: field_id,
     } = path;
     let (a, t) = open(conn, env, caller, ws_id, coll_id, input.revision)?;
+    if t.coll.own.is_some() {
+        return own_fields::remove(conn, j, &env.reg, &a, &t, field_id);
+    }
     let Some(pos) = t.coll.fields.iter().position(|f| f.id == field_id) else {
         return Err(ApiError::not_found("field"));
     };
@@ -260,4 +288,30 @@ pub fn remove(
             after: None,
         },
     )
+}
+
+/// A removed field of an own table back, with its data.
+pub fn restore(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &Caller,
+    path: FieldPath,
+    input: RemoveInput,
+) -> Result<Collection, ApiError> {
+    let (a, t) = open(conn, env, caller, path.ws, path.coll, input.revision)?;
+    own_fields::restore(conn, j, &env.reg, &a, &t, path.field)
+}
+
+/// A field of an own table to another place in the order.
+pub fn move_to(
+    conn: &Connection,
+    j: &mut Journal,
+    env: &Env,
+    caller: &Caller,
+    path: FieldPath,
+    input: MoveInput,
+) -> Result<Collection, ApiError> {
+    let (a, t) = open(conn, env, caller, path.ws, path.coll, input.revision)?;
+    own_fields::move_to(conn, j, &env.reg, &a, &t, path.field, input.position)
 }

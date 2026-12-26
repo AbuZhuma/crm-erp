@@ -5,6 +5,7 @@
 import * as api from "./api.js";
 import { processDef, stateLets, useCatalog } from "./processes.js";
 import { useActions } from "./actions.js";
+import { ownSchema } from "./own-tables.js";
 
 export class Store {
   constructor(boot, catalog) {
@@ -110,8 +111,17 @@ export class Store {
     this.emit("collections", c);
   }
 
+  /** A collection's schema: of its package, or the structure of an own table (docs/056). */
   schemaOf(collection) {
-    return this.schemas.get(collection.schema);
+    return collection.own ? ownSchema(collection) : this.schemas.get(collection.schema);
+  }
+
+  /** A schema by ID; an own table's while its collection is here. */
+  schemaById(id) {
+    const s = this.schemas.get(id);
+    if (s) return s;
+    const c = [...this.collections.values()].find((x) => x.schema === id);
+    return c?.own ? ownSchema(c) : undefined;
   }
 
   /**
@@ -168,14 +178,14 @@ export class Store {
   /** Collections a reference field may point to: of the target schema or implementing it. */
   refTargets(target) {
     return [...this.collections.values()].filter((c) => {
-      const s = this.schemas.get(c.schema);
+      const s = this.schemaOf(c);
       return s && (s.id === target || s.implements.includes(target));
     });
   }
 
   /** Does a collection of schema `schemaId` satisfy `target` (a schema or interface; `*` is any)? */
   fits(schemaId, target) {
-    const s = this.schemas.get(schemaId);
+    const s = this.schemaById(schemaId);
     return Boolean(s) && (target === "*" || s.id === target || s.implements.includes(target));
   }
 

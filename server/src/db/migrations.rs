@@ -317,6 +317,9 @@ const MIGRATIONS: &[&str] = &[
     // 14: categories of sections (docs/053): a top-level heading of the side panel that
     // only holds sections.
     "ALTER TABLE sections ADD COLUMN kind TEXT NOT NULL DEFAULT 'section';",
+    // 15: own tables (docs/056): the structure made in the interface, as JSON
+    // `{fields, removed, next}`; NULL for a collection of a package schema.
+    "ALTER TABLE collections ADD COLUMN own TEXT;",
 ];
 
 /// A migration written in code.

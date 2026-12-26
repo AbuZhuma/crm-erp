@@ -1,0 +1,7 @@
+id = "core.any_table"
+title = { ru = "Таблица", en = "Table" }
+kind = "core.table"
+# Any table, an own one too (docs/056): every field is a column until the block or the
+# person picks some.
+requires = ["*"]
+columns = []

@@ -234,3 +234,49 @@ pub async fn remove_field(
     )
     .await
 }
+
+pub async fn restore_field(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id, field)): Path<(String, String, String)>,
+    body: Cmd<uf::RemoveInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| {
+            let path = uf::FieldPath {
+                ws: &ws,
+                coll: &id,
+                field: &field,
+            };
+            uf::restore(tx, j, env, c, path, body.body)
+        },
+    )
+    .await
+}
+
+pub async fn move_field(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id, field)): Path<(String, String, String)>,
+    body: Cmd<uf::MoveInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| {
+            let path = uf::FieldPath {
+                ws: &ws,
+                coll: &id,
+                field: &field,
+            };
+            uf::move_to(tx, j, env, c, path, body.body)
+        },
+    )
+    .await
+}

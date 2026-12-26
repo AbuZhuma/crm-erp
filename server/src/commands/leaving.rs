@@ -95,6 +95,14 @@ fn finish(
     for schema in env.reg.schemas.values() {
         moved += records::reassign_all(conn, &schema.table, ws_id, &m.id, to, &a.member_id, j.now)?;
     }
+    // Own tables (docs/056) have a table each.
+    for c in db::collections::list(conn, ws_id)?
+        .iter()
+        .filter(|c| c.own.is_some())
+    {
+        let table = crate::packages::registry::table_name(&c.schema_id);
+        moved += records::reassign_all(conn, &table, ws_id, &m.id, to, &a.member_id, j.now)?;
+    }
     members::set_positions(conn, &m.id, &[])?;
     let dropped = grants::delete_about(conn, ws_id, &m.id)?;
     members::set_status(conn, &m.id, status, j.now)?;

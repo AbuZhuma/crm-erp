@@ -18,8 +18,7 @@ pub(super) fn bad(field: String, message: impl Into<String>) -> ApiError {
 
 /// Every field of a collection: its schema's, then its own.
 pub fn collection_fields(reg: &Registry, c: &Collection) -> Result<Fields, ApiError> {
-    let schema = reg
-        .schema(&c.schema_id)
+    let schema = crate::packages::own::schema_of(reg, c)
         .ok_or_else(|| anyhow::anyhow!("collection {} has unknown schema {}", c.id, c.schema_id))?;
     let list = schema
         .fields

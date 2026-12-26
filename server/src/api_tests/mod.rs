@@ -19,6 +19,8 @@ mod locks;
 mod members;
 mod metrics;
 mod offline;
+mod own_tables;
+mod own_transfer;
 mod page_moves;
 mod people;
 mod perf;

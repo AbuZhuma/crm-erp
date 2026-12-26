@@ -86,6 +86,7 @@ pub fn apply_in(
             name: clean_name(c.name.get(lang), "name")?,
             position: None,
             datasets: &c.datasets,
+            own: false,
         };
         let mut made = coll::insert(conn, j, reg, &a, new)?;
         for id in &c.processes {

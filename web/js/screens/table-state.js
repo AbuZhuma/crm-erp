@@ -70,17 +70,18 @@ function read(key) {
  * The state of a table whose fields (from `store.fieldsOf`) are `fields`:
  * `{ columns: [{ id, width, hidden, set }], sort: "-created_at" | null, filters: [{ field,
  * op, value }], q }`. `base`: `{ columns: [ids] | null, sort }` the place starts with;
- * without base columns every field is shown. Fields not listed come last. `set`: the
+ * without base columns (or with none listed, as a view for any table) every field is shown. Fields not listed come last. `set`: the
  * person dragged the width; other columns may be sized from their content.
  */
 export function loadState(key, fields, base = {}) {
   const saved = read(key);
   const known = new Map([...fields.map((f) => [f.id, defaultWidth(f.type)]), ...META.map((m) => [m.id, m.width])]);
-  const start = base.columns ? base.columns.filter((id) => known.has(id)).map((id) => ({ id, width: known.get(id), hidden: false })) : [];
+  const baseColumns = base.columns?.length ? base.columns : null;
+  const start = baseColumns ? baseColumns.filter((id) => known.has(id)).map((id) => ({ id, width: known.get(id), hidden: false })) : [];
   const columns = (saved.columns ?? start).filter((c) => known.has(c.id));
   const listed = new Set(columns.map((c) => c.id));
   // Without saved columns, a place with base columns hides the rest; new fields show.
-  const hideRest = !saved.columns && Boolean(base.columns);
+  const hideRest = !saved.columns && Boolean(baseColumns);
   for (const [id, width] of known) if (!listed.has(id)) columns.push({ id, width, hidden: hideRest });
   const sortable = new Set([...fields.filter((f) => f.ops.length).map((f) => f.id), "created_at", "updated_at"]);
   const sort = "sort" in saved ? saved.sort : (base.sort ?? null);

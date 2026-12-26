@@ -1,0 +1,6 @@
+id = "core.any_cards"
+title = { ru = "Карточки", en = "Cards" }
+kind = "core.cards"
+# Any table, an own one too (docs/056).
+requires = ["*"]
+columns = []

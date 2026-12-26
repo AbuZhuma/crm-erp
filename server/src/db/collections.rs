@@ -1,4 +1,5 @@
-//! Collections: a schema placed in a section. Also keeps the collection's user fields.
+//! Collections: a schema placed in a section. Also keeps the collection's user fields,
+//! and for an own table (docs/056) its own structure.
 
 use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, Row};
@@ -28,6 +29,36 @@ pub struct Collection {
     pub created_at: i64,
     #[serde(serialize_with = "super::ts::option")]
     pub archived_at: Option<i64>,
+    /// The structure of an own table, made in the interface; `None`: a package schema.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own: Option<Own>,
+}
+
+/// The fields of an own table (docs/056). Each has real columns in its table; a removed
+/// field keeps its columns and data and can come back.
+#[derive(Clone, Debug, Default, Serialize, PartialEq)]
+pub struct Own {
+    pub fields: Vec<FieldDef>,
+    pub removed: Vec<FieldDef>,
+    /// The number of the next field ID, `f<n>`: IDs are never used twice.
+    pub next: u32,
+}
+
+impl Own {
+    pub fn parse(json: &str) -> Result<Own> {
+        #[derive(Deserialize)]
+        struct Raw {
+            fields: Json,
+            removed: Json,
+            next: u32,
+        }
+        let raw: Raw = serde_json::from_str(json)?;
+        Ok(Own {
+            fields: parse_defs(&raw.fields.to_string(), true)?,
+            removed: parse_defs(&raw.removed.to_string(), true)?,
+            next: raw.next,
+        })
+    }
 }
 
 /// A process attached to a collection. Who attached it acts for its timed steps; when,
@@ -50,20 +81,25 @@ pub struct AttachedAction {
     pub targets: std::collections::BTreeMap<String, String>,
 }
 
-const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at, processes, actions";
+const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at, processes, actions, own";
 
 /// User fields are stored as the JSON the API shows; read back with the same strict parser.
 pub fn parse_fields(json: &str) -> Result<Vec<FieldDef>> {
+    parse_defs(json, false)
+}
+
+/// Fields of an own table may be indexed (docs/056); user fields live in JSON, unindexed.
+fn parse_defs(json: &str, allow_index: bool) -> Result<Vec<FieldDef>> {
     let list: Vec<Json> = serde_json::from_str(json)?;
     list.into_iter()
         .map(|v| match v {
-            Json::Object(map) => FieldDef::from_json(map, false).map_err(anyhow::Error::msg),
+            Json::Object(map) => FieldDef::from_json(map, allow_index).map_err(anyhow::Error::msg),
             _ => anyhow::bail!("user field is not an object"),
         })
         .collect()
 }
 
-type Raw = (Collection, String, String, String);
+type Raw = (Collection, String, String, String, Option<String>);
 
 fn from_row(r: &Row) -> rusqlite::Result<Raw> {
     Ok((
@@ -80,14 +116,20 @@ fn from_row(r: &Row) -> rusqlite::Result<Raw> {
             revision: r.get(7)?,
             created_at: r.get(8)?,
             archived_at: r.get(9)?,
+            own: None,
         },
         r.get(6)?,
         r.get(10)?,
         r.get(11)?,
+        r.get(12)?,
     ))
 }
 
-fn finish((mut c, fields, processes, actions): Raw) -> Result<Collection> {
+fn finish((mut c, fields, processes, actions, own): Raw) -> Result<Collection> {
+    if let Some(own) = own {
+        c.own =
+            Some(Own::parse(&own).with_context(|| format!("own fields of collection {}", c.id))?);
+    }
     c.fields =
         parse_fields(&fields).with_context(|| format!("user fields of collection {}", c.id))?;
     c.processes = serde_json::from_str(&processes)
@@ -100,7 +142,7 @@ fn finish((mut c, fields, processes, actions): Raw) -> Result<Collection> {
 pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
     conn.execute(
         &format!(
-            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
+            "INSERT INTO collections ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
         ),
         params![
             c.id,
@@ -114,7 +156,8 @@ pub fn insert(conn: &Connection, c: &Collection) -> Result<()> {
             c.created_at,
             c.archived_at,
             serde_json::to_string(&c.processes)?,
-            serde_json::to_string(&c.actions)?
+            serde_json::to_string(&c.actions)?,
+            c.own.as_ref().map(serde_json::to_string).transpose()?
         ],
     )?;
     Ok(())
@@ -178,6 +221,39 @@ pub fn set_fields(conn: &Connection, id: &str, fields: &[FieldDef]) -> Result<()
         params![id, serde_json::to_string(fields)?],
     )?;
     Ok(())
+}
+
+pub fn set_own(conn: &Connection, id: &str, own: &Own) -> Result<()> {
+    conn.execute(
+        "UPDATE collections SET own = ?2, revision = revision + 1 WHERE id = ?1",
+        params![id, serde_json::to_string(own)?],
+    )?;
+    Ok(())
+}
+
+/// Own tables of a workspace, archived ones too: their limit counts them all.
+pub fn own_count(conn: &Connection, workspace_id: &str) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM collections WHERE workspace_id = ?1 AND own IS NOT NULL",
+        [workspace_id],
+        |r| r.get(0),
+    )?)
+}
+
+/// The collection of the workspace whose schema is `schema_id`; for own tables, whose
+/// schema is theirs alone.
+pub fn by_schema(
+    conn: &Connection,
+    workspace_id: &str,
+    schema_id: &str,
+) -> Result<Option<Collection>> {
+    conn.prepare_cached(&format!(
+        "SELECT {COLS} FROM collections WHERE workspace_id = ?1 AND schema_id = ?2 ORDER BY id LIMIT 1"
+    ))?
+    .query_row(params![workspace_id, schema_id], from_row)
+    .optional()?
+    .map(finish)
+    .transpose()
 }
 
 pub fn set_processes(conn: &Connection, id: &str, list: &[Attached]) -> Result<()> {

@@ -57,6 +57,7 @@ function optionsFor(app, typeId) {
   }
   if (typeId === "core.ref") {
     const targets = [
+      ...[...store.collections.values()].filter((c) => c.own).map((c) => ({ id: c.schema, label: c.name, hint: t("own_table") })),
       ...store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id })),
       ...store.catalog.interfaces.map((i) => ({ id: i.id, label: title(i.title), hint: i.id })),
     ];
@@ -66,8 +67,10 @@ function optionsFor(app, typeId) {
   return { node: null, get: () => ({}) };
 }
 
-async function addField(app, collId) {
+/** A new field; an own table's gets its ID from the server, so none is asked. */
+export async function addField(app, collId) {
   const { store } = app;
+  const own = Boolean(store.collections.get(collId)?.own);
   const types = store.catalog.field_types.map((ft) => ({ id: ft.id, label: title(ft.title) || ft.id, hint: ft.id }));
   const name = el("input", { class: "input input-wide", maxlength: "100", autofocus: true, "aria-label": t("name") });
   const id = el("input", { class: "input input-wide input-mono", maxlength: "40", "aria-label": t("field_id") });
@@ -98,7 +101,7 @@ async function addField(app, collId) {
       label(t("name"), name),
       label(t("field_type"), type.node),
       extra,
-      el("label", { class: "field" }, el("span", { class: "field-label" }, t("field_id")), id, el("span", { class: "field-hint" }, t("field_id_hint"))),
+      own ? null : el("label", { class: "field" }, el("span", { class: "field-label" }, t("field_id")), id, el("span", { class: "field-hint" }, t("field_id_hint"))),
       el("label", { class: "check-row" }, required, el("span", {}, t("field_required"))),
       error,
     ),
@@ -109,7 +112,8 @@ async function addField(app, collId) {
         primary: true,
         run: async () => {
           const c = store.collections.get(collId);
-          const field = { id: id.value.trim(), type: type.value, title: name.value.trim(), required: required.checked, ...options.get() };
+          const field = { type: type.value, title: name.value.trim(), required: required.checked, ...options.get() };
+          if (!own) field.id = id.value.trim();
           try {
             store.putCollection(await api.post(store.path(`/collections/${collId}/fields`), { revision: c.revision, field }));
             // Rights are per field: the new one is readable only after they are read again.
@@ -124,7 +128,7 @@ async function addField(app, collId) {
   });
 }
 
-async function change(app, collId, fieldId, body) {
+export async function change(app, collId, fieldId, body) {
   const { store } = app;
   const c = store.collections.get(collId);
   store.putCollection(await api.patch(store.path(`/collections/${collId}/fields/${fieldId}`), { revision: c.revision, ...body }));

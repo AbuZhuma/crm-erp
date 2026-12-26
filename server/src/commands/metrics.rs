@@ -151,10 +151,16 @@ pub fn count(
             by.period = Some(p);
         }
     }
-    let fields = env
-        .reg
-        .fields_of(&t.coll.schema_id)
-        .ok_or_else(|| anyhow::anyhow!("unknown schema {}", t.coll.schema_id))?;
+    // The table's schema fields, a package's or an own table's (docs/056).
+    let fields = crate::views::Fields {
+        list: t
+            .schema
+            .fields
+            .iter()
+            .filter_map(|f| crate::fields::Field::new(f.def.clone()).ok())
+            .collect(),
+        exact: true,
+    };
     if let Some(e) = problems(&def, &fields).into_iter().next() {
         return Err(ApiError::invalid("invalid_metric", e));
     }

@@ -10,7 +10,7 @@ export function detailTitle(store, id) {
   const { catalog } = store;
   const d =
     catalog.widgets.find((w) => w.id === id) ??
-    catalog.metrics.find((m) => m.id === id) ?? store.schemas.get(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.actionDefs.get(id) ?? store.ruleDefs.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
+    catalog.metrics.find((m) => m.id === id) ?? store.schemaById(id) ?? store.views.get(id) ?? store.packageForms.get(id) ?? store.templates.get(id) ?? processDef(id) ?? store.actionDefs.get(id) ?? store.ruleDefs.get(id) ?? store.catalog.interfaces?.find((i) => i.id === id);
   return title(d?.title) || id;
 }
 

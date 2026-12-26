@@ -108,7 +108,8 @@ export class Canvas {
       const meta = META.find((m) => m.id === id);
       return meta ? t(meta.label) : title(fields.find((f) => f.id === id)?.title) || id;
     };
-    const columns = (block.columns ?? view?.columns ?? []).map(label);
+    const listed = block.columns ?? view?.columns ?? [];
+    const columns = (listed.length ? listed : fields.map((f) => f.id)).map(label);
     const filters = (block.filters ?? view?.filters ?? []).length;
     const form = block.form ? title(store.packageForms.get(block.form)?.title) || store.forms.get(block.form)?.name : null;
     const facts = [filters ? t("block_filters_n", { n: filters }) : null, form ? t("block_form", { name: form }) : null].filter(Boolean);

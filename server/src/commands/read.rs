@@ -123,13 +123,13 @@ pub fn readable_collections(
     let mut out = Vec::new();
     for mut c in collections::list(conn, ws)? {
         let on = Scope::Collection(c.id.clone());
-        let Some(schema) = env.reg.schema(&c.schema_id) else {
+        let Some(schema) = crate::packages::own::schema_of(&env.reg, &c) else {
             continue;
         };
         if !a.can(RECORDS_READ, &on) {
             continue;
         }
-        let hidden = a.hidden(&c.id, schema, &c.fields).fields;
+        let hidden = a.hidden(&c.id, &schema, &c.fields).fields;
         a.cut_collection(&mut c);
         out.push(Reach {
             create: !caller.read_only && a.can(RECORDS_CREATE, &on),

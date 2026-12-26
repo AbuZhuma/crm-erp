@@ -1,6 +1,7 @@
 //! Views (`views/*.toml`) and forms (`forms/*.toml`): read each file on its own, then
 //! check what they name against the schema or interface they require.
 
+use crate::metrics::ANY;
 use std::path::Path;
 
 use super::loader::{read_toml, Loader};
@@ -102,6 +103,20 @@ impl Loader {
                     v.view_kind,
                     package_of(&v.view_kind)
                 ));
+            }
+            // A view of any table (docs/056) is the core's own and starts from every field.
+            if v.requires == ANY {
+                if v.package != "core" {
+                    fail(format!("only core views may require `{ANY}`"));
+                } else if !v.columns.is_empty()
+                    || v.sort.is_some()
+                    || !v.filters.is_empty()
+                    || v.badge.is_some()
+                    || v.export.is_some()
+                {
+                    fail(format!("a view of `{ANY}` names no fields"));
+                }
+                continue;
             }
             if let Some(m) = self.check_target(&v.package, &v.requires) {
                 fail(m);

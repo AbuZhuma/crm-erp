@@ -69,7 +69,7 @@ fn index_name(table: &str, field: &str) -> String {
 
 /// Indexes serve live records only (`deleted_at IS NULL`); they end with `id`, which is
 /// the tie-breaker of every sort, so pages come straight from the index.
-fn create_index(tx: &Transaction, table: &str, field: &str) -> Result<()> {
+fn create_index(tx: &rusqlite::Connection, table: &str, field: &str) -> Result<()> {
     tx.execute_batch(&format!(
         "CREATE INDEX \"{}\" ON \"{table}\"(collection_id, \"{field}\", id) WHERE deleted_at IS NULL",
         index_name(table, field)
@@ -78,7 +78,7 @@ fn create_index(tx: &Transaction, table: &str, field: &str) -> Result<()> {
 }
 
 /// Lists limited to visible owners (docs/006) read this index, one range per owner.
-fn ensure_owner_index(tx: &Transaction, table: &str) -> Result<()> {
+fn ensure_owner_index(tx: &rusqlite::Connection, table: &str) -> Result<()> {
     tx.execute_batch(&format!(
         "CREATE INDEX IF NOT EXISTS \"{}\" ON \"{table}\"(collection_id, owner_member_id, id) WHERE deleted_at IS NULL",
         super::records::owner_index(table)
@@ -87,7 +87,7 @@ fn ensure_owner_index(tx: &Transaction, table: &str) -> Result<()> {
 }
 
 fn create_table(
-    tx: &Transaction,
+    tx: &rusqlite::Connection,
     reg: &Registry,
     schema: &Schema,
     cols: &[ColumnSpec],
@@ -129,7 +129,11 @@ pub fn sync(tx: &Transaction, reg: &Registry) -> Result<()> {
     let stored: Vec<String> = stmt
         .query_map([], |r| r.get(0))?
         .collect::<Result<_, _>>()?;
-    for id in stored.iter().filter(|id| !reg.schemas.contains_key(*id)) {
+    // Own tables (docs/056) are made by commands, not by packages.
+    let gone = stored
+        .iter()
+        .filter(|id| !reg.schemas.contains_key(*id) && !crate::packages::own::is_own(id));
+    for id in gone {
         problems.push(format!("{id}: the schema is gone from packages, but its table remains; restore it or write a migration"));
     }
     if !problems.is_empty() {
@@ -141,7 +145,13 @@ pub fn sync(tx: &Transaction, reg: &Registry) -> Result<()> {
     Ok(())
 }
 
-fn sync_schema(tx: &Transaction, reg: &Registry, schema: &Schema) -> Result<()> {
+/// The table of an own table (docs/056), made or given its new columns inside the command
+/// that changed the structure. `schema` holds removed fields too: their columns stay.
+pub fn sync_own(tx: &rusqlite::Connection, reg: &Registry, schema: &Schema) -> Result<()> {
+    sync_schema(tx, reg, schema)
+}
+
+fn sync_schema(tx: &rusqlite::Connection, reg: &Registry, schema: &Schema) -> Result<()> {
     let cols = desired_columns(schema);
     let indexes = desired_indexes(schema);
     let stored: Option<(String, String, String)> = tx

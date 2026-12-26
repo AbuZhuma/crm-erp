@@ -20,8 +20,9 @@ use super::values::Known;
 use crate::commands::{states, timers, values, workspaces as ws_cmd, Caller, Entry, Env, Journal};
 use crate::db::transfer::{self, Columns, Imported as NewRecord, Row, TABLES};
 use crate::db::workspaces::{self, Workspace};
-use crate::db::{members, rules as db_rules};
+use crate::db::{collections, members, rules as db_rules, schema_sync};
 use crate::error::ApiError;
+use crate::packages::own;
 
 /// References cleared in one field of one collection.
 #[derive(Serialize)]
@@ -113,6 +114,20 @@ fn files_size(o: &Opened) -> i64 {
         .sum()
 }
 
+/// The data tables of the own tables loaded, made before their records are written.
+fn own_tables(conn: &Connection, env: &Env, ws: &str, p: &mut Problems) -> Result<(), ApiError> {
+    for c in collections::list(conn, ws)? {
+        let Some(own) = &c.own else {
+            continue;
+        };
+        match own::table_schema(&c, own) {
+            Some(schema) => schema_sync::sync_own(conn, &env.reg, &schema)?,
+            None => p.add(format!("collection {}", c.id), "fields do not read"),
+        }
+    }
+    Ok(())
+}
+
 struct Counts {
     records: u64,
     cleared: Vec<Cleared>,
@@ -133,12 +148,13 @@ fn records(
         .get("collections")
         .cloned()
         .unwrap_or_default();
+    // Old collection ID → schema ID as written: an own table's has its new ID in it.
     let schemas: HashMap<String, String> = collections
         .iter()
         .filter_map(|c| {
             Some((
                 c["id"].as_str()?.to_string(),
-                c["schema_id"].as_str()?.to_string(),
+                o.ids.text(c["schema_id"].as_str()?),
             ))
         })
         .collect();
@@ -269,6 +285,9 @@ pub fn write(
                 env.files.max_workspace / 1024 / 1024
             ),
         );
+    }
+    if p.is_empty() {
+        own_tables(conn, env, &ws.id, &mut p)?;
     }
     let counts = if p.is_empty() {
         records(conn, env, o, &ws.id, j.now, &mut p)?

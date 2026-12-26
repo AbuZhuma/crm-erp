@@ -23,6 +23,7 @@ use crate::db::transfer::{self, Row, TABLES};
 use crate::db::{collections, now_ms};
 use crate::error::ApiError;
 use crate::fields::{is_empty, Field};
+use crate::packages::own;
 
 type Zip = ZipWriter<BufWriter<File>>;
 
@@ -128,14 +129,9 @@ struct Writer<'a> {
 
 impl Writer<'_> {
     fn records(&mut self, n: usize, c: &Collection) -> anyhow::Result<()> {
-        let schema = self
-            .env
-            .reg
-            .schema(&c.schema_id)
-            .ok_or_else(|| {
-                anyhow::anyhow!("collection {} has unknown schema {}", c.id, c.schema_id)
-            })?
-            .clone();
+        let schema = own::schema_of(&self.env.reg, c).ok_or_else(|| {
+            anyhow::anyhow!("collection {} has unknown schema {}", c.id, c.schema_id)
+        })?;
         let user: Vec<Field> = c
             .fields
             .iter()

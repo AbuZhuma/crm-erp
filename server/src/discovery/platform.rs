@@ -70,11 +70,13 @@ pub fn add(doc: &mut Json) {
         }
     }
     let coll = || id("Collection");
-    paths["/workspaces/{ws}/collections/{id}/fields"] = json!({ "post": op("fields.add", TAG, "Add a user field", vec![ws(), coll(), key()], Some(reference("FieldAdd")), vec![ok("201", "The collection", reference("Collection"))]) });
+    paths["/workspaces/{ws}/collections/{id}/fields"] = json!({ "post": op("fields.add", TAG, "Add a field. On an own table (no `schema` at creation) it becomes a column: its ID is given by the server", vec![ws(), coll(), key()], Some(reference("FieldAdd")), vec![ok("201", "The collection", reference("Collection"))]) });
     paths["/workspaces/{ws}/collections/{id}/fields/{field}"] = json!({
-        "patch": op("fields.update", TAG, "Change title or required", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("FieldUpdate")), vec![ok("200", "The collection", reference("Collection"))]),
-        "delete": op("fields.remove", TAG, "Remove a user field without data", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("Revision")), vec![ok("200", "The collection", reference("Collection"))]),
+        "patch": op("fields.update", TAG, "Change title or required; on an own table also choice options (an option in use cannot go: 409 `option_in_use`)", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("FieldUpdate")), vec![ok("200", "The collection", reference("Collection"))]),
+        "delete": op("fields.remove", TAG, "Remove a user field without data; on an own table the field goes to `own.removed` with its data kept", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("Revision")), vec![ok("200", "The collection", reference("Collection"))]),
     });
+    paths["/workspaces/{ws}/collections/{id}/fields/{field}/restore"] = json!({ "post": op("fields.restore", TAG, "Bring a removed field of an own table back, optional, with its data", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("Revision")), vec![ok("200", "The collection", reference("Collection"))]) });
+    paths["/workspaces/{ws}/collections/{id}/fields/{field}/move"] = json!({ "post": op("fields.move", TAG, "Put a field at `position` among the fields", vec![ws(), coll(), path_param("field", "Field ID"), key()], Some(reference("FieldMove")), vec![ok("200", "The collection", reference("Collection"))]) });
     let rec = || id("Record");
     paths["/workspaces/{ws}/records/{id}"] = json!({
         "get": op("records.get", TAG, "A record of any collection", vec![ws(), rec()], None, vec![ok("200", "The record", reference("Record"))]),

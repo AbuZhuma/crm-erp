@@ -18,6 +18,7 @@ pub mod jobs;
 pub mod members;
 pub mod metrics;
 mod migrations;
+pub mod own_tables;
 pub mod pages;
 pub mod positions;
 #[cfg(test)]

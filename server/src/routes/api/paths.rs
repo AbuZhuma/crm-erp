@@ -195,6 +195,14 @@ pub fn router() -> Router<AppState> {
             patch(structure::update_field).delete(structure::remove_field),
         )
         .route(
+            &format!("{ws}/collections/{{id}}/fields/{{field}}/restore"),
+            post(structure::restore_field),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/fields/{{field}}/move"),
+            post(structure::move_field),
+        )
+        .route(
             &format!("{ws}/collections/{{id}}/records"),
             get(records::list).post(records::create),
         )

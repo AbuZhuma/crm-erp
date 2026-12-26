@@ -1,5 +1,5 @@
-// Collections of a section: create (from a schema of the catalog, with its starting
-// data), rename, archive, and the "⋯" menu of a collection tab.
+// Collections of a section: create (an empty own table, or from a schema of the catalog
+// with its starting data), rename, archive, and the "⋯" menu of a collection tab.
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -10,10 +10,14 @@ import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import { nameDialog } from "./workspace-dialogs.js";
 
+// The choice of an own table instead of a schema (docs/056).
+const EMPTY = "own:empty";
+
 const label = (text, control, error) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control, error);
 
 /** Datasets of a schema as checkboxes, all off: starting data is a choice, not a default. */
 function datasetBoxes(store, schemaId) {
+  if (!schemaId || schemaId === EMPTY) return { node: el("div", {}), picked: () => [] };
   const sets = store.catalog.datasets.filter((d) => d.schema === schemaId);
   const boxes = sets.map((d) => ({ id: d.id, box: el("input", { type: "checkbox", class: "checkbox" }) }));
   const node = sets.length
@@ -30,12 +34,13 @@ function datasetBoxes(store, schemaId) {
 /** `schema`: chosen beforehand (the builder's catalog); `onMade(c)`: instead of opening it. */
 export async function createCollection(app, sectionId, { schema: preset = null, onMade = null } = {}) {
   const { store } = app;
-  const schemas = store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id }));
+  const schemas = [{ id: EMPTY, label: t("collection_empty"), hint: t("collection_empty_hint") }, ...store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id }))];
+  const placeholder = (id) => (id === EMPTY ? "" : (schemas.find((s) => s.id === id)?.label ?? ""));
   const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name"), placeholder: t("collection_name_hint") });
   const error = el("div", { class: "field-error", role: "alert" });
   const sets = el("div", {});
   let datasets = datasetBoxes(store, preset);
-  if (preset) name.placeholder = schemas.find((s) => s.id === preset)?.label ?? "";
+  if (preset) name.placeholder = placeholder(preset);
   const schema = new Select({
     options: schemas,
     value: preset,
@@ -44,7 +49,7 @@ export async function createCollection(app, sectionId, { schema: preset = null, 
     onChange: (id) => {
       datasets = datasetBoxes(store, id);
       sets.replaceChildren(datasets.node);
-      if (!name.value.trim()) name.placeholder = schemas.find((s) => s.id === id)?.label ?? "";
+      name.placeholder = placeholder(id);
     },
   });
   sets.replaceChildren(datasets.node);
@@ -62,12 +67,19 @@ export async function createCollection(app, sectionId, { schema: preset = null, 
             schema.node.focus();
             return false;
           }
+          if (schema.value === EMPTY && !name.value.trim()) {
+            error.textContent = t("collection_empty_name");
+            name.focus();
+            return false;
+          }
           try {
-            const body = { section_id: sectionId, schema: schema.value, datasets: datasets.picked() };
+            const body = { section_id: sectionId };
+            if (schema.value !== EMPTY) Object.assign(body, { schema: schema.value, datasets: datasets.picked() });
             if (name.value.trim()) body.name = name.value.trim();
             const c = await api.post(store.path("/collections"), body);
             store.putCollection(c);
             await store.refreshRights();
+            if (c.own) (await import("./own-fields.js")).ownFieldsDialog(app, c.id);
             if (onMade) onMade(c);
             else app.router.go(`/w/${store.ws.id}/s/${sectionId}?c=${c.id}`);
           } catch (e) {
@@ -116,7 +128,9 @@ async function archive(app, id) {
 /** The "⋯" menu of a collection: only for those who configure it. */
 export function collectionMenu(app, id) {
   return [
-    { label: t("own_fields"), run: async () => (await import("./user-fields.js")).userFieldsDialog(app, id) },
+    app.store.collections.get(id)?.own
+      ? { label: t("own_table_fields"), run: async () => (await import("./own-fields.js")).ownFieldsDialog(app, id) }
+      : { label: t("own_fields"), run: async () => (await import("./user-fields.js")).userFieldsDialog(app, id) },
     { label: t("rename"), run: () => rename(app, id) },
     "-",
     { label: t("collection_archive"), danger: true, run: () => archive(app, id) },

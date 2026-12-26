@@ -8,19 +8,21 @@ use super::access::{self, Access, Need};
 use super::records::{self as record_cmds, CreateInput as RecordInput};
 use super::{
     check_revision, clean_name, place, values, Caller, Entry, Env, Journal, MAX_COLLECTIONS,
+    MAX_OWN_TABLES,
 };
 use crate::access::atoms::SECTION_CONFIGURE;
 use crate::access::Scope;
-use crate::db::collections::{self, Collection};
+use crate::db::collections::{self, Collection, Own};
 use crate::db::{self, new_id, sections};
 use crate::error::ApiError;
-use crate::packages::Registry;
+use crate::packages::{own, Registry};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateInput {
     pub section_id: String,
-    pub schema: String,
+    /// A package schema; none makes an empty own table (docs/056), which needs a name.
+    pub schema: Option<String>,
     /// Defaults to the schema's title in the caller's language.
     pub name: Option<String>,
     pub position: Option<i64>,
@@ -77,8 +79,11 @@ pub fn create(
 ) -> Result<Collection, ApiError> {
     let reg = &env.reg;
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
+    let Some(schema_id) = input.schema.as_deref() else {
+        return create_own(conn, j, reg, &a, input);
+    };
     let schema = reg
-        .schema(&input.schema)
+        .schema(schema_id)
         .ok_or_else(|| ApiError::invalid("unknown_schema", "no such schema").field("schema"))?;
     for d in &input.datasets {
         match reg.datasets.get(d) {
@@ -110,8 +115,41 @@ pub fn create(
         name,
         position: input.position,
         datasets: &input.datasets,
+        own: false,
     };
     insert(conn, j, reg, &a, new)
+}
+
+/// An empty own table: its structure is made afterwards, field by field.
+fn create_own(
+    conn: &Connection,
+    j: &mut Journal,
+    reg: &Registry,
+    a: &Access,
+    input: CreateInput,
+) -> Result<Collection, ApiError> {
+    if !input.datasets.is_empty() {
+        return Err(
+            ApiError::invalid("invalid_dataset", "an own table has no datasets").field("datasets"),
+        );
+    }
+    let name = clean_name(input.name.as_deref().unwrap_or_default(), "name")?;
+    if collections::own_count(conn, &a.ws.id)? >= MAX_OWN_TABLES {
+        return Err(ApiError::conflict(
+            "limit_reached",
+            format!("At most {MAX_OWN_TABLES} own tables in a workspace."),
+        ));
+    }
+    live_section(conn, a, &input.section_id)?;
+    let new = New {
+        section_id: &input.section_id,
+        schema: "",
+        name,
+        position: input.position,
+        datasets: &[],
+        own: true,
+    };
+    insert(conn, j, reg, a, new)
 }
 
 /// A collection to make; schema and datasets are known to exist and fit.
@@ -121,6 +159,8 @@ pub(super) struct New<'a> {
     pub name: String,
     pub position: Option<i64>,
     pub datasets: &'a [String],
+    /// An own table: `schema` is ignored, the table gets a structure of its own.
+    pub own: bool,
 }
 
 /// Make a collection with its first records, without permission checks: the caller
@@ -141,11 +181,17 @@ pub(super) fn insert(
     }
     let mut siblings = collections::ids_in_section(conn, new.section_id)?;
     let at = place(new.position, siblings.len());
+    let id = new_id();
+    let schema_id = if new.own {
+        own::schema_id(&id)
+    } else {
+        new.schema.to_string()
+    };
     let c = Collection {
-        id: new_id(),
+        id,
         workspace_id: ws_id.to_string(),
         section_id: new.section_id.to_string(),
-        schema_id: new.schema.to_string(),
+        schema_id,
         name: new.name,
         position: at as i64,
         fields: Vec::new(),
@@ -154,12 +200,24 @@ pub(super) fn insert(
         revision: 1,
         created_at: j.now,
         archived_at: None,
+        own: new.own.then(|| Own {
+            next: 1,
+            ..Own::default()
+        }),
     };
     collections::insert(conn, &c)?;
+    if let Some(o) = &c.own {
+        let schema = own::table_schema(&c, o)
+            .ok_or_else(|| anyhow::anyhow!("own table {} has a broken structure", c.id))?;
+        db::schema_sync::sync_own(conn, reg, &schema)?;
+    }
     siblings.insert(at, c.id.clone());
     collections::set_positions(conn, &siblings)?;
     db::access::bump(conn, ws_id)?;
-    let after = json!({ "name": c.name, "schema": c.schema_id, "section_id": c.section_id, "position": at });
+    let mut after = json!({ "name": c.name, "schema": c.schema_id, "section_id": c.section_id, "position": at });
+    if c.own.is_some() {
+        after["own"] = json!(true);
+    }
     j.record(
         conn,
         ws_id,

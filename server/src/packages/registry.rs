@@ -212,8 +212,12 @@ impl Registry {
         self.datasets.get(detail_id).map(|d| &d.title)
     }
 
-    /// Does a collection of `schema` satisfy `target` (a schema or an interface)?
+    /// Does a collection of `schema` satisfy `target` (a schema or an interface)? An own
+    /// table (docs/056) implements nothing: only its own ID and [`ANY`] fit it.
     pub fn fits(&self, schema: &str, target: &str) -> bool {
+        if super::own::is_own(schema) {
+            return schema == target || target == ANY;
+        }
         self.schemas.get(schema).is_some_and(|s| s.fits(target))
     }
 

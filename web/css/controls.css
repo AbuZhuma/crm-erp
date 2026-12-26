@@ -149,6 +149,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 /* A dialog body of several parts one under another: a note, fields, checkboxes. */
 .dialog-stack { display: flex; flex-direction: column; gap: var(--s3); }
 .dialog-stack > p { margin: 0; }
+.dialog-subtitle { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
+/* Rows of a list edited in a dialog: an input and its buttons on one line. */
+.edit-rows { display: flex; flex-direction: column; gap: var(--s1); }
+.edit-row { display: flex; align-items: center; gap: var(--s1); }
+.edit-row > .input { flex: 1; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 1px solid var(--c-border); }
 
 /* Notices ------------------------------------------------------------------------------------ */

@@ -9,6 +9,7 @@ mod display;
 mod loader;
 mod manifest;
 mod metrics;
+pub mod own;
 mod process_checks;
 mod processes;
 pub mod registry;

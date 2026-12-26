@@ -30,7 +30,7 @@ pub fn load(
 ) -> Result<Target, ApiError> {
     let coll =
         collections::get(conn, ws_id, coll_id)?.ok_or_else(|| ApiError::not_found("collection"))?;
-    let schema = reg.schema(&coll.schema_id).cloned().ok_or_else(|| {
+    let schema = crate::packages::own::schema_of(reg, &coll).ok_or_else(|| {
         anyhow::anyhow!(
             "collection {} uses unknown schema {}",
             coll.id,
@@ -75,9 +75,8 @@ fn check_ref(
         return Err(bad("no such record"));
     }
     let coll = collections::get(conn, ws_id, &rec_coll)?.ok_or_else(|| bad("no such record"))?;
-    let schema = reg
-        .schema(&coll.schema_id)
-        .ok_or_else(|| bad("no such record"))?;
+    let schema =
+        crate::packages::own::schema_of(reg, &coll).ok_or_else(|| bad("no such record"))?;
     if !schema.fits(target) {
         return Err(bad(&format!(
             "the record is a `{}`, this field needs `{target}`",

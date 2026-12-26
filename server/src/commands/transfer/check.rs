@@ -11,9 +11,9 @@ use serde_json::Value as Json;
 use super::format::{Manifest, Problems, Structure};
 use super::remap::is_id;
 use crate::access::atoms;
-use crate::db::collections::{parse_fields, Attached, AttachedAction};
+use crate::db::collections::{parse_fields, Attached, AttachedAction, Own};
 use crate::db::transfer::Row;
-use crate::packages::Registry;
+use crate::packages::{own, Registry};
 use crate::views::{Group, PageBlock};
 
 pub fn schemas(reg: &Registry, m: &Manifest, p: &mut Problems) {
@@ -58,7 +58,9 @@ fn parsed<T: DeserializeOwned>(row: &Row, key: &str, at: &str, p: &mut Problems)
 
 fn collection(reg: &Registry, m: &Manifest, row: &Row, at: &str, p: &mut Problems) {
     let schema = text(row, "schema_id");
-    if !m.schemas.contains_key(schema) {
+    if own::is_own(schema) {
+        own_table(row, schema, at, p);
+    } else if !m.schemas.contains_key(schema) {
         p.add(at, format!("schema `{schema}` is not in the manifest"));
     }
     if let Err(e) = parse_fields(text(row, "fields")) {
@@ -73,6 +75,16 @@ fn collection(reg: &Registry, m: &Manifest, row: &Row, at: &str, p: &mut Problem
         if !reg.actions.contains_key(&a.action) {
             p.add(at, format!("action `{}` is not on this server", a.action));
         }
+    }
+}
+
+/// An own table carries its structure in the row; its schema ID must be its own.
+fn own_table(row: &Row, schema: &str, at: &str, p: &mut Problems) {
+    if schema != own::schema_id(text(row, "id")) {
+        p.add(at, format!("schema `{schema}` belongs to another table"));
+    }
+    if let Err(e) = Own::parse(text(row, "own")) {
+        p.add(format!("{at}.own"), e);
     }
 }
 
