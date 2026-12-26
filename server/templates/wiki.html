@@ -1,23 +1,43 @@
 {% extends "base.html" %}
 {% block title %}{{ t.wiki_title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/wiki.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/wiki.css">
+<script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/wiki-search.js"></script>{% endblock %}
 {% block heading %}{{ t.wiki_title }}{% endblock %}
 {% block content %}
-<p class="text-muted wiki-intro">{{ t.wiki_intro }}</p>
-<div class="wiki-packages">
+<div class="wiki-index">
+  <nav class="panel wiki-nav" aria-label="{{ t.wiki_all }}">
+    <h2 class="wiki-nav-title">{{ t.wiki_all }}</h2>
+    <ul class="wiki-nav-list">
 {%- for p in packages %}
-  <section class="panel wiki-package">
-    <h2 class="panel-title"><a href="{{ p.link.href }}">{{ p.link.text }}</a> <span class="wiki-note">{{ p.link.note }}</span></h2>
-    <p>{{ p.description }}</p>
-{%- for list in p.lists %}
-    <h3 class="wiki-list-title">{{ list.heading }}</h3>
-    <ul class="wiki-list">
-{%- for item in list.items %}
-      <li><a href="{{ item.href }}">{{ item.text }}</a> <span class="wiki-note">{{ item.note }}</span></li>
+      <li><a href="#pkg-{{ p.id }}" data-package="{{ p.id }}"><span class="wiki-nav-name">{{ p.link.text }}</span> <span class="wiki-count" data-total="{{ p.count }}">{{ p.count }}</span></a></li>
 {%- endfor %}
     </ul>
+  </nav>
+  <div class="wiki-main-col">
+    <p class="text-muted wiki-intro">{{ t.wiki_intro }}</p>
+    <input class="input wiki-search" type="search" placeholder="{{ t.wiki_search }}" aria-label="{{ t.wiki_search }}" aria-keyshortcuts="/" hidden>
+    <p class="text-muted wiki-none" hidden>{{ t.wiki_none }}</p>
+{%- for p in packages %}
+    <section class="panel wiki-package" id="pkg-{{ p.id }}" data-package="{{ p.id }}">
+      <header class="wiki-package-head">
+        <h2 class="wiki-package-title"><a href="{{ p.link.href }}">{{ p.link.text }}</a></h2>
+        <span class="wiki-note">{{ p.link.note }}</span>
+        <p class="wiki-package-desc">{{ p.description }}</p>
+      </header>
+      <div class="wiki-groups">
+{%- for list in p.lists %}
+        <section class="wiki-group">
+          <h3 class="wiki-list-title">{{ list.heading }}</h3>
+          <ul class="wiki-list">
+{%- for item in list.items %}
+            <li title="{{ item.text }} · {{ item.note }}"><a href="{{ item.href }}">{{ item.text }}</a> <span class="wiki-note">{{ item.note }}</span></li>
 {%- endfor %}
-  </section>
+          </ul>
+        </section>
 {%- endfor %}
+      </div>
+    </section>
+{%- endfor %}
+  </div>
 </div>
 {% endblock %}

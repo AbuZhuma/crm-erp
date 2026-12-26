@@ -1,7 +1,37 @@
 /* The wiki: package list and detail pages. */
 
-.wiki-intro { margin-bottom: var(--s4); max-width: 900px; }
-.wiki-packages { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--s4); align-items: start; }
+/* Index: the package list on the left stays in place; packages go one under another at
+   full width, and their groups flow in newspaper columns, so nothing leaves holes. */
+.wiki-index { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s4); align-items: start; }
+.wiki-nav { position: sticky; top: 0; max-height: calc(100vh - 140px); overflow-y: auto; padding: var(--s3) 0; }
+.wiki-nav-title { font-size: var(--fs-sm); color: var(--c-text-muted); font-weight: 600; margin: 0 var(--s3) var(--s2); }
+.wiki-nav-list { list-style: none; margin: 0; padding: 0; }
+.wiki-nav-list a { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s1) var(--s3); color: var(--c-text); }
+.wiki-nav-list a:hover { background: var(--c-hover); text-decoration: none; }
+.wiki-nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wiki-count { color: var(--c-text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.wiki-nav-list a.is-empty { color: var(--c-text-muted); }
+
+.wiki-index [hidden] { display: none; }
+.wiki-main-col { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.wiki-intro { margin: 0; }
+.wiki-search { max-width: 480px; }
+.wiki-none { margin: 0; }
+.wiki-package { scroll-margin-top: var(--s3); }
+.wiki-package-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s2); margin-bottom: var(--s2); }
+.wiki-package-title { font-size: var(--fs-md); margin: 0; }
+.wiki-package-desc { flex-basis: 100%; margin: var(--s1) 0 0; color: var(--c-text-muted); max-width: 1000px; }
+/* A long group may go on in the next column, so columns come out even; a heading always
+   stays with its first lines. */
+.wiki-groups { columns: 240px; column-gap: var(--s5); }
+.wiki-group { padding-bottom: var(--s3); }
+.wiki-group .wiki-list-title { margin-top: 0; padding-top: var(--s2); break-after: avoid; }
+.wiki-group .wiki-list { display: block; }
+/* A line too long for its column gives up the grey id first, the title only last. */
+.wiki-group .wiki-list li { display: flex; align-items: baseline; gap: var(--s1); white-space: nowrap; break-inside: avoid; padding-bottom: var(--s1); }
+.wiki-group .wiki-list li > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wiki-group .wiki-list li > a { flex: 0 1 auto; }
+.wiki-group .wiki-list li > .wiki-note { flex: 0 1000 auto; }
 .wiki-note { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .wiki-list-title { font-size: var(--fs); margin: var(--s4) 0 var(--s2); }
 .wiki-side .wiki-list-title { margin-top: 0; }
@@ -24,5 +54,6 @@
 
 @media (max-width: 1100px) {
   .wiki-page { grid-template-columns: minmax(0, 1fr); }
+  .wiki-index { grid-template-columns: 180px minmax(0, 1fr); }
 }
 .wiki-graph { margin-bottom: var(--s4); }

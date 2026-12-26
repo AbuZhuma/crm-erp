@@ -109,6 +109,8 @@ pub static STRINGS: Strings = Strings {
     wiki_title: "Вики",
     wiki_intro: "Пакеты и их детали: что каждая даёт, что ей нужно и с чем она совместима. Всё собрано из файлов пакетов.",
     wiki_all: "Все пакеты",
+    wiki_search: "Поиск по названию или id",
+    wiki_none: "Ничего не найдено",
     wiki_kind_package: "Пакет",
     wiki_kind_field_type: "Тип поля",
     wiki_kind_view_kind: "Вид представления",

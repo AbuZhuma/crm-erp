@@ -108,6 +108,8 @@ pub static STRINGS: Strings = Strings {
     wiki_title: "Wiki",
     wiki_intro: "Packages and their details: what each one gives, what it needs and what it works with. Built from the package files.",
     wiki_all: "All packages",
+    wiki_search: "Search by title or id",
+    wiki_none: "Nothing found",
     wiki_kind_package: "Package",
     wiki_kind_field_type: "Field type",
     wiki_kind_view_kind: "View kind",

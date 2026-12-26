@@ -54,7 +54,11 @@ pub struct Page {
 }
 
 pub struct IndexPackage {
+    /// The package id, for the anchor the package list on the left points to.
+    pub id: String,
     pub link: Link,
+    /// How many details the package has, shown in the package list.
+    pub count: usize,
     pub description: String,
     pub lists: Vec<List>,
 }
@@ -200,14 +204,19 @@ pub fn package_lists(reg: &Registry, package: &str, t: &Strings) -> Vec<List> {
 pub fn index(reg: &Registry, t: &Strings) -> Vec<IndexPackage> {
     reg.packages
         .values()
-        .map(|p| IndexPackage {
-            link: Link {
-                href: format!("/wiki/{}", p.id),
-                text: text(&p.title, t.code).to_string(),
-                note: format!("{} {}", p.id, p.version),
-            },
-            description: text(&p.description, t.code).to_string(),
-            lists: package_lists(reg, &p.id, t),
+        .map(|p| {
+            let lists = package_lists(reg, &p.id, t);
+            IndexPackage {
+                id: p.id.clone(),
+                link: Link {
+                    href: format!("/wiki/{}", p.id),
+                    text: text(&p.title, t.code).to_string(),
+                    note: format!("{} {}", p.id, p.version),
+                },
+                description: text(&p.description, t.code).to_string(),
+                count: lists.iter().map(|l| l.items.len()).sum(),
+                lists,
+            }
         })
         .collect()
 }

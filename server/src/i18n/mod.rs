@@ -153,6 +153,8 @@ strings! {
     wiki_title,
     wiki_intro,
     wiki_all,
+    wiki_search,
+    wiki_none,
     wiki_kind_package,
     wiki_kind_field_type,
     wiki_kind_view_kind,

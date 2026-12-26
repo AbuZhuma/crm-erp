@@ -197,6 +197,26 @@ async fn wiki_pages() {
     let index = a.page(Method::GET, "/wiki").await;
     assert_eq!(index.status, 200);
     assert!(html(&index).contains("href=\"/wiki/notes.notes\""));
+    // The package list on the left points to each package and counts its details.
+    let index = html(&index);
+    let nav = index
+        .split("href=\"#pkg-notes\"")
+        .nth(1)
+        .expect("notes in the package list");
+    let total: usize = nav
+        .split("data-total=\"")
+        .nth(1)
+        .and_then(|s| s.split('"').next())
+        .and_then(|n| n.parse().ok())
+        .expect("a count");
+    let section = index
+        .split("id=\"pkg-notes\"")
+        .nth(1)
+        .and_then(|s| s.split("class=\"panel wiki-package\"").next())
+        .expect("the notes package");
+    assert!(total > 0);
+    assert_eq!(section.matches("<li title=").count(), total);
+    assert!(index.contains("js/wiki-search.js") && index.contains("class=\"input wiki-search\""));
     let page = a.page(Method::GET, "/wiki/notes.note").await;
     assert_eq!(page.status, 200);
     let text = html(&page);
