@@ -89,6 +89,15 @@ pub fn config(name: &str) -> Config {
 }
 
 /// The account that administers the marketplace in tests (docs/072).
+/// Today where test users live (they sign in from Asia/Bishkek): the server counts days
+/// there, so a test that names today must too, or it fails between midnight there and
+/// midnight UTC.
+pub fn today() -> chrono::NaiveDate {
+    chrono::Utc::now()
+        .with_timezone(&chrono_tz::Asia::Bishkek)
+        .date_naive()
+}
+
 pub const MARKET_ADMIN: &str = "AZ-90000001";
 
 /// `accounts_url` that asks [`TestApp::with`] to start the abuzhuma stand-in.

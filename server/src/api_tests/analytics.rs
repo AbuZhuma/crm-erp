@@ -302,7 +302,7 @@ async fn plan_and_fact_of_duties() {
         json!({ "title": "Listening", "direction": "ielts", "repeat": "day" }),
     )
     .await;
-    let today = chrono::Utc::now().date_naive().to_string();
+    let today = crate::testkit::today().to_string();
     let body = json!({ "task": id(&math), "day": today, "fields": { "done": true } });
     a.send(
         Method::PUT,

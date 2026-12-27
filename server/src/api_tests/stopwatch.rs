@@ -88,14 +88,14 @@ async fn a_stopwatch_stops_into_a_session_and_a_report() {
         .await
         .ok();
     assert_eq!(metric["unit"], "duration");
-    assert_eq!(
-        metric["series"][0]["points"]
-            .as_array()
-            .unwrap()
-            .last()
-            .unwrap()["v"],
-        "5400"
-    );
+    // Summed over the points: started two hours ago, the session may fall on yesterday.
+    let total: i64 = metric["series"][0]["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["v"].as_str().unwrap().parse::<i64>().unwrap())
+        .sum();
+    assert_eq!(total, 5400);
 }
 
 #[tokio::test]
