@@ -10,6 +10,7 @@ mod builder;
 mod files;
 mod metrics;
 mod objects;
+mod own_logic;
 mod people;
 mod platform;
 mod rules;
@@ -283,6 +284,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     transfer::add(&mut doc);
     stopwatch::add(&mut doc);
     rules::add(&mut doc);
+    own_logic::add(&mut doc);
     people::add(&mut doc);
     for more in [
         people::schemas(),
@@ -293,6 +295,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
         today::schemas(),
         stopwatch::schemas(),
         rules::schemas(),
+        own_logic::schemas(),
     ] {
         if let (Some(all), Json::Object(more)) =
             (doc["components"]["schemas"].as_object_mut(), more)

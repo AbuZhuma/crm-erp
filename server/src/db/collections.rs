@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
 use crate::fields::FieldDef;
+use crate::packages::own_logic::OwnDef;
+use crate::process::action::ActionDef;
+use crate::process::Process;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Collection {
@@ -68,6 +71,9 @@ pub struct Attached {
     pub process: String,
     /// Member ID.
     pub by: String,
+    /// An own process (docs/058): its definition lives here, with the attachment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub def: Option<OwnDef<Process>>,
 }
 
 /// An action attached to a collection: who attached it, and the collections its own
@@ -79,6 +85,9 @@ pub struct AttachedAction {
     pub by: String,
     #[serde(default)]
     pub targets: std::collections::BTreeMap<String, String>,
+    /// An own action (docs/058): its definition lives here, with the attachment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub def: Option<OwnDef<ActionDef>>,
 }
 
 const COLS: &str = "id, workspace_id, section_id, schema_id, name, position, fields, revision, created_at, archived_at, processes, actions, own";

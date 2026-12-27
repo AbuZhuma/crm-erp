@@ -37,7 +37,7 @@ fn schema_json(reg: &Registry, s: &Schema) -> Json {
 }
 
 /// A detail serialized as it is, with its kind.
-fn with_kind<T: serde::Serialize>(detail: &T, kind: &str) -> Json {
+pub(crate) fn with_kind<T: serde::Serialize>(detail: &T, kind: &str) -> Json {
     let mut v = serde_json::to_value(detail).unwrap_or_default();
     v["kind"] = json!(kind);
     v
@@ -52,7 +52,7 @@ fn form_json(f: &Form) -> Json {
 }
 
 /// A process with its step atoms; timed steps have none.
-fn process_json(p: &crate::process::Process) -> Json {
+pub(crate) fn process_json(p: &crate::process::Process) -> Json {
     let mut v = with_kind(p, "process");
     if let Some(list) = v["transitions"].as_array_mut() {
         for (t, json) in p.transitions.iter().zip(list) {

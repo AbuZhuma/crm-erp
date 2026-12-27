@@ -7,6 +7,9 @@ use serde::Serialize;
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
 
+use crate::packages::own_logic::OwnDef;
+use crate::process::rule::Rule;
+
 /// How many runs of a rule are kept.
 const RUNS_KEPT: i64 = 100;
 
@@ -32,11 +35,16 @@ pub struct RuleRow {
     pub revision: i64,
     #[serde(serialize_with = "super::ts::serialize")]
     pub created_at: i64,
+    /// An own rule (docs/058): its definition lives in its row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub def: Option<OwnDef<Rule>>,
 }
 
-const COLS: &str = "id, workspace_id, section_id, rule, targets, timezone, enabled, enabled_by, enabled_at, start_seq, stopped, revision, created_at";
+const COLS: &str = "id, workspace_id, section_id, rule, targets, timezone, enabled, enabled_by, enabled_at, start_seq, stopped, revision, created_at, def";
 
-fn from_row(r: &Row) -> rusqlite::Result<(RuleRow, String, Option<String>)> {
+type Raw = (RuleRow, String, Option<String>, Option<String>);
+
+fn from_row(r: &Row) -> rusqlite::Result<Raw> {
     Ok((
         RuleRow {
             id: r.get(0)?,
@@ -52,13 +60,19 @@ fn from_row(r: &Row) -> rusqlite::Result<(RuleRow, String, Option<String>)> {
             stopped: None,
             revision: r.get(11)?,
             created_at: r.get(12)?,
+            def: None,
         },
         r.get(4)?,
         r.get(10)?,
+        r.get(13)?,
     ))
 }
 
-fn finish((mut row, targets, stopped): (RuleRow, String, Option<String>)) -> Result<RuleRow> {
+fn finish((mut row, targets, stopped, def): Raw) -> Result<RuleRow> {
+    row.def = def
+        .map(|d| serde_json::from_str(&d))
+        .transpose()
+        .with_context(|| format!("definition of rule {}", row.id))?;
     row.targets =
         serde_json::from_str(&targets).with_context(|| format!("targets of rule {}", row.id))?;
     row.stopped = stopped.map(|s| serde_json::from_str(&s)).transpose()?;
@@ -101,7 +115,7 @@ pub fn find(conn: &Connection, section_id: &str, rule: &str) -> Result<Option<Ru
 }
 
 pub fn insert(conn: &Connection, r: &RuleRow) -> Result<()> {
-    conn.prepare_cached(&format!("INSERT INTO rules ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"))?
+    conn.prepare_cached(&format!("INSERT INTO rules ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)"))?
         .execute(params![
             r.id,
             r.workspace_id,
@@ -115,7 +129,8 @@ pub fn insert(conn: &Connection, r: &RuleRow) -> Result<()> {
             r.start_seq,
             r.stopped.as_ref().map(Json::to_string),
             r.revision,
-            r.created_at
+            r.created_at,
+            r.def.as_ref().map(serde_json::to_string).transpose()?
         ])?;
     Ok(())
 }
@@ -124,7 +139,7 @@ pub fn insert(conn: &Connection, r: &RuleRow) -> Result<()> {
 pub fn save(conn: &Connection, r: &RuleRow) -> Result<()> {
     conn.prepare_cached(
         "UPDATE rules SET targets = ?2, timezone = ?3, enabled = ?4, enabled_by = ?5, enabled_at = ?6,
-                          start_seq = ?7, stopped = ?8, revision = revision + 1
+                          start_seq = ?7, stopped = ?8, def = ?9, revision = revision + 1
          WHERE id = ?1",
     )?
     .execute(params![
@@ -135,8 +150,18 @@ pub fn save(conn: &Connection, r: &RuleRow) -> Result<()> {
         r.enabled_by,
         r.enabled_at,
         r.start_seq,
-        r.stopped.as_ref().map(Json::to_string)
+        r.stopped.as_ref().map(Json::to_string),
+        r.def.as_ref().map(serde_json::to_string).transpose()?
     ])?;
+    Ok(())
+}
+
+/// An own rule goes (docs/058), with its runs.
+pub fn delete(conn: &Connection, id: &str) -> Result<()> {
+    conn.prepare_cached("DELETE FROM rule_runs WHERE rule_id = ?1")?
+        .execute([id])?;
+    conn.prepare_cached("DELETE FROM rules WHERE id = ?1")?
+        .execute([id])?;
     Ok(())
 }
 

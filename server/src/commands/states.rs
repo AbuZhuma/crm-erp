@@ -7,15 +7,16 @@ use serde_json::{json, Map, Value as Json};
 use super::values::{Changed, Target};
 use crate::db::records::Record;
 use crate::error::ApiError;
+use crate::packages::own_logic::process_of;
 use crate::packages::Registry;
 use crate::process::Process;
 
 /// The processes leading a collection's records.
-pub fn leading<'a>(reg: &'a Registry, t: &Target) -> Vec<&'a Process> {
+pub fn leading<'a>(reg: &'a Registry, t: &'a Target) -> Vec<&'a Process> {
     t.coll
         .processes
         .iter()
-        .filter_map(|a| reg.processes.get(&a.process))
+        .filter_map(|a| process_of(reg, a))
         .collect()
 }
 

@@ -15,7 +15,7 @@ use crate::commands::Env;
 use crate::db::rules::{self as db_rules, RuleRow};
 use crate::db::{changes, now_ms, Db};
 use crate::events::{Bus, Event};
-use crate::process::rule::Rule;
+use crate::packages::own_logic::rule_of;
 use run::{Cause, Ended};
 
 /// Changes read in one transaction.
@@ -106,13 +106,10 @@ async fn work(runner: Arc<Runner>) {
     }
 }
 
-/// Rules of the workspace that answer events, with their package rule.
-fn listening(env: &Env, rows: Vec<RuleRow>) -> Vec<(RuleRow, &Rule)> {
+/// Rules of the workspace that answer events.
+fn listening(env: &Env, rows: Vec<RuleRow>) -> Vec<RuleRow> {
     rows.into_iter()
-        .filter_map(|r| {
-            let rule = env.reg.rules.get(&r.rule)?;
-            rule.on().is_some().then_some((r, rule))
-        })
+        .filter(|r| rule_of(&env.reg, r).is_some_and(|rule| rule.on().is_some()))
         .collect()
 }
 
@@ -133,7 +130,10 @@ pub(crate) fn read_batch(
     let mut events = Vec::new();
     for change in &batch {
         let mut stopped = Vec::new();
-        for (row, rule) in &rules {
+        for row in &rules {
+            let Some(rule) = rule_of(&env.reg, row) else {
+                continue;
+            };
             let trigger = match matching::sets_off(tx, env, row, rule, change) {
                 Ok(Some(t)) => t,
                 Ok(None) => continue,
@@ -158,7 +158,7 @@ pub(crate) fn read_batch(
                 stopped.push(row.id.clone());
             }
         }
-        rules.retain(|(r, _)| !stopped.contains(&r.id));
+        rules.retain(|r| !stopped.contains(&r.id));
         db_rules::set_mark(tx, ws, change.seq)?;
     }
     Ok((events, batch.len() as i64 == BATCH))

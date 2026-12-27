@@ -89,7 +89,7 @@ pub fn plan_schedule(
     now: i64,
 ) -> anyhow::Result<()> {
     let key = format!("schedule:{}", row.id);
-    let schedule = reg.rules.get(&row.rule).and_then(Rule::schedule);
+    let schedule = crate::packages::own_logic::rule_of(reg, row).and_then(Rule::schedule);
     let (Some(s), true) = (schedule, row.enabled) else {
         return jobs::remove(conn, &key);
     };

@@ -8,7 +8,7 @@ use axum::{
 
 use super::{
     access, actions, builder, catalog, discovery, export, files, live, locks, me, members, metrics,
-    org, processes, records, rules, stopwatch, structure, today, transfer, workspaces,
+    org, own_logic, processes, records, rules, stopwatch, structure, today, transfer, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -238,7 +238,15 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             &format!("{ws}/collections/{{id}}/processes/{{process}}"),
-            delete(processes::detach),
+            delete(processes::detach).put(own_logic::update_process),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/own-processes"),
+            post(own_logic::create_process),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/own-actions"),
+            post(own_logic::create_action),
         )
         .route(
             &format!("{ws}/collections/{{id}}/actions"),
@@ -246,7 +254,9 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             &format!("{ws}/collections/{{id}}/actions/{{action}}"),
-            post(actions::run_on_collection).delete(actions::detach),
+            post(actions::run_on_collection)
+                .delete(actions::detach)
+                .put(own_logic::update_action),
         )
         .route(
             &format!("{ws}/records/{{id}}/actions/{{action}}"),
@@ -300,7 +310,14 @@ pub fn router() -> Router<AppState> {
         .route(&format!("{ws}/stopwatch/stop"), post(stopwatch::stop))
         .route(&format!("{ws}/rules"), get(rules::list))
         .route(&format!("{ws}/sections/{{id}}/rules"), post(rules::enable))
-        .route(&format!("{ws}/rules/{{id}}"), patch(rules::update))
+        .route(
+            &format!("{ws}/sections/{{id}}/own-rules"),
+            post(own_logic::create_rule),
+        )
+        .route(
+            &format!("{ws}/rules/{{id}}"),
+            patch(rules::update).delete(own_logic::delete_rule),
+        )
         .route(&format!("{ws}/rules/{{id}}/runs"), get(rules::runs))
         .route("/dev/clock", post(rules::shift_clock))
         .route("/catalog", get(catalog::list))

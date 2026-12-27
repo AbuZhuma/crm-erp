@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value as Json};
 
 use super::access::{self, Need};
-use super::actions::def;
 use super::records::{find, on, writable};
 use super::step_checks::conditions;
 use super::values::{self, check_links, Target};
@@ -90,7 +89,7 @@ pub fn available(
     };
     let mut out = Vec::new();
     for x in &c.actions {
-        let Some(d) = env.reg.actions.get(&x.action) else {
+        let Some(d) = crate::packages::own_logic::action_of(&env.reg, x) else {
             continue;
         };
         let mut reasons = Vec::new();
@@ -176,7 +175,8 @@ pub fn run(
         .iter()
         .find(|x| x.action == action)
         .ok_or_else(|| ApiError::not_found("action"))?;
-    let d = def(env, action)?;
+    let d = crate::packages::own_logic::action_of(&env.reg, attached)
+        .ok_or_else(|| ApiError::invalid("unknown_action", "no such action").field("action"))?;
     let wants_record = d.on == On::Record;
     if wants_record != rec.is_some() {
         return Err(ApiError::invalid(

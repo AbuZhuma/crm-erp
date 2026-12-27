@@ -17,6 +17,7 @@ mod me;
 mod members;
 mod metrics;
 mod org;
+mod own_logic;
 mod paths;
 mod processes;
 mod records;

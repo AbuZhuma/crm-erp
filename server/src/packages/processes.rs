@@ -78,6 +78,36 @@ fn transition(f: TransitionFile) -> Result<Transition, String> {
     })
 }
 
+/// A process as read from its file; `package` is where it comes from (`own` for one
+/// made in a workspace, docs/058). Its fit with the schema is checked apart.
+pub(crate) fn from_file(package: &str, f: ProcessFile) -> Result<Process, String> {
+    let requires = one_target(f.requires)?;
+    if f.states.is_empty() || f.states.len() > MAX_STATES {
+        return Err(format!("states: 1 to {MAX_STATES}"));
+    }
+    if f.transitions.is_empty() || f.transitions.len() > MAX_TRANSITIONS {
+        return Err(format!("transitions: 1 to {MAX_TRANSITIONS}"));
+    }
+    unique("state", f.states.iter().map(|s| &s.id))?;
+    unique("transition", f.transitions.iter().map(|t| &t.id))?;
+    let states = f.states.into_iter().map(state).collect::<Result<_, _>>()?;
+    let transitions = f
+        .transitions
+        .into_iter()
+        .map(transition)
+        .collect::<Result<_, _>>()?;
+    Ok(Process {
+        id: f.id,
+        package: package.to_string(),
+        title: f.title,
+        requires,
+        field: f.field,
+        initial: f.initial,
+        states,
+        transitions,
+    })
+}
+
 impl Loader {
     pub(super) fn load_process(
         &mut self,
@@ -88,37 +118,11 @@ impl Loader {
         let f: ProcessFile = read_toml(path)?;
         Self::expect_id(&f.id, id)?;
         self.check_i18n(path, "title", &f.title);
-        let requires = one_target(f.requires)?;
-        if f.states.is_empty() || f.states.len() > MAX_STATES {
-            return Err(format!("states: 1 to {MAX_STATES}"));
-        }
-        if f.transitions.is_empty() || f.transitions.len() > MAX_TRANSITIONS {
-            return Err(format!("transitions: 1 to {MAX_TRANSITIONS}"));
-        }
-        unique("state", f.states.iter().map(|s| &s.id))?;
-        unique("transition", f.transitions.iter().map(|t| &t.id))?;
         for t in &f.transitions {
             self.check_i18n(path, &format!("transition `{}`: title", t.id), &t.title);
         }
-        let states = f.states.into_iter().map(state).collect::<Result<_, _>>()?;
-        let transitions = f
-            .transitions
-            .into_iter()
-            .map(transition)
-            .collect::<Result<_, _>>()?;
-        self.reg.processes.insert(
-            id.to_string(),
-            Process {
-                id: id.to_string(),
-                package: package.to_string(),
-                title: f.title,
-                requires,
-                field: f.field,
-                initial: f.initial,
-                states,
-                transitions,
-            },
-        );
+        let p = from_file(package, f)?;
+        self.reg.processes.insert(id.to_string(), p);
         Ok(())
     }
 }

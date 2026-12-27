@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 use super::loader::Loader;
 use super::registry::package_of;
+use super::world::World;
 use crate::access::atoms;
 use crate::process::{Comment, Edit, Process, Transition};
 use crate::views::Fields;
@@ -14,14 +15,7 @@ impl Loader {
     pub(super) fn check_processes(&mut self) {
         let mut problems = Vec::new();
         for p in self.reg.processes.values() {
-            if let Some(m) = self.check_target(&p.package, &p.requires) {
-                problems.push((p.id.clone(), m));
-                continue;
-            }
-            let Some(fields) = self.reg.fields_of(&p.requires) else {
-                continue;
-            };
-            for m in self.process_problems(p, &fields) {
+            for m in process_problems(self, p) {
                 problems.push((p.id.clone(), m));
             }
         }
@@ -29,71 +23,89 @@ impl Loader {
             self.fail(&id, m);
         }
     }
+}
 
-    fn process_problems(&self, p: &Process, fields: &Fields) -> Vec<String> {
-        let mut out = Vec::new();
-        match fields.get(&p.field) {
-            Some(f) if f.def.type_id == "core.choice" => {}
-            Some(_) => out.push(format!("field `{}` must be a choice field", p.field)),
-            None => out.push(format!("unknown field `{}`", p.field)),
-        }
-        out.extend(self.states_match_options(p));
-        let known = |s: &str| p.state(s).is_some();
-        if !known(&p.initial) {
-            out.push(format!("initial `{}` is not a state", p.initial));
-        }
-        for s in &p.states {
-            if let Edit::Only(list) = &s.edit {
-                for f in list {
-                    out.extend(editable(fields, p, f).map(|m| format!("state `{}`: {m}", s.id)));
-                }
-            }
-            let leaves = p.transitions.iter().any(|t| t.from.contains(&s.id));
-            match (s.is_final, leaves) {
-                (true, true) => out.push(format!("state `{}` is final but has steps out", s.id)),
-                (false, false) => out.push(format!(
-                    "state `{}` has no step out; mark it `final = true`",
-                    s.id
-                )),
-                _ => {}
-            }
-        }
-        for t in &p.transitions {
-            out.extend(
-                transition_problems(fields, p, t).map(|m| format!("transition `{}`: {m}", t.id)),
-            );
-        }
-        out.extend(unreachable(p));
-        out
+/// What is wrong with a process: the field holding its state, its states and steps.
+pub(crate) fn process_problems(w: &dyn World, p: &Process) -> Vec<String> {
+    if let Some(m) = w.target_problem(&p.package, &p.requires) {
+        return vec![m];
     }
+    let Some(fields) = w.fields_of(&p.requires) else {
+        return Vec::new();
+    };
+    let fields = &fields;
+    let mut out = Vec::new();
+    match fields.get(&p.field) {
+        Some(f) if f.def.type_id == "core.choice" => {}
+        Some(_) => out.push(format!("field `{}` must be a choice field", p.field)),
+        None => out.push(format!("unknown field `{}`", p.field)),
+    }
+    out.extend(states_match_options(w, p));
+    let known = |s: &str| p.state(s).is_some();
+    if !known(&p.initial) {
+        out.push(format!("initial `{}` is not a state", p.initial));
+    }
+    for s in &p.states {
+        if let Edit::Only(list) = &s.edit {
+            for f in list {
+                out.extend(editable(fields, p, f).map(|m| format!("state `{}`: {m}", s.id)));
+            }
+        }
+        let leaves = p.transitions.iter().any(|t| t.from.contains(&s.id));
+        match (s.is_final, leaves) {
+            (true, true) => out.push(format!("state `{}` is final but has steps out", s.id)),
+            (false, false) => out.push(format!(
+                "state `{}` has no step out; mark it `final = true`",
+                s.id
+            )),
+            _ => {}
+        }
+    }
+    for t in &p.transitions {
+        out.extend(
+            transition_problems(fields, p, t).map(|m| format!("transition `{}`: {m}", t.id)),
+        );
+    }
+    out.extend(unreachable(p));
+    out
+}
 
-    /// The states are exactly the options of the field, in every schema the process fits.
-    fn states_match_options(&self, p: &Process) -> Option<String> {
-        let states: BTreeSet<&str> = p.states.iter().map(|s| s.id.as_str()).collect();
-        for schema in self.reg.schemas_fitting(&p.requires) {
-            let Some(field) = schema.field(&p.field) else {
-                continue;
-            };
-            let options: BTreeSet<&str> = field
-                .def
-                .options
-                .options
-                .iter()
-                .flatten()
-                .map(|o| o.id.as_str())
-                .collect();
-            if options != states {
-                let list = |s: &BTreeSet<&str>| s.iter().copied().collect::<Vec<_>>().join(", ");
-                return Some(format!(
-                    "states must be the options of `{}` in `{}`: {}",
-                    p.field,
-                    schema.id,
-                    list(&options)
-                ));
-            }
+/// The states are the options of the field, in every schema the process fits.
+fn states_match_options(w: &dyn World, p: &Process) -> Option<String> {
+    let states: BTreeSet<&str> = p.states.iter().map(|s| s.id.as_str()).collect();
+    for schema in w.schemas_fitting(&p.requires) {
+        let Some(field) = schema.field(&p.field) else {
+            continue;
+        };
+        let options: BTreeSet<&str> = field
+            .def
+            .options
+            .options
+            .iter()
+            .flatten()
+            .map(|o| o.id.as_str())
+            .collect();
+        let fits = if w.all_options_are_states() {
+            options == states
+        } else {
+            states.is_subset(&options)
+        };
+        if !fits {
+            let list = |s: &BTreeSet<&str>| s.iter().copied().collect::<Vec<_>>().join(", ");
+            return Some(format!(
+                "states must be {} of `{}` in `{}`: {}",
+                if w.all_options_are_states() {
+                    "the options"
+                } else {
+                    "among the options"
+                },
+                p.field,
+                schema.id,
+                list(&options)
+            ));
         }
-        None
     }
+    None
 }
 
 /// A field a state lets edit, or a step needs or sets: exists and is not the state.

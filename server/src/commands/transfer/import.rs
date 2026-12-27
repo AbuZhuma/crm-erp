@@ -288,6 +288,9 @@ pub fn write(
     }
     if p.is_empty() {
         own_tables(conn, env, &ws.id, &mut p)?;
+        for m in crate::commands::own_logic::problems(conn, &env.reg, &ws.id)? {
+            p.add("own processes, actions and rules", m);
+        }
     }
     let counts = if p.is_empty() {
         records(conn, env, o, &ws.id, j.now, &mut p)?

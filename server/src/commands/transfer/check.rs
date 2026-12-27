@@ -13,7 +13,9 @@ use super::remap::is_id;
 use crate::access::atoms;
 use crate::db::collections::{parse_fields, Attached, AttachedAction, Own};
 use crate::db::transfer::Row;
+use crate::packages::own_logic::OwnDef;
 use crate::packages::{own, Registry};
+use crate::process::rule::Rule;
 use crate::views::{Group, PageBlock};
 
 pub fn schemas(reg: &Registry, m: &Manifest, p: &mut Problems) {
@@ -67,13 +69,27 @@ fn collection(reg: &Registry, m: &Manifest, row: &Row, at: &str, p: &mut Problem
         p.add(format!("{at}.fields"), e);
     }
     for a in parsed::<Vec<Attached>>(row, "processes", at, p).unwrap_or_default() {
-        if !reg.processes.contains_key(&a.process) {
-            p.add(at, format!("process `{}` is not on this server", a.process));
+        match &a.def {
+            Some(d) if d.def.is_none() => {
+                p.add(at, format!("own process `{}` does not read", a.process))
+            }
+            Some(_) => {}
+            None if !reg.processes.contains_key(&a.process) => {
+                p.add(at, format!("process `{}` is not on this server", a.process));
+            }
+            None => {}
         }
     }
     for a in parsed::<Vec<AttachedAction>>(row, "actions", at, p).unwrap_or_default() {
-        if !reg.actions.contains_key(&a.action) {
-            p.add(at, format!("action `{}` is not on this server", a.action));
+        match &a.def {
+            Some(d) if d.def.is_none() => {
+                p.add(at, format!("own action `{}` does not read", a.action))
+            }
+            Some(_) => {}
+            None if !reg.actions.contains_key(&a.action) => {
+                p.add(at, format!("action `{}` is not on this server", a.action));
+            }
+            None => {}
         }
     }
 }
@@ -104,7 +120,13 @@ fn page(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
 
 fn rule(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
     let id = text(row, "rule");
-    if !reg.rules.contains_key(id) {
+    // An own rule (docs/058) carries its definition in the row.
+    if row.get("def").is_some_and(|d| !d.is_null()) {
+        match parsed::<OwnDef<Rule>>(row, "def", at, p) {
+            Some(d) if d.def.is_none() => p.add(at, format!("own rule `{id}` does not read")),
+            _ => {}
+        }
+    } else if !reg.rules.contains_key(id) {
         p.add(at, format!("rule `{id}` is not on this server"));
     }
     parsed::<BTreeMap<String, String>>(row, "targets", at, p);

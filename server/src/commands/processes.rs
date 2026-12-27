@@ -14,6 +14,7 @@ use crate::db::collections::{self, Attached, Collection};
 use crate::db::records::{self, Update};
 use crate::error::ApiError;
 use crate::locks::Kind;
+use crate::packages::own_logic::{process_of, OwnDef};
 use crate::packages::Registry;
 use crate::process::Process;
 
@@ -92,6 +93,19 @@ pub(super) fn attach_checked(
     c: &Collection,
     p: &Process,
 ) -> Result<Collection, ApiError> {
+    attach_with(conn, j, reg, a, c, p, None)
+}
+
+/// Attach a package process (`def`: none) or an own one, kept with the attachment.
+pub(super) fn attach_with(
+    conn: &Connection,
+    j: &mut Journal,
+    reg: &Registry,
+    a: &Access,
+    c: &Collection,
+    p: &Process,
+    def: Option<OwnDef<Process>>,
+) -> Result<Collection, ApiError> {
     if c.processes.iter().any(|x| x.process == p.id) {
         return Err(ApiError::conflict(
             "already_attached",
@@ -101,7 +115,7 @@ pub(super) fn attach_checked(
     let same_field = c
         .processes
         .iter()
-        .filter_map(|x| reg.processes.get(&x.process))
+        .filter_map(|x| process_of(reg, x))
         .find(|other| other.field == p.field);
     if let Some(other) = same_field {
         return Err(ApiError::conflict(
@@ -109,13 +123,19 @@ pub(super) fn attach_checked(
             format!("`{}` already keeps its state in `{}`.", other.id, p.field),
         ));
     }
+    let op = if def.is_some() {
+        "process_create"
+    } else {
+        "process_attach"
+    };
     let mut list = c.processes.clone();
     list.push(Attached {
+        def,
         process: p.id.clone(),
         by: a.member_id.clone(),
     });
     collections::set_processes(conn, &c.id, &list)?;
-    journal_setup(conn, j, a, c, &list, "process_attach", &p.id)?;
+    journal_setup(conn, j, a, c, &list, op, &p.id)?;
     let t = values::load(conn, reg, &a.ws.id, &c.id)?;
     start_empty(conn, j, a, &t, p)?;
     super::collections::find(conn, a, &c.id)
@@ -131,9 +151,10 @@ pub fn detach(
 ) -> Result<Collection, ApiError> {
     let (a, c) = open(conn, env, caller, ws, coll_id)?;
     check_revision(c.revision, input.revision)?;
-    if !c.processes.iter().any(|x| x.process == process) {
+    let Some(gone) = c.processes.iter().find(|x| x.process == process) else {
         return Err(ApiError::not_found("process"));
-    }
+    };
+    super::own_logic::detach_check(conn, env, &a.ws.id, gone)?;
     let list: Vec<Attached> = c
         .processes
         .iter()

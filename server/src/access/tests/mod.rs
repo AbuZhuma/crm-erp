@@ -249,6 +249,17 @@ fn atoms_fit_their_objects() {
     assert!(!fits("records.read", &f("field:c:x")));
     assert!(fits("field.write", &f("field:c:x")));
     assert!(!fits("nope.nope", &f("workspace")));
+    // Steps of own processes and own actions are known by their form (docs/058).
+    let own = "0193d2a47c1e7b3a9f003c2d1e0f4a5b";
+    assert!(fits(
+        &format!("process.own.p{own}.start"),
+        &f("collection:c")
+    ));
+    assert!(fits(&format!("process.own.p{own}.*"), &f("section:s")));
+    assert!(fits(&format!("action.own.a{own}"), &f("collection:c")));
+    assert!(!fits(&format!("process.own.p{own}.start"), &f("field:c:x")));
+    assert!(!fits("process.own.pnope.start", &f("collection:c")));
+    assert!(!fits("action.own.anope", &f("collection:c")));
     for bad in [
         "",
         "section:",

@@ -48,7 +48,7 @@ fn clean_comment(step: &Transition, raw: Option<String>) -> Result<Option<String
 /// The process attached to the collection and its step that people take.
 fn step_of<'a>(
     env: &'a Env,
-    t: &Target,
+    t: &'a Target,
     process: &str,
     step: &str,
 ) -> Result<(&'a Process, &'a Transition), ApiError> {

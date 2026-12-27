@@ -118,7 +118,7 @@ pub fn mine(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<M
         } else {
             c.processes
                 .iter()
-                .filter_map(|x| env.reg.processes.get(&x.process))
+                .filter_map(|x| crate::packages::own_logic::process_of(&env.reg, x))
                 .flat_map(|p| {
                     p.transitions
                         .iter()
@@ -133,7 +133,7 @@ pub fn mine(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<M
         } else {
             c.actions
                 .iter()
-                .filter_map(|x| env.reg.actions.get(&x.action))
+                .filter_map(|x| crate::packages::own_logic::action_of(&env.reg, x))
                 .filter(|d| a.can(&d.atom(), &scope))
                 .map(|d| d.id.clone())
                 .collect()

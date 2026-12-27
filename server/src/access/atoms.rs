@@ -4,6 +4,7 @@
 //! Step and action atoms come from the loaded packages.
 
 use super::model::Scope;
+use crate::packages::own_logic::{self, is_own_id};
 use crate::packages::Registry;
 use crate::process::action::{ALL_ACTIONS, ATOM_PREFIX as ACTION_PREFIX};
 use crate::process::{split_atom, ALL_STEPS};
@@ -64,9 +65,15 @@ pub fn narrowest(reg: &Registry, atom: &str) -> Option<u8> {
         return Some(STEP_LEVEL);
     }
     if let Some(action) = atom.strip_prefix(ACTION_PREFIX) {
-        return reg.actions.contains_key(action).then_some(STEP_LEVEL);
+        let known = reg.actions.contains_key(action) || is_own_id(action, own_logic::ACTION_PREFIX);
+        return known.then_some(STEP_LEVEL);
     }
     let (process, step) = split_atom(atom)?;
+    // Own processes and actions live in workspaces (docs/058): their atoms are known by
+    // their form; one naming a detail that is gone gives nothing.
+    if is_own_id(process, own_logic::PROCESS_PREFIX) {
+        return Some(STEP_LEVEL);
+    }
     let p = reg.processes.get(process)?;
     (step == "*" || p.transition(step).is_some_and(|t| !t.is_timed())).then_some(STEP_LEVEL)
 }

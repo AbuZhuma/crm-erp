@@ -259,7 +259,9 @@ pub fn move_to(
     )
 }
 
-/// Store the structure, give the table its new columns, write the journal.
+/// Store the structure, give the table its new columns, write the journal. Own
+/// processes, actions and rules must still fit the new shape (docs/058); the command
+/// runs in one transaction, so a refusal here undoes a change of type made before.
 #[allow(clippy::too_many_arguments)]
 fn save(
     conn: &Connection,
@@ -272,6 +274,9 @@ fn save(
     before: Option<Json>,
     after: Option<Json>,
 ) -> Result<Collection, ApiError> {
+    let live = own::live_schema(coll, own)
+        .ok_or_else(|| ApiError::invalid("invalid_field", "the structure does not build"))?;
+    super::own_logic::check_structure(conn, reg, &a.ws.id, live)?;
     let schema = own::table_schema(coll, own)
         .ok_or_else(|| ApiError::invalid("invalid_field", "the structure does not build"))?;
     crate::db::schema_sync::sync_own(conn, reg, &schema)?;

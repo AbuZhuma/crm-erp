@@ -48,7 +48,7 @@ pub fn collection(fields: &mut Json, reg: &Registry, lang: &str, c: &Collection)
     let list: Vec<Json> = c
         .actions
         .iter()
-        .filter_map(|x| reg.actions.get(&x.action))
+        .filter_map(|x| crate::packages::own_logic::action_of(reg, x))
         .map(|a| {
             let input = object_of(&a.input_fields().list, lang);
             json!({ "action": a.id, "title": a.title.get(lang), "on": a.on, "permission": a.atom(), "input": input })

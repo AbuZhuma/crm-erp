@@ -3,7 +3,7 @@
 // changes; they never keep their own copies of sections or collections.
 
 import * as api from "./api.js";
-import { processDef, stateLets, useCatalog } from "./processes.js";
+import { processDef, rememberProcess, stateLets, useCatalog } from "./processes.js";
 import { useActions } from "./actions.js";
 import { ownSchema } from "./own-tables.js";
 
@@ -32,6 +32,7 @@ export class Store {
     /** Rules turned on in sections, read when a screen first asks (docs/021). */
     this.rules = null;
     useCatalog(catalog);
+    for (const c of this.collections.values()) this.rememberOwn(c);
     this.listeners = new Map();
     /** Live edit locks seen in this workspace, by `entity:id` (docs/019). */
     this.locks = new Map();
@@ -105,7 +106,15 @@ export class Store {
       .sort((a, b) => a.position - b.position);
   }
 
+  /** Own processes and actions (docs/058) live with their table; their definitions are
+   * found by ID like those of the catalog. */
+  rememberOwn(c) {
+    for (const a of c.processes ?? []) if (a.def?.def) rememberProcess(a.def.def);
+    for (const a of c.actions ?? []) if (a.def?.def) this.actionDefs.set(a.action, a.def.def);
+  }
+
   putCollection(c) {
+    this.rememberOwn(c);
     if (c.archived_at) this.collections.delete(c.id);
     else this.collections.set(c.id, c);
     this.emit("collections", c);
@@ -245,6 +254,7 @@ export class Store {
   async reloadCollections() {
     const all = await api.get(this.path("/collections"));
     this.collections = new Map(all.filter((c) => !c.archived_at).map((c) => [c.id, c]));
+    for (const c of this.collections.values()) this.rememberOwn(c);
     this.emit("collections");
   }
 
@@ -261,10 +271,17 @@ export class Store {
     if (!this.rules && !force) return;
     const all = await api.get(this.path("/rules"));
     this.rules = new Map(all.map((r) => [r.id, r]));
+    for (const r of all) this.rememberRule(r);
     this.emit("rules");
   }
 
+  /** An own rule (docs/058) carries its definition. */
+  rememberRule(r) {
+    if (r.def?.def) this.ruleDefs.set(r.rule, r.def.def);
+  }
+
   putRule(r) {
+    this.rememberRule(r);
     if (!this.rules) return;
     this.rules.set(r.id, r);
     this.emit("rules", r);

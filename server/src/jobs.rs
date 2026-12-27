@@ -134,7 +134,7 @@ fn scheduled(
     let Some(row) = db_rules::get(tx, str_of(job, "rule"))?.filter(|r| r.enabled) else {
         return Ok(());
     };
-    let Some(rule) = env.reg.rules.get(&row.rule) else {
+    let Some(rule) = crate::packages::own_logic::rule_of(&env.reg, &row) else {
         return Ok(());
     };
     let cause = Cause {
@@ -159,7 +159,7 @@ fn retry(
     let Some(row) = db_rules::get(tx, str_of(job, "rule"))?.filter(|r| r.enabled) else {
         return Ok(());
     };
-    let Some(rule) = env.reg.rules.get(&row.rule) else {
+    let Some(rule) = crate::packages::own_logic::rule_of(&env.reg, &row) else {
         return Ok(());
     };
     let seq = job

@@ -36,9 +36,11 @@ pub struct UpdateInput {
     pub enabled: Option<bool>,
     pub targets: Option<BTreeMap<String, String>>,
     pub timezone: Option<String>,
+    /// A new definition of an own rule (docs/058), as its file without `id` and `targets`.
+    pub rule: Option<serde_json::Value>,
 }
 
-fn timezone(raw: &str) -> Result<String, ApiError> {
+pub(super) fn timezone(raw: &str) -> Result<String, ApiError> {
     raw.parse::<chrono_tz::Tz>()
         .map(|tz| tz.name().to_string())
         .map_err(|_| {
@@ -103,10 +105,14 @@ pub(super) fn check_targets(
 }
 
 fn shown(row: &RuleRow) -> serde_json::Value {
-    json!({ "enabled": row.enabled, "targets": row.targets, "timezone": row.timezone, "enabled_by": row.enabled_by })
+    let mut v = json!({ "enabled": row.enabled, "targets": row.targets, "timezone": row.timezone, "enabled_by": row.enabled_by });
+    if let Some(d) = &row.def {
+        v["file"] = d.file.clone();
+    }
+    v
 }
 
-fn journal(
+pub(super) fn journal(
     conn: &Connection,
     j: &mut Journal,
     a: &Access,
@@ -154,6 +160,7 @@ pub(super) fn enable_checked(
     let tz = timezone(input.timezone.as_deref().unwrap_or(default_tz))?;
     let (_, last) = db_rules::marks(conn, &a.ws.id)?;
     let row = RuleRow {
+        def: None,
         id: new_id(),
         workspace_id: a.ws.id.clone(),
         section_id: section.to_string(),
@@ -175,7 +182,12 @@ pub(super) fn enable_checked(
 }
 
 /// The section, for a member who sets it up.
-fn open_section(conn: &Connection, env: &Env, a: &Access, id: &str) -> Result<(), ApiError> {
+pub(super) fn open_section(
+    conn: &Connection,
+    env: &Env,
+    a: &Access,
+    id: &str,
+) -> Result<(), ApiError> {
     let s = sections::get(conn, &a.ws.id, id)?
         .filter(|_| a.sees_section(id))
         .ok_or_else(|| ApiError::not_found("section"))?;
@@ -211,7 +223,7 @@ pub fn enable(
     )
 }
 
-fn find(conn: &Connection, a: &Access, id: &str) -> Result<RuleRow, ApiError> {
+pub(super) fn find(conn: &Connection, a: &Access, id: &str) -> Result<RuleRow, ApiError> {
     db_rules::get(conn, id)?
         .filter(|r| r.workspace_id == a.ws.id && a.sees_section(&r.section_id))
         .ok_or_else(|| ApiError::not_found("rule"))
@@ -231,11 +243,29 @@ pub fn update(
     let old = find(conn, &a, id)?;
     open_section(conn, env, &a, &old.section_id)?;
     check_revision(old.revision, input.revision)?;
-    let rule = package_rule(&env.reg, &old.rule)?;
     let mut row = old.clone();
-    if let Some(targets) = input.targets {
-        check_targets(conn, &env.reg, &a, &rule.targets, &targets, false)?;
-        row.targets = targets;
+    if old.def.is_some() {
+        if input.rule.is_some() || input.targets.is_some() {
+            let targets = input.targets.unwrap_or_else(|| old.targets.clone());
+            let def = super::own_logic::redefine_rule(conn, env, &old, input.rule, &targets)?;
+            let wanted = def.get().map(|r| r.targets.clone()).unwrap_or_default();
+            check_targets(conn, &env.reg, &a, &wanted, &targets, false)?;
+            row.targets = targets;
+            row.def = Some(def);
+        }
+    } else {
+        if input.rule.is_some() {
+            return Err(ApiError::invalid(
+                "package_rule",
+                "A rule of a package is defined in its package; only its tables change.",
+            )
+            .field("rule"));
+        }
+        let rule = package_rule(&env.reg, &old.rule)?;
+        if let Some(targets) = input.targets {
+            check_targets(conn, &env.reg, &a, &rule.targets, &targets, false)?;
+            row.targets = targets;
+        }
     }
     if let Some(tz) = &input.timezone {
         row.timezone = timezone(tz)?;
@@ -254,6 +284,7 @@ pub fn update(
         && row.timezone == old.timezone
         && row.enabled == old.enabled
         && row.enabled_by == old.enabled_by
+        && row.def == old.def
     {
         return Ok(old);
     }

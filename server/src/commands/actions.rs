@@ -116,6 +116,7 @@ pub(super) fn attach_checked(
     check_targets(conn, &env.reg, a, &d.targets, &targets, made_here)?;
     let mut list = c.actions.clone();
     list.push(AttachedAction {
+        def: None,
         action: d.id.clone(),
         by: a.member_id.clone(),
         targets,

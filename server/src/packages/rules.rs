@@ -131,50 +131,53 @@ pub(super) fn action(mut t: toml::Table) -> Result<Action, String> {
     }
 }
 
+/// A rule as read from its file; its targets, fields and processes are checked apart.
+pub(crate) fn from_file(package: &str, f: RuleFile) -> Result<Rule, String> {
+    let trigger = match (f.on, f.schedule) {
+        (Some(on), None) => Trigger::On(on_event(on)?),
+        (None, Some(s)) => Trigger::Schedule(schedule(s)?),
+        _ => return Err("a rule has either [on] or schedule".into()),
+    };
+    if f.targets.is_empty() || f.targets.len() > MAX_TARGETS {
+        return Err(format!("targets: 1 to {MAX_TARGETS}"));
+    }
+    unique("target", f.targets.iter().map(|t| &t.key))?;
+    if f.actions.is_empty() || f.actions.len() > MAX_ACTIONS {
+        return Err(format!("do: 1 to {MAX_ACTIONS} steps"));
+    }
+    let targets = f
+        .targets
+        .into_iter()
+        .map(|t| {
+            one_target(t.requires).map(|requires| RuleTarget {
+                key: t.key,
+                requires,
+            })
+        })
+        .collect::<Result<_, _>>()?;
+    let actions = f
+        .actions
+        .into_iter()
+        .enumerate()
+        .map(|(n, a)| action(a).map_err(|e| format!("do #{}: {e}", n + 1)))
+        .collect::<Result<_, _>>()?;
+    Ok(Rule {
+        id: f.id,
+        package: package.to_string(),
+        title: f.title,
+        trigger,
+        targets,
+        actions,
+    })
+}
+
 impl Loader {
     pub(super) fn load_rule(&mut self, package: &str, id: &str, path: &Path) -> Result<(), String> {
         let f: RuleFile = read_toml(path)?;
         Self::expect_id(&f.id, id)?;
         self.check_i18n(path, "title", &f.title);
-        let trigger = match (f.on, f.schedule) {
-            (Some(on), None) => Trigger::On(on_event(on)?),
-            (None, Some(s)) => Trigger::Schedule(schedule(s)?),
-            _ => return Err("a rule has either [on] or schedule".into()),
-        };
-        if f.targets.is_empty() || f.targets.len() > MAX_TARGETS {
-            return Err(format!("targets: 1 to {MAX_TARGETS}"));
-        }
-        unique("target", f.targets.iter().map(|t| &t.key))?;
-        if f.actions.is_empty() || f.actions.len() > MAX_ACTIONS {
-            return Err(format!("do: 1 to {MAX_ACTIONS} steps"));
-        }
-        let targets = f
-            .targets
-            .into_iter()
-            .map(|t| {
-                one_target(t.requires).map(|requires| RuleTarget {
-                    key: t.key,
-                    requires,
-                })
-            })
-            .collect::<Result<_, _>>()?;
-        let actions = f
-            .actions
-            .into_iter()
-            .enumerate()
-            .map(|(n, a)| action(a).map_err(|e| format!("do #{}: {e}", n + 1)))
-            .collect::<Result<_, _>>()?;
-        self.reg.rules.insert(
-            id.to_string(),
-            Rule {
-                id: id.to_string(),
-                package: package.to_string(),
-                title: f.title,
-                trigger,
-                targets,
-                actions,
-            },
-        );
+        let r = from_file(package, f)?;
+        self.reg.rules.insert(id.to_string(), r);
         Ok(())
     }
 }

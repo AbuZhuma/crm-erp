@@ -48,6 +48,11 @@ pub fn schema_of(reg: &Registry, coll: &Collection) -> Option<Arc<Schema>> {
     }
 }
 
+/// The fields the table shows once `own` is stored: what everything reading it sees.
+pub fn live_schema(coll: &Collection, own: &Own) -> Option<Arc<Schema>> {
+    build(coll, &own.fields)
+}
+
 /// Every column the table has: live fields and removed ones, whose data is kept.
 pub fn table_schema(coll: &Collection, own: &Own) -> Option<Arc<Schema>> {
     let all: Vec<FieldDef> = own.fields.iter().chain(&own.removed).cloned().collect();

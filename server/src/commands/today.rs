@@ -265,7 +265,7 @@ fn final_states(env: &Env, c: &Collection) -> Vec<String> {
     let from_process = c
         .processes
         .iter()
-        .filter_map(|a| env.reg.processes.get(&a.process))
+        .filter_map(|a| crate::packages::own_logic::process_of(&env.reg, a))
         .filter(|p| p.field == "state")
         .flat_map(|p| p.states.iter().filter(|s| s.is_final).map(|s| s.id.clone()));
     let from_schema = env

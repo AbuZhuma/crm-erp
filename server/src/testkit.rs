@@ -368,6 +368,10 @@ impl Client<'_> {
         self.send(Method::PATCH, path, Some(body), None).await
     }
 
+    pub async fn put(&self, path: &str, body: Json) -> Resp {
+        self.send(Method::PUT, path, Some(body), None).await
+    }
+
     pub async fn delete(&self, path: &str, body: Json) -> Resp {
         self.send(Method::DELETE, path, Some(body), None).await
     }

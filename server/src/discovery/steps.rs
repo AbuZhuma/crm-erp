@@ -40,7 +40,7 @@ pub fn collection(fields: &mut Json, reg: &Registry, lang: &str, c: &Collection)
     for p in c
         .processes
         .iter()
-        .filter_map(|a| reg.processes.get(&a.process))
+        .filter_map(|a| crate::packages::own_logic::process_of(reg, a))
     {
         let steps: Vec<Json> = p
             .transitions

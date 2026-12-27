@@ -14,6 +14,11 @@ export function useCatalog(catalog) {
 
 export const processDef = (id) => defs.get(id);
 
+/** Own processes (docs/058) come with their tables; known by ID like the catalog's. */
+export function rememberProcess(def) {
+  defs.set(def.id, def);
+}
+
 /** `process.<process>.<step>` → [process, step]; the step may be `*`. */
 export function splitAtom(atom) {
   if (!atom?.startsWith("process.")) return null;

@@ -320,6 +320,9 @@ const MIGRATIONS: &[&str] = &[
     // 15: own tables (docs/056): the structure made in the interface, as JSON
     // `{fields, removed, next}`; NULL for a collection of a package schema.
     "ALTER TABLE collections ADD COLUMN own TEXT;",
+    // 16: own rules (docs/058): the definition, as the JSON of a rule file `{file, def}`;
+    // NULL for a rule of a package.
+    "ALTER TABLE rules ADD COLUMN def TEXT;",
 ];
 
 /// A migration written in code.

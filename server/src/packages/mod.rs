@@ -10,6 +10,7 @@ mod loader;
 mod manifest;
 mod metrics;
 pub mod own;
+pub mod own_logic;
 mod process_checks;
 mod processes;
 pub mod registry;
@@ -21,8 +22,17 @@ mod templates;
 mod validate;
 mod widgets;
 mod wiki;
+mod world;
 
 pub use registry::{Registry, Schema};
+pub use world::World;
+
+/// The checks of processes, rules and actions, for own ones too (docs/058).
+pub(crate) mod checks {
+    pub(crate) use super::actions::action_def_problems;
+    pub(crate) use super::process_checks::process_problems;
+    pub(crate) use super::rule_checks::rule_problems;
+}
 pub use widgets::decimal_ok;
 
 use std::path::Path;
