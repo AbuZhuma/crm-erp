@@ -17,26 +17,25 @@
         </label>
         <button type="submit" class="btn btn-primary">{{ t.home_create }}</button>
       </div>
-      {%- if !spaces.is_empty() %}
       <fieldset class="tpl-pick">
         <legend class="field-label">{{ t.home_new_template }}</legend>
         <div class="tpl-list">
           <label class="tpl-card">
-            <input type="radio" name="template" value=""{% if template.is_empty() %} checked{% endif %}>
+            <input type="radio" name="build" value=""{% if build.is_empty() %} checked{% endif %}>
             <span class="tpl-name">{{ t.home_template_none }}</span>
             <span class="tpl-text">{{ t.home_template_none_text }}</span>
           </label>
           {%- for s in spaces %}
           <label class="tpl-card">
-            <input type="radio" name="template" value="{{ s.id }}"{% if template == s.id %} checked{% endif %}>
+            <input type="radio" name="build" value="{{ s.id }}"{% if build == s.id %} checked{% endif %}>
             <span class="tpl-name">{{ s.title }}</span>
             <span class="tpl-text">{{ s.description }}</span>
             <span class="tpl-meta">{{ s.sections }}</span>
           </label>
           {%- endfor %}
         </div>
+        <p class="text-muted tpl-more">{% if spaces.is_empty() %}{{ t.home_collection_empty }} {% endif %}<a href="/market?kind=space">{{ t.home_find_market }}</a></p>
       </fieldset>
-      {%- endif %}
     </form>
     <p class="text-muted home-limit">{{ limit_text }}</p>
   </section>

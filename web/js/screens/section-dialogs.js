@@ -1,4 +1,4 @@
-// Sections: create (also from a template dropped into the tree), rename, move (dialog,
+// Sections: create (also from a build of the collection dropped into the tree), rename, move (dialog,
 // drag and drop, up and down), archive. Categories: top-level headings that hold only
 // sections (docs/053).
 
@@ -11,7 +11,9 @@ import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import { nameDialog } from "./workspace-dialogs.js";
 import { createCollection } from "./collection-dialogs.js";
+import * as market from "../market/api.js";
 import { knownRights } from "../market/api.js";
+import { author } from "../market/card.js";
 import { makeBuild } from "../market/make.js";
 
 const label = (text, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control);
@@ -24,39 +26,56 @@ async function reload(app) {
   store.emit("sections");
 }
 
+/** After an install: what it made, read again; the sections that are new get their pages. */
+async function installed(store) {
+  const known = new Set(store.sections.keys());
+  await Promise.all([store.reloadSections(), store.reloadCollections(), store.reloadRules()]);
+  await Promise.all([...store.sections.keys()].filter((id) => !known.has(id)).map((id) => store.reloadPages(id)));
+  await store.refreshRights();
+}
+
+/** A section build of the collection installed at `at` (`parent`, `position`); the new section is returned. */
+async function install(store, build, at, name = "") {
+  const done = await market.install(build, { workspace: store.ws.id, ...at, ...(name ? { name } : {}) });
+  await installed(store);
+  return store.sections.get(done.section) ?? null;
+}
+
 /**
- * A new section: empty, or made from a template of the packages (its collections and
- * pages in one command). `template`: chosen beforehand (the builder's catalog).
+ * A new section: empty, or a section build of the collection (docs/074). `build`: chosen
+ * beforehand (the structure screen's list).
  */
-export async function createSection(app, parentId, { template = null } = {}) {
+export async function createSection(app, parentId, { build = null } = {}) {
   const { store } = app;
-  const templates = [...store.templates.values()].map((x) => ({ id: x.id, label: title(x.title), hint: x.id }));
+  const list = await market.sectionBuilds().catch(() => []);
+  const builds = list.map((b) => ({ id: b.id, label: title(b.title), hint: author(b) }));
   const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name") });
   const error = el("div", { class: "field-error", role: "alert" });
-  const hint = (id) => (name.placeholder = id ? templates.find((x) => x.id === id)?.label ?? "" : "");
-  const pick = new Select({ options: templates, value: template, label: t("template"), empty: t("template_none"), onChange: hint });
-  hint(template);
+  const hint = (id) => (name.placeholder = id ? builds.find((x) => x.id === id)?.label ?? "" : "");
+  const pick = new Select({ options: builds, value: build, label: t("section_from_collection"), empty: t("section_new_empty"), onChange: hint });
+  hint(build);
   const make = async () => {
     const typed = name.value.trim();
     if (!pick.value && !typed) return (error.textContent = t("v_required")), name.focus(), false;
     try {
       let s;
       if (pick.value) {
-        s = keep(store, await api.post(store.path("/sections/from-template"), { template: pick.value, parent_id: parentId, ...(typed ? { name: typed } : {}) }));
+        s = await install(store, pick.value, parentId ? { parent: parentId } : {}, typed);
       } else {
         s = await api.post(store.path("/sections"), { name: typed, parent_id: parentId });
+        store.putSection(s);
+        await store.refreshRights();
       }
-      store.putSection(s);
-      await store.refreshRights();
-      app.router.go(`/w/${store.ws.id}/s/${s.id}`);
+      if (s) app.router.go(`/w/${store.ws.id}/s/${s.id}`);
     } catch (e) {
       error.textContent = errorText(e);
       return false;
     }
   };
+  const more = el("p", { class: "text-muted mk-hint" }, builds.length ? "" : `${t("section_collection_empty")} `, el("a", { href: "/market?kind=section" }, t("section_find_market")));
   await openDialog({
     title: parentId ? t("section_new_sub") : t("section_new"),
-    body: el("div", { class: "form" }, label(t("template"), pick.node), label(t("name"), name), error),
+    body: el("div", { class: "form" }, label(t("section_from_collection"), pick.node), more, label(t("name"), name), error),
     actions: [{ label: t("cancel") }, { label: t("create"), primary: true, run: make }],
   });
 }
@@ -68,14 +87,6 @@ export function createCategory(app) {
     store.putSection(await api.post(store.path("/sections"), { name, kind: "category" }));
     await store.refreshRights();
   });
-}
-
-/** What a template made, into the store at once; the section itself is returned. */
-function keep(store, made) {
-  made.collections.forEach((c) => store.collections.set(c.id, c));
-  made.pages.forEach((p) => store.pages.set(p.id, p));
-  (made.rules ?? []).forEach((r) => store.putRule(r));
-  return made.section;
 }
 
 /** The place among the siblings for something put `zone` of `targetId`, by their order now. */
@@ -90,20 +101,17 @@ function placeBy(store, targetId, zone, without = null) {
 }
 
 /**
- * A section template dropped into the tree: the section is made right there, named as
- * the template; the person stays where they are and may open it from the notice.
- * `targetId` null puts it last at the top.
+ * A section build of the collection dropped into the tree (docs/074): installed right
+ * there; the person stays where they are and may open it from the notice. `targetId`
+ * null puts it last at the top.
  */
-export async function placeTemplate(app, template, targetId, zone) {
+export async function placeBuild(app, build, targetId, zone) {
   const { store } = app;
   if (targetId && !store.sections.has(targetId)) return null;
   try {
-    const at = targetId ? placeBy(store, targetId, zone) : { parent_id: null };
-    const s = keep(store, await api.post(store.path("/sections/from-template"), { template, ...at }));
-    store.putSection(s);
-    await reload(app);
-    await store.refreshRights();
-    toast(t("section_made", { name: s.name }), { action: { label: t("section_open"), run: () => app.router.go(`/w/${store.ws.id}/s/${s.id}`) } });
+    const at = targetId ? placeBy(store, targetId, zone) : {};
+    const s = await install(store, build, { parent: at.parent_id ?? undefined, position: at.position });
+    if (s) toast(t("section_made", { name: s.name }), { action: { label: t("section_open"), run: () => app.router.go(`/w/${store.ws.id}/s/${s.id}`) } });
     return s;
   } catch (e) {
     toast(errorText(e), { kind: "error" });

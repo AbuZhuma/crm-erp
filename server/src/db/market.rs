@@ -191,6 +191,15 @@ pub fn insert(conn: &Connection, id: &str, author: &str, d: &Draft, now: i64) ->
     Ok(())
 }
 
+/// The build becomes the system's: no author.
+pub fn make_system(conn: &Connection, id: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE market_builds SET author_user_id = NULL WHERE id = ?1",
+        [id],
+    )?;
+    Ok(())
+}
+
 pub fn set_about(
     conn: &Connection,
     id: &str,

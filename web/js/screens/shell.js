@@ -8,7 +8,7 @@ import { openMenu, menuButton } from "../ui/menu.js";
 import { Tree } from "../ui/tree.js";
 import { icon } from "../ui/icon.js";
 import { archiveWorkspace, copyWorkspace, deleteWorkspace, exportWorkspace, renameWorkspace } from "./workspace-dialogs.js";
-import { createCategory, createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
+import { createCategory, createSection, sectionMenu, moveSection, placeBuild } from "./section-dialogs.js";
 import { knownRights } from "../market/api.js";
 import { makeBuild } from "../market/make.js";
 
@@ -131,13 +131,13 @@ function canPlace(store) {
   return store.canWorkspace("section.configure") || Object.values(store.mine.sections).some((atoms) => atoms.includes("section.configure"));
 }
 
-/** A tree of the sections: rows moved by drag and drop, section templates dropped in. */
+/** A tree of the sections: rows moved by drag and drop, section builds of the collection dropped in. */
 export function sectionTree(app, opts) {
   const { store } = app;
   return new Tree({
     onMove: (id, target, zone) => moveSection(app, id, target, zone),
-    onPlace: (p, target, zone) => placeTemplate(app, p.item.id, target, zone),
-    accepts: (p) => p.type === "tree" || (p.type === "palette" && p.item.kind === "template" && canPlace(store)),
+    onPlace: (p, target, zone) => placeBuild(app, p.item.id, target, zone),
+    accepts: (p) => p.type === "tree" || (p.type === "palette" && p.item.kind === "build" && canPlace(store)),
     // A category stands at the top level only.
     fits: (p, target, zone) => p.type !== "tree" || store.sections.get(p.id)?.kind !== "category" || (zone !== "inside" && !target?.parent),
     canDrag: (it) => store.canSection("section.configure", it.id),

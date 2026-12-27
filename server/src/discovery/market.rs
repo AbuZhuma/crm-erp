@@ -90,7 +90,7 @@ pub fn add(doc: &mut Json) {
     p["/market/builds/{id}"] = json!({
         "get": op("market.builds.get", TAG, "A build with its versions", vec![id()], None, vec![ok("200", "The build", build())]),
         "patch": op("market.builds.update", TAG, "Title, description and direction (author or administrator)", vec![id()],
-            Some(json!({ "type": "object", "properties": { "title": words("Title"), "description": words("Description, markdown"), "category": { "type": ["string", "null"] } } })),
+            Some(json!({ "type": "object", "properties": { "title": words("Title"), "description": words("Description, markdown"), "category": { "type": ["string", "null"] }, "system": { "type": "boolean", "description": "true: the build becomes the system's, with no author (administrators only; no way back)" } } })),
             vec![ok("200", "The build", build())]),
         "delete": op("market.builds.delete", TAG, "Delete a build: it leaves the marketplace and every collection; what was installed stays", vec![id()], None,
             vec![ok("200", "Deleted", json!({ "type": "object" }))]),
@@ -118,6 +118,8 @@ pub fn add(doc: &mut Json) {
         Some(json!({ "type": "object", "properties": {
             "workspace": { "type": "string", "format": "uuid" }, "page": { "type": "string", "format": "uuid" },
             "name": { "type": "string", "description": "Name of the new workspace or section; the build's title by default" },
+            "parent": { "type": "string", "format": "uuid", "description": "A section goes under this section of `workspace`; at the top level by default" },
+            "position": { "type": "integer", "description": "A section's place among its siblings; last by default" },
             "targets": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Blocks: table of the build → your table" },
         } })),
         vec![ok("201", "Where it went", json!({ "type": "object", "properties": {

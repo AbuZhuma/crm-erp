@@ -7,9 +7,11 @@ use regex::Regex;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
+use super::content::SPACE;
 use super::reads::{seen, Card};
 use super::{require_admin, Words};
 use crate::commands::{Caller, Env};
+use crate::db::market::Build;
 use crate::db::market_people::{self as people, Category, Publisher};
 use crate::db::{market, new_id, now_ms};
 use crate::error::ApiError;
@@ -212,4 +214,15 @@ pub fn uncollect(conn: &Connection, caller: &Caller, id: &str) -> Result<Vec<Col
         return Err(ApiError::not_found("build"));
     }
     collection(conn, caller)
+}
+
+/// Space builds of the caller's collection they may install: published, or their own.
+pub fn installable_spaces(conn: &Connection, caller: &Caller) -> anyhow::Result<Vec<Build>> {
+    let me = caller.user.public_id.as_str();
+    Ok(market::collected(conn, me)?
+        .into_iter()
+        .map(|(b, _)| b)
+        .filter(|b| b.kind == SPACE)
+        .filter(|b| b.status == "published" || b.author_user_id.as_deref() == Some(me))
+        .collect())
 }

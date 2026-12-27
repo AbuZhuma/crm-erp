@@ -7,7 +7,7 @@ use axum::{
 };
 
 use super::{command, query, ApiCaller, Cmd, Empty, Params};
-use crate::commands::market::{self as m, builds, install, people, reads};
+use crate::commands::market::{self as m, builds, install, install_blocks, people, reads};
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
@@ -223,7 +223,7 @@ pub async fn fit(
     };
     let (ws, page) = (need("workspace")?, need("page")?);
     query(&state, move |conn, env| {
-        install::fit(conn, env, &c, &id, &ws, &page)
+        install_blocks::fit(conn, env, &c, &id, &ws, &page)
     })
     .await
 }

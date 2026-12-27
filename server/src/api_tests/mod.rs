@@ -20,6 +20,7 @@ mod locks;
 mod market;
 mod market_install;
 mod market_rights;
+mod market_system;
 mod members;
 mod metrics;
 mod offline;

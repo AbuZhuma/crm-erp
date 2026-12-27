@@ -200,7 +200,6 @@ pub const UI: &[(&str, &str)] = &[
     ("view_reset", "Restore the default view"),
     ("form_other", "Other"),
     ("template", "Template"),
-    ("template_none", "Empty section"),
     // Builder
     ("builder", "Builder"),
     ("builder_of", "Builder: {name}"),
@@ -260,12 +259,11 @@ pub const UI: &[(&str, &str)] = &[
     ("fields_n", "Fields: {n}"),
     ("pal_hint_table", "Drag onto a table, or choose a table and click"),
     ("pal_hint_rule", "Drag onto the rules strip, or click to turn it on"),
-    ("pal_hint_template", "Drag into the section tree, or click to make a section"),
     ("section_made", "Section “{name}” created"),
     ("section_open", "Open"),
     ("structure_title", "Workspace structure"),
-    ("structure_templates", "Section templates"),
-    ("structure_templates_hint", "Drag a template into the tree: the section appears in that place"),
+    ("structure_templates", "Sections from the collection"),
+    ("structure_templates_hint", "Drag a build into the tree — the section goes right there"),
     ("structure_drop_end", "Drop a template or a section here to put it last at the top"),
     ("structure_counts", "Tables: {tables} · Pages: {pages}"),
     ("structure_empty", "No sections yet"),
@@ -982,9 +980,6 @@ pub const UI: &[(&str, &str)] = &[
     ("widget_tables", "Tables to show"),
     ("widget_no_tables", "No fitting tables in the workspace"),
     // Workspace templates
-    ("space_or", "Or start from a ready template"),
-    ("space_apply", "Create the sections"),
-    ("space_apply_text", "Sections to create: {n}. They can be changed like any other."),
     // Stopwatch (docs/027)
     ("sw_start", "Start"),
     ("sw_stop", "Stop"),
@@ -1111,4 +1106,9 @@ pub const UI: &[(&str, &str)] = &[
     ("err_no_category", "Choose a direction first"),
     ("err_kind_differs", "The source is of another kind than the build"),
     ("err_not_published", "The build has no published version yet"),
+    ("structure_templates_drag", "Drag into the section tree or click to install a section"),
+    ("section_from_collection", "From the collection"),
+    ("section_new_empty", "Empty section"),
+    ("section_collection_empty", "No sections in your collection yet."),
+    ("section_find_market", "Find a section in the marketplace"),
 ];

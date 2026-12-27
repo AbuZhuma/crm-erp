@@ -26,6 +26,7 @@
 .tpl-card input { grid-row: 1 / span 3; align-self: start; margin: 3px 0 0; accent-color: var(--c-accent); }
 .tpl-card > span { grid-column: 2; }
 .tpl-name { font-weight: 600; }
+.tpl-more { margin: var(--s2) 0 0; }
 .tpl-text { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .tpl-meta { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .home-limit { margin: var(--s2) 0 0; font-size: var(--fs-sm); }

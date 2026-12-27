@@ -1,8 +1,8 @@
 // The workspace's structure (`/w/{ws}/structure`, docs/025): the whole section tree over
 // the work area, each section with its tables and pages counted, renamed in place (a
-// double click or F2) and archived from its row. Section templates on the left are
-// dragged into the tree, and the section is made right there; a section or a template
-// dropped under the tree goes last at the top. The side panel's tree does the same in
+// double click or F2) and archived from its row. Section builds of the collection on the
+// left are dragged into the tree and installed right there (docs/074); a section or a
+// build dropped under the tree goes last at the top. The side panel's tree does the same in
 // little.
 
 import { el, fill } from "../core/dom.js";
@@ -10,7 +10,8 @@ import { t, title } from "../core/i18n.js";
 import { draggable, dropZone } from "../ui/drag.js";
 import { emptyState } from "../ui/empty.js";
 import { icon } from "../ui/icon.js";
-import { archiveSection, createCategory, createSection, moveToTop, placeTemplate, renameSection } from "./section-dialogs.js";
+import { archiveSection, createCategory, createSection, moveToTop, placeBuild, renameSection } from "./section-dialogs.js";
+import { sectionBuilds } from "../market/api.js";
 import { sectionItems, sectionTree } from "./shell.js";
 
 export class StructureScreen {
@@ -27,6 +28,10 @@ export class StructureScreen {
     fill(app.body, el("div", { class: "structure" }, this.templates, this.main));
     const { store } = app;
     this.off = ["sections", "mine", "collections", "pages"].map((ev) => store.on(ev, () => this.draw()));
+    this.builds = [];
+    sectionBuilds()
+      .then((list) => ((this.builds = list), this.draw()))
+      .catch(() => {});
     this.update();
   }
 
@@ -62,7 +67,7 @@ export class StructureScreen {
     this.tree.render(items, null);
     const end = this.canTop() ? this.end : null;
     fill(this.main, items.length ? [this.tree.node, end] : [emptyState({ icon: "folder", title: t("structure_empty"), text: t("structure_empty_text") }), end]);
-    fill(this.templates, this.templateList());
+    fill(this.templates, this.buildList());
   }
 
   /** The counts and the tools of a section's row. */
@@ -112,30 +117,32 @@ export class StructureScreen {
     input.select();
   }
 
-  templateList() {
+  buildList() {
     const { app, store } = this;
     const can = this.canTop() || Object.values(store.mine.sections).some((atoms) => atoms.includes("section.configure"));
-    const cards = [...store.templates.values()].map((x) => {
-      const name = title(x.title);
+    const cards = this.builds.map((b) => {
+      const name = title(b.title);
+      const c = b.preview?.counts ?? {};
       // The button is the handle itself: a drag does not start from a button inside one.
       const main = el(
         "button",
-        { type: "button", class: "st-template-main", title: can ? t("pal_hint_template") : null, onclick: () => this.canTop() && createSection(app, null, { template: x.id }) },
+        { type: "button", class: "st-template-main", title: can ? t("structure_templates_drag") : null, onclick: () => this.canTop() && createSection(app, null, { build: b.id }) },
         icon("template", "st-template-icon"),
-        el("span", { class: "st-template-names" }, el("span", { class: "st-template-name" }, name), el("span", { class: "st-template-counts text-muted" }, t("structure_counts", { tables: x.collections?.length ?? 0, pages: x.pages?.length ?? 0 }))),
+        el("span", { class: "st-template-names" }, el("span", { class: "st-template-name" }, name), el("span", { class: "st-template-counts text-muted" }, t("structure_counts", { tables: c.tables ?? 0, pages: c.pages ?? 0 }))),
       );
-      if (can) draggable(main, { start: () => ({ type: "palette", item: { kind: "template", id: x.id } }), label: () => name });
+      if (can) draggable(main, { start: () => ({ type: "palette", item: { kind: "build", id: b.id } }), label: () => name });
       return el("li", { class: "st-template" }, main);
     });
     return [
       el("h2", { class: "st-head" }, t("structure_templates")),
-      can ? el("p", { class: "st-hint text-muted" }, t("structure_templates_hint")) : null,
-      el("ul", { class: "st-template-list" }, cards),
+      can && cards.length ? el("p", { class: "st-hint text-muted" }, t("structure_templates_hint")) : null,
+      cards.length ? el("ul", { class: "st-template-list" }, cards) : el("p", { class: "st-hint text-muted" }, t("section_collection_empty")),
+      el("p", { class: "st-hint" }, el("a", { href: "/market?kind=section" }, t("section_find_market"))),
     ];
   }
 
   endOver(p) {
-    const ok = (p.type === "tree" && this.store.sections.get(p.id)?.parent_id) || (p.type === "palette" && p.item.kind === "template");
+    const ok = (p.type === "tree" && this.store.sections.get(p.id)?.parent_id) || (p.type === "palette" && p.item.kind === "build");
     this.end.classList.toggle("is-over", Boolean(ok));
     return ok ? {} : null;
   }
@@ -143,7 +150,7 @@ export class StructureScreen {
   endDrop(p) {
     this.end.classList.remove("is-over");
     if (p.type === "tree") return moveToTop(this.app, p.id);
-    return placeTemplate(this.app, p.item.id, null, null);
+    return placeBuild(this.app, p.item.id, null, null);
   }
 
   destroy() {

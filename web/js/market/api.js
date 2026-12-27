@@ -18,6 +18,8 @@ export const remove = (id) => del(`${B}/${id}`, {});
 export const install = (id, body) => post(`${B}/${id}/install`, body);
 export const fit = (id, ws, page) => get(`${B}/${id}/fit`, [["workspace", ws], ["page", page]]);
 export const collection = () => get("/market/collection");
+/** Section builds of the collection that may be installed (a hidden one only by its author, so left out). */
+export const sectionBuilds = async () => (await collection()).filter((b) => b.kind === "section" && b.status !== "hidden");
 export const collect = (id) => put(`/market/collection/${id}`, {});
 export const uncollect = (id) => del(`/market/collection/${id}`, {});
 export const publishers = () => get("/market/publishers");

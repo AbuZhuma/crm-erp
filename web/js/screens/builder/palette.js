@@ -8,16 +8,15 @@ import { t, title } from "../../core/i18n.js";
 import { draggable } from "../../ui/drag.js";
 import { icon } from "../../ui/icon.js";
 import { toast } from "../../ui/toast.js";
-import { createSection } from "../section-dialogs.js";
 import { attachProcess } from "./ops.js";
 import { enableRule } from "./rules.js";
 import { attachAction } from "./actions.js";
 import { detailTitle, itemIcon } from "./names.js";
 import { BLOCK_KINDS, dropItem, formFits, putForm } from "./place.js";
 
-const KINDS = ["schema", "view", "widget", "form", "process", "action", "rule", "template"];
-/** Cards that are dragged: blocks and forms onto the canvas, processes, actions, rules and schemas onto the tables, templates into the section tree. */
-const DRAGGED = new Set([...BLOCK_KINDS, "form", "template", "process", "action", "rule"]);
+const KINDS = ["schema", "view", "widget", "form", "process", "action", "rule"];
+/** Cards that are dragged: blocks and forms onto the canvas, processes, actions, rules and schemas onto the tables. */
+const DRAGGED = new Set([...BLOCK_KINDS, "form", "process", "action", "rule"]);
 const OPEN_KEY = "builder-palette-open";
 
 const packageOf = (id) => id.split(".")[0];
@@ -41,7 +40,8 @@ export function drawPalette(b) {
 function matching(b) {
   const { store } = b;
   const q = b.paletteState.q.trim().toLowerCase();
-  return b.items.filter((i) => (b.paletteState.all || i.fits) && (!q || i.id.includes(q) || detailTitle(store, i.id).toLowerCase().includes(q)));
+  // Section templates of the packages are no longer offered: sections come from the collection (docs/074).
+  return b.items.filter((i) => KINDS.includes(i.kind) && (b.paletteState.all || i.fits) && (!q || i.id.includes(q) || detailTitle(store, i.id).toLowerCase().includes(q)));
 }
 
 function kindChips(b, redraw) {
@@ -115,7 +115,6 @@ function hint(i) {
   if (i.kind === "form") return t("pal_hint_form");
   if (i.kind === "process" || i.kind === "action") return t("pal_hint_table");
   if (i.kind === "rule") return t("pal_hint_rule");
-  if (i.kind === "template") return t("pal_hint_template");
   return null;
 }
 
@@ -138,7 +137,6 @@ async function use(b, i) {
     b.setMode("pages");
     return dropItem(b, i, b.currentPage(), null);
   }
-  if (i.kind === "template") return createSection(app, null, { template: i.id });
   if (i.kind === "rule") {
     const row = store.rulesIn(b.id).find((r) => r.rule === i.id);
     return row ? b.select({ kind: "rule", id: row.id }) : enableRule(b, i.id);

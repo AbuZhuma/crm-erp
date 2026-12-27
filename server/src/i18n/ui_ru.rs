@@ -200,7 +200,6 @@ pub const UI: &[(&str, &str)] = &[
     ("view_reset", "Вернуть вид по умолчанию"),
     ("form_other", "Прочее"),
     ("template", "Шаблон"),
-    ("template_none", "Пустой раздел"),
     // Builder
     ("builder", "Конструктор"),
     ("builder_of", "Конструктор: {name}"),
@@ -260,12 +259,11 @@ pub const UI: &[(&str, &str)] = &[
     ("fields_n", "Полей: {n}"),
     ("pal_hint_table", "Перетащите на таблицу или выберите таблицу и щёлкните"),
     ("pal_hint_rule", "Перетащите на полосу правил или щёлкните, чтобы включить"),
-    ("pal_hint_template", "Перетащите в дерево разделов или щёлкните, чтобы создать раздел"),
     ("section_made", "Раздел «{name}» создан"),
     ("section_open", "Открыть"),
     ("structure_title", "Структура пространства"),
-    ("structure_templates", "Шаблоны разделов"),
-    ("structure_templates_hint", "Перетащите шаблон в дерево — раздел появится в этом месте"),
+    ("structure_templates", "Разделы из Коллекции"),
+    ("structure_templates_hint", "Перетащите сборку в дерево — раздел встанет в это место"),
     ("structure_drop_end", "Перетащите сюда шаблон или раздел — он встанет последним наверху"),
     ("structure_counts", "Таблиц: {tables} · Страниц: {pages}"),
     ("structure_empty", "Разделов пока нет"),
@@ -982,9 +980,6 @@ pub const UI: &[(&str, &str)] = &[
     ("widget_tables", "Какие таблицы показывать"),
     ("widget_no_tables", "Подходящих таблиц в пространстве нет"),
     // Workspace templates
-    ("space_or", "Или начните с готового шаблона"),
-    ("space_apply", "Создать разделы"),
-    ("space_apply_text", "Будет создано разделов: {n}. Их можно будет менять как обычные."),
     // Stopwatch (docs/027)
     ("sw_start", "Начать"),
     ("sw_stop", "Стоп"),
@@ -1111,4 +1106,9 @@ pub const UI: &[(&str, &str)] = &[
     ("err_no_category", "Сначала выберите направление"),
     ("err_kind_differs", "Источник другого типа, чем сборка"),
     ("err_not_published", "У сборки ещё нет опубликованной версии"),
+    ("structure_templates_drag", "Перетащите в дерево разделов или щёлкните, чтобы поставить раздел"),
+    ("section_from_collection", "Из Коллекции"),
+    ("section_new_empty", "Пустой раздел"),
+    ("section_collection_empty", "В Коллекции пока нет разделов."),
+    ("section_find_market", "Найти раздел в маркетплейсе"),
 ];

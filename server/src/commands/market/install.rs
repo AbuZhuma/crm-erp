@@ -9,19 +9,17 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
 
-use super::content::{Content, Slot, BLOCKS, SECTION, SPACE};
+use super::content::{Content, BLOCKS, SECTION, SPACE};
 use super::reads::seen;
 use crate::access::atoms::WORKSPACE_CONFIGURE;
 use crate::access::Scope;
 use crate::commands::access::{self, Need};
-use crate::commands::blocks::collection_fields;
 use crate::commands::transfer::{self, import, open};
-use crate::commands::{clean_name, pages, Caller, Env, Journal};
+use crate::commands::{clean_name, Caller, Env, Journal};
 use crate::db::market::{self, Build};
 use crate::db::market_people::{self as people, Install};
-use crate::db::{collections, new_id, sections};
+use crate::db::{new_id, sections};
 use crate::error::ApiError;
-use crate::views::PageBlock;
 
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -32,12 +30,16 @@ pub struct InstallInput {
     pub page: Option<String>,
     /// The new workspace's or section's name; the build's title by default.
     pub name: Option<String>,
+    /// A section goes under this section; at the top level by default.
+    pub parent: Option<String>,
+    /// A section's place among its siblings; last by default.
+    pub position: Option<i64>,
     /// Blocks: the table each slot names → the caller's table.
     #[serde(default)]
     pub targets: BTreeMap<String, String>,
 }
 
-fn last(conn: &Connection, b: &Build) -> Result<Content, ApiError> {
+pub(super) fn last(conn: &Connection, b: &Build) -> Result<Content, ApiError> {
     if b.version == 0 {
         return Err(ApiError::conflict(
             "not_published",
@@ -49,7 +51,7 @@ fn last(conn: &Connection, b: &Build) -> Result<Content, ApiError> {
     Ok(serde_json::from_str(&text).map_err(|e| anyhow::anyhow!("build {}: {e}", b.id))?)
 }
 
-fn required<'a>(v: &'a Option<String>, field: &str) -> Result<&'a str, ApiError> {
+pub(super) fn required<'a>(v: &'a Option<String>, field: &str) -> Result<&'a str, ApiError> {
     v.as_deref().ok_or_else(|| {
         ApiError::invalid("required", "required for this kind of build").field(field)
     })
@@ -99,7 +101,7 @@ pub fn install(
     let done = match c.kind.as_str() {
         SPACE => space(conn, j, env, caller, &b, c, &input, from)?,
         SECTION => section(conn, j, env, caller, &b, c, &input, from)?,
-        BLOCKS => blocks(conn, j, env, caller, c, &input)?,
+        BLOCKS => super::install_blocks::blocks(conn, j, env, caller, c, &input)?,
         other => return Err(anyhow::anyhow!("build {id} of unknown kind {other}").into()),
     };
     people::installed(
@@ -175,110 +177,40 @@ fn section(
     };
     let o = open::from_structure(&env.reg, m, s, fresh)?;
     let made = transfer::write_into(conn, j, env, &a, &o, from)?;
+    let top = made.sections.into_iter().next();
+    if let Some(id) = &top {
+        if input.parent.is_some() || input.position.is_some() {
+            place(conn, j, env, caller, ws, id, input)?;
+        }
+    }
     Ok(Done {
         kind: SECTION.into(),
         workspace: ws.to_string(),
-        section: made.sections.into_iter().next(),
+        section: top,
         page: None,
     })
 }
 
-/// The blocks with each slot's table replaced by the caller's.
-fn rebound(c: &Content, targets: &BTreeMap<String, String>) -> Result<Vec<PageBlock>, ApiError> {
-    let mut text = serde_json::to_string(&c.blocks)?;
-    for s in &c.slots {
-        let new = targets.get(&s.collection).ok_or_else(|| {
-            ApiError::invalid("target_missing", format!("pick a table for «{}»", s.name))
-                .field(format!("targets.{}", s.collection))
-        })?;
-        text = text
-            .replace(&s.collection, new)
-            .replace(&s.collection.replace('-', ""), &new.replace('-', ""));
-    }
-    Ok(serde_json::from_str(&text)?)
-}
-
-fn blocks(
+/// The installed section moved to its place, with the checks and journal of a move: the
+/// structure of a build cannot name a section outside it.
+fn place(
     conn: &Connection,
     j: &mut Journal,
     env: &Env,
     caller: &Caller,
-    c: Content,
-    input: &InstallInput,
-) -> Result<Done, ApiError> {
-    let ws = required(&input.workspace, "workspace")?;
-    let page_id = required(&input.page, "page")?;
-    let a = access::workspace(conn, env, caller, ws, Need::Write)?;
-    let page = pages::find(conn, &a, page_id)?;
-    for (old, new) in &input.targets {
-        if !c.slots.iter().any(|s| s.collection == *old) {
-            return Err(
-                ApiError::invalid("unknown_target", "the build has no such table")
-                    .field(format!("targets.{old}")),
-            );
-        }
-        a.find_collection(new)
-            .map_err(|e| e.field(format!("targets.{old}")))?;
-    }
-    let mut list = page.blocks.clone();
-    list.extend(rebound(&c, &input.targets)?);
-    let update = pages::UpdateInput {
-        revision: page.revision,
-        name: None,
-        position: None,
-        blocks: Some(list),
-    };
-    let p = pages::update(conn, j, env, caller, ws, page_id, update)?;
-    Ok(Done {
-        kind: BLOCKS.into(),
-        workspace: ws.to_string(),
-        section: Some(p.section_id),
-        page: Some(p.id),
-    })
-}
-
-/// A slot with the caller's tables that have every field it reads.
-#[derive(Serialize)]
-pub struct Fit {
-    #[serde(flatten)]
-    pub slot: Slot,
-    pub tables: Vec<Json>,
-}
-
-/// For blocks: which of the caller's tables each slot may take on this page.
-pub fn fit(
-    conn: &Connection,
-    env: &Env,
-    caller: &Caller,
-    id: &str,
     ws: &str,
-    page_id: &str,
-) -> Result<Vec<Fit>, ApiError> {
-    let b = seen(conn, env, caller, id)?;
-    let c = last(conn, &b)?;
-    let a = access::workspace(conn, env, caller, ws, Need::Read)?;
-    let page = pages::find(conn, &a, page_id)?;
-    let colls: Vec<_> = collections::list(conn, ws)?
-        .into_iter()
-        .filter(|x| x.archived_at.is_none() && a.sees_collection(&x.id))
-        .collect();
-    let mut out = Vec::new();
-    for s in c.slots {
-        let mut tables = Vec::new();
-        for x in &colls {
-            if s.in_section && x.section_id != page.section_id {
-                continue;
-            }
-            let have = collection_fields(&env.reg, x)?.list;
-            let fits = s.fields.iter().all(|f| {
-                have.iter()
-                    .any(|h| h.id() == f.id && h.def.type_id == f.type_id)
-            });
-            if fits {
-                tables.push(json!({ "id": x.id, "name": x.name, "section_id": x.section_id }));
-            }
-        }
-        out.push(Fit { slot: s, tables });
-    }
-    Ok(out)
+    id: &str,
+    input: &InstallInput,
+) -> Result<(), ApiError> {
+    let revision = sections::get(conn, ws, id)?
+        .ok_or_else(|| ApiError::not_found("section"))?
+        .revision;
+    let input = crate::commands::sections::UpdateInput {
+        revision,
+        name: None,
+        parent_id: input.parent.clone().map(Some),
+        position: input.position,
+    };
+    crate::commands::sections::update(conn, j, env, caller, ws, id, input)?;
+    Ok(())
 }

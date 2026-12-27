@@ -6,7 +6,7 @@ use rusqlite::Connection;
 use serde::Deserialize;
 
 use super::reads::{own_or_admin, seen};
-use super::{content, require_publisher, take, From, Words};
+use super::{content, require_admin, require_publisher, take, From, Words};
 use crate::commands::{double_option, Caller, Env};
 use crate::db::market::{self, Build, Draft};
 use crate::db::{market_people, now_ms};
@@ -110,6 +110,9 @@ pub struct AboutInput {
     pub description: Option<Words>,
     #[serde(default, deserialize_with = "double_option")]
     pub category: Option<Option<String>>,
+    /// `true`: the build becomes the system's, with no author; administrators only, and
+    /// there is no way back (docs/074).
+    pub system: Option<bool>,
 }
 
 pub fn about(
@@ -133,6 +136,20 @@ pub fn about(
         None => b.category_id.clone(),
     };
     category(conn, category_id.as_deref())?;
+    match input.system {
+        Some(true) => {
+            require_admin(env, caller)?;
+            market::make_system(conn, id)?;
+        }
+        Some(false) if b.author_user_id.is_none() => {
+            return Err(ApiError::invalid(
+                "system_stays",
+                "a build of the system cannot get an author",
+            )
+            .field("system"))
+        }
+        _ => {}
+    }
     market::set_about(
         conn,
         id,

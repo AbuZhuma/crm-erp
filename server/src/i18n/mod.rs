@@ -131,6 +131,8 @@ strings! {
     home_new_template,
     home_template_none,
     home_template_none_text,
+    home_collection_empty,
+    home_find_market,
     home_template_sections,
     home_create,
     home_limit,

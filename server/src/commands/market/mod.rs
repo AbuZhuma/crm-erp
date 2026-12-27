@@ -11,6 +11,7 @@
 pub mod builds;
 pub mod content;
 pub mod install;
+pub mod install_blocks;
 pub mod people;
 mod preview;
 pub mod reads;

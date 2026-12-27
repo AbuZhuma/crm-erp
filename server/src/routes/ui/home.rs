@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use super::outcome;
 use crate::auth::PageUser;
-use crate::commands::{self, read, stopwatch, transfer, workspaces, Caller, Via};
+use crate::commands::{self, market, read, stopwatch, transfer, workspaces, Caller, Via};
 use crate::db::{ts, users::User};
 use crate::error::ApiError;
 use crate::error::AppResult;
@@ -38,8 +38,8 @@ struct HomeTpl {
     limit_text: String,
     error: Option<String>,
     name: String,
-    /// The template chosen before a refusal; empty for none.
-    template: String,
+    /// The build chosen before a refusal; empty for none.
+    build: String,
     spaces: Vec<SpaceItem>,
     /// A workspace file that was not loaded: why, and its problems.
     load_error: Option<String>,
@@ -53,7 +53,7 @@ struct Refusal {
     problems: Vec<String>,
 }
 
-/// A workspace template as the form offers it.
+/// A space build of the caller's collection as the form offers it (docs/074).
 struct SpaceItem {
     id: String,
     title: String,
@@ -69,9 +69,35 @@ pub struct HomeQuery {
 #[derive(Deserialize, Default)]
 pub struct NewWorkspace {
     name: String,
-    /// A workspace template; empty for none.
+    /// A space build of the marketplace; empty for none.
     #[serde(default)]
-    template: String,
+    build: String,
+}
+
+/// A text of a build in `lang`, or the other language's when it is empty.
+fn words(w: &crate::fields::I18n, lang: &str) -> String {
+    let s = w.get(lang);
+    if s.trim().is_empty() {
+        w.get(if lang == "en" { "ru" } else { "en" })
+    } else {
+        s
+    }
+    .to_string()
+}
+
+/// The first paragraph of a markdown description, without its marks, cut for a card.
+fn brief(text: &str) -> String {
+    let first = text.split("\n\n").next().unwrap_or_default();
+    let plain: String = first
+        .lines()
+        .map(|l| l.trim_start_matches(['#', '-', ' ']).trim())
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace(['*', '_', '`'], "");
+    match plain.char_indices().nth(180) {
+        Some((at, _)) => format!("{}…", plain[..at].trim_end()),
+        None => plain,
+    }
 }
 
 pub fn caller(user: User) -> Caller {
@@ -136,12 +162,13 @@ async fn page(
 ) -> AppResult {
     let c = caller(user.clone());
     let env = state.env();
-    let (list, watches) = state
+    let (list, watches, collected) = state
         .db
         .read(move |conn| {
             let list = read::workspaces(conn, &c).map_err(anyhow::Error::from)?;
             let watches = stopwatch::of_user(conn, &env, &c).map_err(anyhow::Error::from)?;
-            Ok((list, watches))
+            let collected = market::people::installable_spaces(conn, &c)?;
+            Ok((list, watches, collected))
         })
         .await?;
     let (archived, active): (Vec<Row>, Vec<Row>) = list
@@ -155,18 +182,19 @@ async fn page(
         })
         .partition(|r| r.archived);
     let limit = state.config.max_own_workspaces;
-    let spaces = state
-        .env()
-        .reg
-        .spaces
-        .values()
-        .map(|s| SpaceItem {
-            id: s.id.clone(),
-            title: s.title.get(t.code).to_string(),
-            description: s.description.get(t.code).to_string(),
-            sections: t
-                .home_template_sections
-                .replace("{}", &s.sections.len().to_string()),
+    let spaces = collected
+        .into_iter()
+        .map(|b| SpaceItem {
+            title: words(&b.title, t.code),
+            description: brief(&words(&b.description, t.code)),
+            sections: t.home_template_sections.replace(
+                "{}",
+                &b.preview["counts"]["sections"]
+                    .as_i64()
+                    .unwrap_or(0)
+                    .to_string(),
+            ),
+            id: b.id,
         })
         .collect();
     let page = HomeTpl {
@@ -177,7 +205,7 @@ async fn page(
         active,
         archived,
         name: typed.name,
-        template: typed.template,
+        build: typed.build,
         load_error: refusal.error,
         load_problems: refusal.problems,
         t,
@@ -196,9 +224,23 @@ pub async fn create(
     let c = caller(user.clone());
     let env = state.env();
     let name = form.name.clone();
-    let template = Some(form.template.clone()).filter(|t| !t.is_empty());
+    let build = form.build.clone();
     let resp = commands::run(&state, &c, None, StatusCode::CREATED, move |tx, j, c| {
-        workspaces::create(tx, j, &env, c, workspaces::CreateInput { name, template })
+        if build.is_empty() {
+            let input = workspaces::CreateInput {
+                name,
+                template: None,
+            };
+            return Ok(serde_json::to_value(workspaces::create(
+                tx, j, &env, c, input,
+            )?)?);
+        }
+        let input = market::install::InstallInput {
+            name: Some(name),
+            ..Default::default()
+        };
+        let done = market::install::install(tx, j, &env, c, &build, input)?;
+        Ok(serde_json::json!({ "id": done.workspace }))
     })
     .await;
     match outcome(resp).await {
