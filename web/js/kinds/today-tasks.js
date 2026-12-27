@@ -130,21 +130,22 @@ function row(w, data, task, canMark, timed) {
   );
 }
 
-export function draw(w, data) {
-  watch(w);
+/** The rows of `tasks` of the day, for this block and for «День» (docs/060). */
+export function taskRows(w, data, tasks, timed = false) {
   const { store } = w.app;
-  const timed = w.def.widget_kind === "today.timeline";
-  const list = shown(w, data.tasks).filter((x) => Boolean(value(x.record, "start")) === timed);
-  if (!list.length) return el("p", { class: "text-muted widget-empty" }, t(timed ? "today_no_schedule" : "today_no_duties"));
-  const reports = new Map(data.sources.filter((s) => s.role === "report").map((s) => [s.collection, s]));
+  const reports = data.sources.filter((s) => s.role === "report");
   const canMark = (task) => {
     if (data.day > data.today || store.archived) return false;
     if (task.report) return store.canCollection("records.update", task.report.collection);
-    return [...reports.values()].some((s) => s.create);
+    return reports.some((s) => s.create);
   };
-  return el(
-    "ul",
-    { class: `today-tasks${timed ? " is-timed" : ""}` },
-    list.map((task) => row(w, data, task, canMark(task), timed)),
-  );
+  return tasks.map((task) => row(w, data, task, canMark(task), timed));
+}
+
+export function draw(w, data) {
+  watch(w);
+  const timed = w.def.widget_kind === "today.timeline";
+  const list = shown(w, data.tasks).filter((x) => Boolean(value(x.record, "start")) === timed);
+  if (!list.length) return el("p", { class: "text-muted widget-empty" }, t(timed ? "today_no_schedule" : "today_no_duties"));
+  return el("ul", { class: `today-tasks${timed ? " is-timed" : ""}` }, taskRows(w, data, list, timed));
 }

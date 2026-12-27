@@ -7,7 +7,7 @@ use axum::{
 };
 
 use super::{command, query, ApiCaller, Cmd, Params};
-use crate::commands::{course_day, course_review, today};
+use crate::commands::{course_calendar, course_day, course_review, today};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -62,6 +62,19 @@ pub async fn course_day(
 ) -> ApiResult {
     query(&state, move |conn, env| {
         course_day::day(conn, env, &c, &ws, &p.0)
+    })
+    .await
+}
+
+/// Query parameter: `month=YYYY-MM`, the member's current month without it.
+pub async fn course_calendar(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    p: Params,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        course_calendar::month(conn, env, &c, &ws, &p.0)
     })
     .await
 }

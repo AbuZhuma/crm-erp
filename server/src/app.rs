@@ -132,6 +132,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/w/{ws}", get(routes::ui::workspace::root))
         .route("/w/{ws}/restore", post(routes::ui::home::restore))
+        .route("/w/{ws}/delete", post(routes::ui::home::delete))
         .route("/w/{ws}/{*rest}", get(routes::ui::workspace::nested))
         .route(
             "/profile",

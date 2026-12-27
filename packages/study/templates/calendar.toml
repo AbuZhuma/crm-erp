@@ -1,0 +1,16 @@
+id = "study.calendar"
+title = { ru = "План", en = "Plan" }
+
+# The weeks of the plan, shared by every direction, shown as a calendar (docs/060).
+[[collections]]
+key = "weeks"
+schema = "study.week"
+name = { ru = "Недели", en = "Weeks" }
+
+[[pages]]
+name = { ru = "Календарь", en = "Calendar" }
+
+[[pages.blocks]]
+widget = "course.plan_calendar"
+targets = {}
+width = 4

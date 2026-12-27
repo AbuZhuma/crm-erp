@@ -91,6 +91,13 @@
       <span class="ws-card-meta">{% if w.mine %}{{ t.home_mine }}{% else %}{{ t.home_member }}{% endif %} · {{ t.home_created }} {{ w.created_at }}</span>
       {%- if w.mine %}
       <form method="post" action="/w/{{ w.id }}/restore"><button type="submit" class="btn">{{ t.home_restore }}</button></form>
+      <details class="ws-delete">
+        <summary class="btn btn-ghost btn-danger">{{ t.home_delete }}</summary>
+        <form method="post" action="/w/{{ w.id }}/delete" class="ws-delete-confirm">
+          <span class="text-muted">{{ t.home_delete_text }}</span>
+          <button type="submit" class="btn btn-danger">{{ t.home_delete_go }}</button>
+        </form>
+      </details>
       {%- endif %}
     </li>
     {%- endfor %}

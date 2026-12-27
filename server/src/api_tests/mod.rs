@@ -42,3 +42,4 @@ mod transfer;
 mod transfer_bad;
 mod transfer_trip;
 mod ui;
+mod workspace_delete;

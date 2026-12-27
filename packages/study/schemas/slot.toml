@@ -46,7 +46,6 @@ options = [
 id = "from_week"
 type = "core.integer"
 title = { ru = "С недели", en = "From week" }
-required = true
 min = 0
 max = 60
 
@@ -54,7 +53,6 @@ max = 60
 id = "to_week"
 type = "core.integer"
 title = { ru = "По неделю", en = "To week" }
-required = true
 min = 0
 max = 60
 

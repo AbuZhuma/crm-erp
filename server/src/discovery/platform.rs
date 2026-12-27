@@ -29,6 +29,7 @@ pub fn add(doc: &mut Json) {
     paths["/workspaces/{ws}"] = json!({
         "get": op("workspaces.get", TAG, "A workspace", vec![ws()], None, vec![ok("200", "The workspace", reference("Workspace"))]),
         "patch": op("workspaces.rename", TAG, "Rename", vec![ws(), key()], Some(reference("WorkspaceUpdate")), vec![ok("200", "The workspace", reference("Workspace"))]),
+        "delete": op("workspaces.delete", TAG, "Delete for good, archived or not: every section, table, record, file and member of it. Only the owner; cannot be undone", vec![ws(), key()], None, vec![ok("200", "Deleted", json!({ "type": "object", "properties": { "id": { "type": "string" }, "deleted": { "type": "boolean" } } }))]),
     });
     for (verb, summary) in [
         ("archive", "Archive: read-only until restored"),

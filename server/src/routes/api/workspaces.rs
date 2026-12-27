@@ -85,6 +85,26 @@ pub async fn restore(
     .await
 }
 
+/// The files of the workspace leave the disk only once its rows are gone.
+pub async fn delete(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<Empty>,
+) -> ApiResult {
+    let dir = state.env().files.workspace_dir(&ws);
+    let resp = command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, _j, env, c| cmd::delete(tx, env, c, &ws),
+    )
+    .await?;
+    crate::routes::remove_workspace_files(&dir);
+    Ok(resp)
+}
+
 pub async fn transfer(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,

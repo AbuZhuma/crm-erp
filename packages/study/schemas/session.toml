@@ -58,6 +58,13 @@ target = "study.topic"
 index = true
 
 [[fields]]
+id = "slot"
+type = "core.ref"
+title = { ru = "Слот дня", en = "Day slot" }
+target = "study.slot"
+index = true
+
+[[fields]]
 id = "kind"
 type = "core.choice"
 title = { ru = "Вид", en = "Kind" }

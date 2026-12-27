@@ -1,21 +1,66 @@
-/* «План дня» (docs/029), loaded with its block: the week, slots with topics and minutes,
-   tests, mistakes due and the debts of the week. Rows reuse those of «Сегодня». */
+/* «День» and «Календарь плана» (docs/029, 060), loaded with their blocks. Rows reuse
+   those of «Сегодня». */
 
-.course-day { display: flex; flex-direction: column; gap: var(--s3); }
-.course-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); }
+.course-day { display: flex; flex-direction: column; gap: var(--s4); }
+.course-head { display: flex; flex-direction: column; gap: var(--s2); }
+.course-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.course-exams { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.course-exam { cursor: pointer; background: none; font: inherit; font-size: var(--fs-sm); }
+.course-week { align-self: flex-start; color: var(--c-text-muted); text-align: left; }
+.course-progress { display: flex; flex-direction: column; gap: var(--s1); max-width: 520px; }
+.course-progress-text { font-weight: 600; font-variant-numeric: tabular-nums; }
 .course-note { margin: 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--c-accent); background: var(--c-selected); }
+
+.course-group { display: flex; flex-direction: column; gap: var(--s1); }
+.course-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding-bottom: var(--s1); border-bottom: 2px solid var(--c-border-strong); }
+.course-group-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.course-group-time { font-size: var(--fs-sm); color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
 .course-row { align-items: flex-start; }
-.course-mins { display: flex; flex: none; flex-direction: column; align-items: flex-end; min-width: 72px; font-variant-numeric: tabular-nums; font-weight: 600; }
-.course-mins small { font-weight: 400; color: var(--c-text-muted); }
+.course-slot-name { min-width: 220px; }
+.course-topic { text-align: left; }
+.course-mins { flex: none; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .course-mins.is-done { color: var(--c-success); }
-.course-slot { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); text-transform: uppercase; letter-spacing: 0.02em; }
 .course-hours { font-size: var(--fs-sm); color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
 .course-hours.is-over { color: var(--c-error); }
-.course-warn { font-size: var(--fs-sm); color: var(--c-warning); }
-.course-link { font-size: var(--fs-sm); }
-.course-section { display: flex; flex-direction: column; }
+.course-more { font-size: var(--fs-sm); }
+.course-more > summary { cursor: pointer; color: var(--c-text-muted); width: max-content; }
+.course-more[open] > summary { margin-bottom: var(--s1); }
+.course-tools { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
+.course-sub { display: flex; flex-direction: column; margin-top: var(--s2); }
 .course-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s1) 0; border-bottom: 1px solid var(--c-border); }
 .course-item:last-child { border-bottom: 0; }
 .course-item > .btn:first-of-type { margin-left: auto; }
-.course-debts summary { cursor: pointer; font-weight: 600; }
-.course-debts[open] summary { margin-bottom: var(--s2); }
+.course-fold > summary { cursor: pointer; font-weight: 600; color: var(--c-text-muted); }
+.course-fold[open] > summary { margin-bottom: var(--s2); }
+
+.cal { display: flex; flex-direction: column; gap: var(--s3); }
+.cal-month { min-width: 160px; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: 72px repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--c-border); border-left: 1px solid var(--c-border); }
+.cal-head { padding: var(--s1) var(--s2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); border-right: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); background: var(--c-hover); }
+.cal-week { display: flex; flex-direction: column; gap: 2px; padding: var(--s1) var(--s2); border-right: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); border-left: 4px solid transparent; }
+.cal-week-n { font-size: var(--fs-sm); font-weight: 600; text-align: left; }
+.cal-day { display: flex; flex-direction: column; gap: 2px; min-height: 96px; min-width: 0; padding: var(--s1); border-right: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); background: var(--c-panel); cursor: pointer; }
+.cal-day:hover { background: var(--c-hover); }
+.cal-day:focus-visible { outline: 2px solid var(--c-accent); outline-offset: -2px; }
+.cal-day.is-off { background: var(--c-bg); }
+.cal-day.is-other .cal-num { color: var(--c-text-muted); font-weight: 400; }
+.cal-day.is-today { box-shadow: inset 0 0 0 2px var(--c-accent); }
+.cal-num { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-event { display: block; width: 100%; padding: 1px var(--s1); overflow: hidden; border: 0; border-left: 3px solid var(--c-border-strong); background: var(--c-hover); font: inherit; font-size: var(--fs-sm); text-align: left; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; color: var(--c-text); }
+.cal-event:hover { background: var(--c-selected); }
+.cal-event.is-test { border-left-color: var(--c-accent); }
+.cal-event.is-deadline { border-left-color: var(--c-warning); }
+.cal-event.is-countdown { border-left-color: var(--c-error); font-weight: 600; }
+.cal-note, .cal-more { overflow: hidden; font-size: var(--fs-sm); color: var(--c-text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.cal-legend li { display: flex; align-items: center; gap: var(--s1); }
+.cal-legend li::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: var(--phase); }
+.cal-phase-1 { --phase: var(--c-series-1); }
+.cal-phase-2 { --phase: var(--c-series-2); }
+.cal-phase-3 { --phase: var(--c-series-3); }
+.cal-phase-4 { --phase: var(--c-series-4); }
+.cal-phase-5 { --phase: var(--c-series-5); }
+.cal-phase-6 { --phase: var(--c-series-6); }
+.cal-phase-7 { --phase: var(--c-series-7); }
+.cal-phase-8 { --phase: var(--c-series-8); }
+.cal-week[class*="cal-phase-"] { border-left-color: var(--phase); }

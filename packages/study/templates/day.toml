@@ -1,27 +1,12 @@
 id = "study.day"
-title = { ru = "Панель дня", en = "Day panel" }
+title = { ru = "Сегодня", en = "Today" }
 
-# No tables of its own: the blocks find the plan, the duties and the deadlines in the
-# whole workspace, so this section may come first.
+# No tables of its own: the block finds the plan of every direction, the duties and the
+# deadlines in the whole workspace, so a new direction shows here by itself (docs/060).
 [[pages]]
-name = { ru = "Сегодня", en = "Today" }
+name = { ru = "День", en = "Day" }
 
 [[pages.blocks]]
 widget = "course.day_plan"
 targets = {}
 width = 4
-
-[[pages.blocks]]
-widget = "today.duties"
-targets = {}
-width = 2
-
-[[pages.blocks]]
-widget = "today.upcoming"
-targets = {}
-width = 2
-
-[[pages.blocks]]
-widget = "today.plan_fact"
-targets = {}
-width = 2

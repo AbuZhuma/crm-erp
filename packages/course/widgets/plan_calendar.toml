@@ -1,0 +1,3 @@
+id = "course.plan_calendar"
+kind = "course.calendar"
+title = { ru = "Календарь плана", en = "Plan calendar" }

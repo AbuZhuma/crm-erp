@@ -7,7 +7,7 @@ import { t } from "../core/i18n.js";
 import { openMenu, menuButton } from "../ui/menu.js";
 import { Tree } from "../ui/tree.js";
 import { icon } from "../ui/icon.js";
-import { archiveWorkspace, copyWorkspace, exportWorkspace, renameWorkspace } from "./workspace-dialogs.js";
+import { archiveWorkspace, copyWorkspace, deleteWorkspace, exportWorkspace, renameWorkspace } from "./workspace-dialogs.js";
 import { createCategory, createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
 
 /** The workspace's own pages, folded under one heading so the sections have the room. */
@@ -100,6 +100,7 @@ export class Shell {
       if (!store.archived) items.push({ label: t("ws_copy"), run: () => copyWorkspace(this.app) });
     }
     if (store.mine.owner && !store.archived) items.push({ label: t("ws_archive"), danger: true, run: () => archiveWorkspace(this.app) });
+    if (store.mine.owner) items.push({ label: t("ws_delete"), danger: true, run: () => deleteWorkspace(this.app) });
     return items;
   }
 }

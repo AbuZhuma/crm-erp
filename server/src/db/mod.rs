@@ -34,6 +34,7 @@ pub mod stopwatches;
 pub mod tokens;
 pub mod transfer;
 pub mod users;
+pub mod workspace_delete;
 pub mod workspaces;
 
 use anyhow::{Context, Result};

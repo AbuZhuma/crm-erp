@@ -81,7 +81,7 @@ pub fn debts(topics: &[Rec], spent: &HashMap<String, Spent>, n: i64) -> Debts {
 }
 
 /// The topic of a slot on week `n`: topics to repeat first, then by order among those
-/// whose week has begun; and the one after it.
+/// whose week has begun (or that name no week); and the one after it.
 pub fn pick(topics: &[Rec], track: Option<&str>, n: i64) -> (Option<Rec>, Option<Rec>) {
     let Some(track) = track else {
         return (None, None);
@@ -98,7 +98,7 @@ pub fn pick(topics: &[Rec], track: Option<&str>, n: i64) -> (Option<Rec>, Option
     let mut started: Vec<&Rec> = topics
         .iter()
         .filter(in_track)
-        .filter(|tp| int(&tp.record, "start_week").is_some_and(|s| s <= n))
+        .filter(|tp| int(&tp.record, "start_week").is_none_or(|s| s <= n))
         .collect();
     started.sort_by_key(|tp| {
         let r = &tp.record;

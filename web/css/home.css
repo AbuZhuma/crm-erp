@@ -58,3 +58,6 @@ a.ws-card:hover { border-color: var(--c-border-strong); border-left-color: var(-
 .ws-card-meta { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .ws-card-archived { border-left-color: var(--c-border-strong); }
 .ws-card-archived form { margin-top: var(--s2); }
+.ws-delete > summary { list-style: none; align-self: flex-start; color: var(--c-error); }
+.ws-delete > summary::-webkit-details-marker { display: none; }
+.ws-delete-confirm { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }

@@ -1,0 +1,66 @@
+id = "study.affairs"
+title = { ru = "Дела", en = "Affairs" }
+
+# What is not a direction: important things with deadlines, duties of every day,
+# exams and goals (docs/060). Reports of duties are written from the day panel.
+[[collections]]
+key = "items"
+schema = "study.important"
+name = { ru = "Важные дела", en = "Important things" }
+processes = ["study.important_flow"]
+
+[[collections]]
+key = "tasks"
+schema = "study.task"
+name = { ru = "Обязанности", en = "Duties" }
+
+[[collections]]
+key = "reports"
+schema = "study.report"
+name = { ru = "Отчёты", en = "Reports" }
+
+[[collections]]
+key = "exams"
+schema = "study.exam"
+name = { ru = "Экзамены", en = "Exams" }
+
+[[collections]]
+key = "goals"
+schema = "study.goal"
+name = { ru = "Цели", en = "Goals" }
+
+[[pages]]
+name = { ru = "Важные дела", en = "Important things" }
+
+[[pages.blocks]]
+view = "study.important_list"
+collection = "items"
+filters = [{ field = "state", op = "ne", value = "closed" }]
+
+[[pages]]
+name = { ru = "Обязанности", en = "Duties" }
+
+[[pages.blocks]]
+view = "study.tasks"
+collection = "tasks"
+
+[[pages]]
+name = { ru = "Отчёты", en = "Reports" }
+
+[[pages.blocks]]
+view = "study.reports"
+collection = "reports"
+
+[[pages]]
+name = { ru = "Экзамены", en = "Exams" }
+
+[[pages.blocks]]
+view = "study.exams"
+collection = "exams"
+
+[[pages]]
+name = { ru = "Цели", en = "Goals" }
+
+[[pages.blocks]]
+view = "study.goals"
+collection = "goals"

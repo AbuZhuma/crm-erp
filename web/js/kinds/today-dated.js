@@ -14,7 +14,7 @@ export const load = read;
 const open = (w, item) => el("button", { type: "button", class: "btn-link", onclick: () => w.open(item.record, item.collection) }, value(item.record, "title") || item.record.id.slice(0, 8));
 
 /** "Add" in the head of the block: straight into the one table, or a menu of them. */
-function addTools(w, data) {
+export function addTools(w, data) {
   const { store } = w.app;
   if (store.archived || data.day > data.today) return;
   const skip = new Set(w.block.skip ?? []);

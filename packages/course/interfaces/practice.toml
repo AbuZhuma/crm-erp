@@ -18,3 +18,9 @@ type = "core.datetime"
 [[fields]]
 id = "duration"
 type = "core.duration"
+
+# The slot of the day template the time was for (docs/060): a mark in the day plan and
+# the stopwatch started there fill it, so a slot without a topic is counted too.
+[[fields]]
+id = "slot"
+type = "core.ref"

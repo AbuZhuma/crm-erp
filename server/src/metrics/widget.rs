@@ -50,7 +50,23 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
     (
         "course.day",
         "course-day",
-        Data::Own(&["course.slot", "course.topic", "course.week"]),
+        Data::Own(&[
+            "course.slot",
+            "course.topic",
+            "course.week",
+            "today.task",
+            "today.deadline",
+        ]),
+    ),
+    (
+        "course.calendar",
+        "course-calendar",
+        Data::Own(&[
+            "course.week",
+            "course.test",
+            "today.deadline",
+            "today.countdown",
+        ]),
     ),
 ];
 

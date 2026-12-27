@@ -29,9 +29,14 @@ pub fn add(doc: &mut Json) {
         ], None, vec![ok("200", "Planned, done, missed and pending; groups, days and the latest 50 misses", json!({ "type": "object" }))]),
     });
     paths["/workspaces/{ws}/course/day"] = json!({
-        "get": op("course.day", TAG, "The plan of a day from the tables implementing the interfaces of «Учебный план»: the week of the day, its slots of the day template each with the next topic of its track, the day's tests, mistakes due for review, topics over their hours or behind their week, and time spent by topic; in your time zone", vec![
+        "get": op("course.day", TAG, "The plan of a day from the tables implementing the interfaces of «Учебный план», in one group per section (a direction of study): the shared week of the day (or the section's own), its slots of the day template each with the next topic of the section's track, seconds done on each slot with the sessions counted, the day's tests, mistakes due for review, topics over their hours or behind their week, planned and done seconds; in your time zone", vec![
             ws(), query_param("day", "A date, YYYY-MM-DD; your today without it", json!({ "type": "string", "format": "date" })),
         ], None, vec![ok("200", "The day's plan", json!({ "type": "object" }))]),
+    });
+    paths["/workspaces/{ws}/course/calendar"] = json!({
+        "get": op("course.calendar", TAG, "One month of the plan as a calendar: the grid from the Monday before the first to the Sunday after the last, the weeks of the plan that touch it, and the events of those days — plan tests, deadlines and countdowns of the workspace, each record once", vec![
+            ws(), query_param("month", "A month, YYYY-MM; your current month without it", json!({ "type": "string" })),
+        ], None, vec![ok("200", "The month", json!({ "type": "object" }))]),
     });
     paths["/workspaces/{ws}/course/review"] = json!({
         "post": op("course.review", TAG, "A mistake reviewed today: right moves the next review 3 then 7 days on and closes it after three right in a row; wrong resets the count and sets the review to tomorrow", vec![ws(), idempotency_key()], Some(json!({ "type": "object", "additionalProperties": false, "required": ["record", "right"], "properties": { "record": { "type": "string", "description": "Record ID of the mistake" }, "right": { "type": "boolean" } } })), vec![ok("200", "The mistake", reference("Record"))]),

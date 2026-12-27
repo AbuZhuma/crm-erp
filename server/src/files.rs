@@ -18,6 +18,11 @@ impl Store {
         self.dir.join(ws).join(id)
     }
 
+    /// Every file of one workspace.
+    pub fn workspace_dir(&self, ws: &str) -> PathBuf {
+        self.dir.join(ws)
+    }
+
     pub fn tmp_dir(&self) -> PathBuf {
         self.dir.join("tmp")
     }

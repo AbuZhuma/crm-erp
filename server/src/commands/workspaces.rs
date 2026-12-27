@@ -1,7 +1,8 @@
-//! Workspace commands: create, rename, archive, restore, hand over to another member.
+//! Workspace commands: create, rename, archive, restore, delete, hand over to another
+//! member.
 
 use rusqlite::Connection;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::access::{self, read_only, Need};
@@ -9,7 +10,7 @@ use super::{check_revision, clean_name, Caller, Entry, Env, Journal};
 use crate::access::atoms::WORKSPACE_CONFIGURE;
 use crate::access::Scope;
 use crate::db::workspaces::{self, Workspace};
-use crate::db::{members, new_id, now_ms};
+use crate::db::{members, new_id, now_ms, workspace_delete};
 use crate::error::ApiError;
 
 #[derive(Deserialize)]
@@ -173,6 +174,41 @@ pub fn set_archived(
         },
     )?;
     reread(conn, id)
+}
+
+#[derive(Serialize)]
+pub struct Deleted {
+    pub id: String,
+    pub deleted: bool,
+}
+
+/// Delete the workspace for good (docs/060): only its owner, in one click, archived or
+/// not. Nothing stays to journal it in, so the server log keeps who and when; the files
+/// on disk go once this commits (`Store::workspace_dir`).
+pub fn delete(
+    conn: &Connection,
+    env: &Env,
+    caller: &Caller,
+    id: &str,
+) -> Result<Deleted, ApiError> {
+    let a = access::workspace(conn, env, caller, id, Need::Restore)?;
+    if !a.owner() {
+        return Err(ApiError::forbidden(
+            "owner_only",
+            "Only the owner can delete the workspace.",
+        ));
+    }
+    workspace_delete::delete(conn, id)?;
+    tracing::info!(
+        workspace = id,
+        name = %a.ws.name,
+        user = %caller.user.public_id,
+        "workspace deleted"
+    );
+    Ok(Deleted {
+        id: id.to_string(),
+        deleted: true,
+    })
 }
 
 /// Hand the workspace to another active member. Only the owner can, and the new owner's

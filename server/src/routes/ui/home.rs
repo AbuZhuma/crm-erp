@@ -230,6 +230,30 @@ pub async fn restore(
     Ok(Redirect::to(&to).into_response())
 }
 
+/// `POST /w/{ws}/delete`: delete the workspace for good (docs/060), then home.
+pub async fn delete(
+    State(state): State<AppState>,
+    PageUser(user): PageUser,
+    Path(ws): Path<String>,
+) -> AppResult {
+    let c = caller(user);
+    let env = state.env();
+    let dir = env.files.workspace_dir(&ws);
+    let id = ws.clone();
+    let resp = commands::run(&state, &c, None, StatusCode::OK, move |tx, _j, c| {
+        workspaces::delete(tx, &env, c, &id)
+    })
+    .await;
+    let to = match outcome(resp).await {
+        Ok(_) => {
+            crate::routes::remove_workspace_files(&dir);
+            "/".to_string()
+        }
+        Err(code) => format!("/?error={code}"),
+    };
+    Ok(Redirect::to(&to).into_response())
+}
+
 fn refusal(t: &Locale, e: ApiError, state: &AppState) -> Refusal {
     let mb = |n: u64| (n / 1024 / 1024).to_string();
     let error = match e.code {

@@ -1,4 +1,4 @@
-// Renaming, archiving, downloading and copying the workspace (docs/046).
+// Renaming, archiving, deleting, downloading and copying the workspace (docs/046, 060).
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -46,6 +46,19 @@ export async function archiveWorkspace(app) {
   if (!ok) return;
   try {
     await api.post(store.path("/archive"), {});
+    location.href = "/";
+  } catch (e) {
+    toast(errorText(e), { kind: "error" });
+  }
+}
+
+/** Delete for good (docs/060): the owner only, one confirmation, then home. */
+export async function deleteWorkspace(app) {
+  const { store } = app;
+  const ok = await confirmDialog(t("ws_delete"), t("ws_delete_text", { name: store.ws.name }), { confirm: t("ws_delete_go"), danger: true });
+  if (!ok) return;
+  try {
+    await api.del(store.path(), {});
     location.href = "/";
   } catch (e) {
     toast(errorText(e), { kind: "error" });

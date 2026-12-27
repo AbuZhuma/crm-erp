@@ -119,3 +119,12 @@ impl Shell {
         self
     }
 }
+
+/// The files of a deleted workspace leave the disk once its rows are gone (docs/060).
+pub fn remove_workspace_files(dir: &std::path::Path) {
+    if let Err(e) = std::fs::remove_dir_all(dir) {
+        if e.kind() != std::io::ErrorKind::NotFound {
+            tracing::warn!("files of a deleted workspace {}: {e}", dir.display());
+        }
+    }
+}

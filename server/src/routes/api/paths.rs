@@ -29,7 +29,12 @@ pub fn router() -> Router<AppState> {
             "/workspaces/import",
             post(transfer::import).layer(DefaultBodyLimit::disable()),
         )
-        .route(ws, get(workspaces::get).patch(workspaces::rename))
+        .route(
+            ws,
+            get(workspaces::get)
+                .patch(workspaces::rename)
+                .delete(workspaces::delete),
+        )
         .route(&format!("{ws}/export"), get(transfer::export))
         .route(&format!("{ws}/copy"), post(transfer::copy))
         .route(&format!("{ws}/archive"), post(workspaces::archive))
@@ -298,6 +303,10 @@ pub fn router() -> Router<AppState> {
         .route(&format!("{ws}/today/report"), put(today::report))
         .route(&format!("{ws}/today/plan"), get(today::plan))
         .route(&format!("{ws}/course/day"), get(today::course_day))
+        .route(
+            &format!("{ws}/course/calendar"),
+            get(today::course_calendar),
+        )
         .route(&format!("{ws}/course/review"), post(today::course_review))
         .route(&format!("{ws}/course/weak"), post(today::course_weak))
         .route(

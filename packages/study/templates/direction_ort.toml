@@ -1,0 +1,122 @@
+id = "study.direction_ort"
+title = { ru = "ОРТ", en = "ORT" }
+
+# A direction of study (docs/060): its topics, day template, tests, sessions and
+# mistakes; the day panel shows its slots by itself. The last page is about it alone.
+[[collections]]
+key = "topics"
+schema = "study.topic"
+name = { ru = "Темы", en = "Topics" }
+
+[[collections]]
+key = "slots"
+schema = "study.slot"
+name = { ru = "Шаблон дня", en = "Day template" }
+
+[[collections]]
+key = "tests"
+schema = "study.test"
+name = { ru = "Тесты", en = "Tests" }
+
+[[collections]]
+key = "sessions"
+schema = "study.session"
+name = { ru = "Занятия", en = "Sessions" }
+
+[[collections]]
+key = "mistakes"
+schema = "study.mistake"
+name = { ru = "Ошибки", en = "Mistakes" }
+
+[[collections]]
+key = "mocks"
+schema = "study.ort_mock"
+name = { ru = "Пробники", en = "Mocks" }
+
+[[pages]]
+name = { ru = "Темы", en = "Topics" }
+
+[[pages.blocks]]
+view = "study.topics"
+collection = "topics"
+form = "study.topic_form"
+filters = [{ field = "status", op = "ne", value = "reserve" }]
+
+[[pages]]
+name = { ru = "Шаблон дня", en = "Day template" }
+
+[[pages.blocks]]
+view = "study.slots"
+collection = "slots"
+
+[[pages]]
+name = { ru = "Тесты", en = "Tests" }
+
+[[pages.blocks]]
+view = "study.tests"
+collection = "tests"
+
+[[pages]]
+name = { ru = "Занятия", en = "Sessions" }
+
+[[pages.blocks]]
+view = "study.sessions"
+collection = "sessions"
+
+[[pages]]
+name = { ru = "Пробники", en = "Mocks" }
+
+[[pages.blocks]]
+view = "study.ort_mocks"
+collection = "mocks"
+
+[[pages]]
+name = { ru = "Ошибки", en = "Mistakes" }
+
+[[pages.blocks]]
+view = "study.mistakes"
+collection = "mistakes"
+form = "study.mistake_form"
+
+[[pages]]
+name = { ru = "Аналитика", en = "Analytics" }
+
+[[pages.blocks]]
+widget = "study.time_number"
+targets = { sessions = "sessions" }
+width = 1
+
+[[pages.blocks]]
+widget = "study.topic_status_share"
+targets = { topics = "topics" }
+width = 3
+
+[[pages.blocks]]
+widget = "study.time_days"
+targets = { sessions = "sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.kind_share"
+targets = { sessions = "sessions" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ort_progress"
+targets = { mocks = "mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.ort_sections"
+targets = { mocks = "mocks" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.causes_chart"
+targets = { mistakes = "mistakes" }
+width = 2
+
+[[pages.blocks]]
+widget = "study.mistake_topics_share"
+targets = { mistakes = "mistakes" }
+width = 2
