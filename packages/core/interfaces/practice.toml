@@ -1,0 +1,35 @@
+id = "core.practice"
+title = { ru = "Время на пункт потока", en = "Time on a track item" }
+
+# Time spent on a track item; the `kind` option `video` is counted as video time.
+
+[[fields]]
+id = "topic_ref"
+type = "core.ref"
+title = { ru = "Пункт потока", en = "Track item" }
+
+[[fields]]
+id = "kind"
+type = "core.choice"
+title = { ru = "Вид", en = "Kind" }
+options = [
+  { id = "video", title = { ru = "Видео", en = "Video" } },
+  { id = "practice", title = { ru = "Задания", en = "Practice" } },
+]
+
+[[fields]]
+id = "start"
+type = "core.datetime"
+title = { ru = "Начало", en = "Start" }
+
+[[fields]]
+id = "duration"
+type = "core.duration"
+title = { ru = "Длительность", en = "Duration" }
+
+# The slot of the day template the time was for (docs/060): a mark in the day plan and
+# the stopwatch started there fill it, so a slot without an item is counted too.
+[[fields]]
+id = "slot"
+type = "core.ref"
+title = { ru = "Слот дня", en = "Day slot" }

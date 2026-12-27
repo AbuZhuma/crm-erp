@@ -1,3 +1,3 @@
 id = "today.records"
-kind = "today.of_day"
+kind = "core.day_records"
 title = { ru = "Записи дня", en = "Records of the day" }

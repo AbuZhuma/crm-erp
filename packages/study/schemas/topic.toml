@@ -1,6 +1,6 @@
 id = "study.topic"
 title = { ru = "Тема", en = "Topic" }
-implements = ["course.topic"]
+implements = ["core.track_item"]
 
 [[fields]]
 id = "code"
@@ -130,12 +130,15 @@ index = true
 id = "mastery"
 type = "core.long_text"
 title = { ru = "Критерий «закрыта»", en = "Closed when" }
+role = "detail"
 
 [[fields]]
 id = "youtube"
 type = "core.text"
 title = { ru = "Запрос YouTube", en = "YouTube query" }
 max_len = 300
+role = "search"
+link = "https://www.youtube.com/results?search_query={}"
 
 [[fields]]
 id = "in_brochure"

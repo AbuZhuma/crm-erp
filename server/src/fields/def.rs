@@ -91,6 +91,14 @@ pub struct Options {
     /// Files: kinds taken, such as `pdf` and `image`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accept: Option<Vec<String>>,
+    /// Text: the value shown as a link made from this template, `{}` being the value
+    /// (docs/068), such as `https://www.youtube.com/results?search_query={}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    /// Schema fields: the optional field of an implemented interface this field plays
+    /// under another code (docs/068). Any type may have it, so it is not a type option.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
 }
 
 impl Options {
@@ -113,6 +121,7 @@ impl Options {
         add("open", self.open.is_some());
         add("multiple", self.multiple.is_some());
         add("accept", self.accept.is_some());
+        add("link", self.link.is_some());
         set
     }
 

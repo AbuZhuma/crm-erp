@@ -11,7 +11,7 @@ import { styles } from "../ui/styles.js";
 import { icon } from "../ui/icon.js";
 import { sectionItems } from "../screens/shell.js";
 import { hoursText, optionLabel } from "./common.js";
-import { addDays, value } from "./today-data.js";
+import { addDays, roleValue, value } from "./today-data.js";
 
 const LOCALES = { ru: "ru-RU", en: "en-US" };
 const SHOWN = 3;
@@ -44,7 +44,7 @@ function weekdays() {
 /** The page of «День», to open a day on it. */
 function dayHref(store, day) {
   for (const p of store.pages.values()) {
-    const has = p.blocks.some((b) => store.catalog.widgets.find((x) => x.id === b.widget)?.widget_kind === "course.day");
+    const has = p.blocks.some((b) => store.catalog.widgets.find((x) => x.id === b.widget)?.widget_kind === "core.day_plan");
     if (has) return `/w/${store.ws.id}/s/${p.section_id}?page=${p.id}&day=${day}`;
   }
   return null;
@@ -61,7 +61,7 @@ function tools(w, data) {
     el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("cal_next"), title: t("cal_next"), onclick: () => go(shift(data.month, 1)) }, icon("chevron-right")),
     data.today.slice(0, 7) === data.month ? null : el("button", { type: "button", class: "btn btn-small", onclick: () => go(null) }, t("cal_this_month")),
   );
-  const weeks = [...store.collections.values()].find((c) => store.fits(c.schema, "course.week") && store.canCollection("records.create", c.id));
+  const weeks = [...store.collections.values()].find((c) => store.fits(c.schema, "core.period") && store.canCollection("records.create", c.id));
   const add = weeks && !store.archived ? el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: () => w.add(weeks.id, {}) }, icon("plus"), t("cal_add_week")) : null;
   w.tools(nav, add);
 }
@@ -101,7 +101,7 @@ function dayCell(w, data, day, colours) {
   const wk = weekOf(data, day);
   const events = data.events.filter((e) => e.date === day);
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const note = wk && (weekday === 6 ? value(wk.record, "saturday") : weekday === 0 ? value(wk.record, "sunday") : null);
+  const note = wk && (weekday === 6 ? roleValue(w.app.store, wk, "sat_note") : weekday === 0 ? roleValue(w.app.store, wk, "sun_note") : null);
   const list = events.slice(0, SHOWN).map((e) => event(w, e));
   if (events.length > SHOWN) list.push(el("span", { class: "plan-cal-more" }, t("cal_more", { n: events.length - SHOWN })));
   // Said once: a test of the day says the same as the weekend note.
@@ -122,7 +122,7 @@ function weekLabel(w, data, monday, colours) {
   return el(
     "div",
     { class: `plan-cal-week${phase ? ` plan-cal-phase-${phase.n}` : ""}` },
-    covering.map((wk) => el("button", { type: "button", class: "btn-link plan-cal-week-n", title: value(wk.record, "daily") ?? "", onclick: () => w.open(wk.record, wk.collection) }, t("cal_week_n", { n: value(wk.record, "number") }))),
+    covering.map((wk) => el("button", { type: "button", class: "btn-link plan-cal-week-n", title: roleValue(w.app.store, wk, "day_note") ?? "", onclick: () => w.open(wk.record, wk.collection) }, t("cal_week_n", { n: value(wk.record, "number") }))),
   );
 }
 

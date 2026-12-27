@@ -144,6 +144,16 @@ impl Schema {
     pub fn fits(&self, target: &str) -> bool {
         self.id == target || target == ANY || self.implements.iter().any(|i| i == target)
     }
+
+    /// The field that answers an interface field: the one with its code, else the one
+    /// taking it as its role (docs/068).
+    pub fn field_for(&self, need: &InterfaceField) -> Option<&Field> {
+        self.field(&need.id).or_else(|| {
+            self.fields
+                .iter()
+                .find(|f| f.def.options.role.as_deref() == Some(need.id.as_str()))
+        })
+    }
 }
 
 impl Registry {

@@ -141,7 +141,10 @@ pub fn add(
             format!("At most {MAX_USER_FIELDS} user fields in a collection."),
         ));
     }
-    let def = FieldDef::from_json(input.field, false)
+    let mut field = input.field;
+    // A role belongs to package schemas only (docs/068).
+    field.remove("role");
+    let def = FieldDef::from_json(field, false)
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
     check_title(&def.title)?;
     if t.schema.field(&def.id).is_some() || t.coll.fields.iter().any(|f| f.id == def.id) {

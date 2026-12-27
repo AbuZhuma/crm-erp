@@ -1,0 +1,12 @@
+id = "core.dated"
+title = { ru = "Запись на дату", en = "Dated record" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "День", en = "Day" }

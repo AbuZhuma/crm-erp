@@ -14,10 +14,10 @@
 {%- if !page.fields.is_empty() %}
     <h2 class="wiki-list-title">{{ t.wiki_fields }}</h2>
     <table class="table">
-      <thead><tr><th>{{ t.wiki_field_id }}</th><th>{{ t.wiki_field_type }}</th></tr></thead>
+      <thead><tr><th>{{ t.wiki_field_id }}</th><th>{{ t.wiki_field_title }}</th><th>{{ t.wiki_field_type }}</th><th></th></tr></thead>
       <tbody>
 {%- for f in page.fields %}
-        <tr><td><code>{{ f.id }}</code></td><td><a href="{{ f.ty.href }}">{{ f.ty.text }}</a></td></tr>
+        <tr><td><code>{{ f.id }}</code></td><td>{{ f.title }}</td><td><a href="{{ f.ty.href }}">{{ f.ty.text }}</a></td><td class="wiki-note">{{ f.marks }}</td></tr>
 {%- endfor %}
       </tbody>
     </table>

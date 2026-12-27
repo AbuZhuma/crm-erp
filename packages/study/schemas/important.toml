@@ -1,6 +1,6 @@
 id = "study.important"
 title = { ru = "Важное дело", en = "Important item" }
-implements = ["today.deadline"]
+implements = ["core.deadline"]
 
 [[fields]]
 id = "kind"

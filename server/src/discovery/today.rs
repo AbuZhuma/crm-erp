@@ -34,7 +34,7 @@ pub fn add(doc: &mut Json) {
         ], None, vec![ok("200", "The day's plan", json!({ "type": "object" }))]),
     });
     paths["/workspaces/{ws}/course/calendar"] = json!({
-        "get": op("course.calendar", TAG, "One month of the plan as a calendar: the grid from the Monday before the first to the Sunday after the last, the weeks of the plan that touch it, the events of those days — plan tests, deadlines and countdowns of the workspace, each record once — and `days`: the seconds each section plans on a day (its slots of the day and its tests), counted as `course.day` counts them", vec![
+        "get": op("course.calendar", TAG, "One month of the plan as a calendar: the grid from the Monday before the first to the Sunday after the last, the weeks of the plan that touch it, the events of those days — plan tests, deadlines and countdowns of the workspace, each record once — and `days`: the seconds each section plans on a day (its slots of the day and its tests), counted as `core.day_plan` counts them", vec![
             ws(), query_param("month", "A month, YYYY-MM; your current month without it", json!({ "type": "string" })),
         ], None, vec![ok("200", "The month", json!({ "type": "object" }))]),
     });

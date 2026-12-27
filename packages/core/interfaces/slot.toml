@@ -1,0 +1,64 @@
+id = "core.slot"
+title = { ru = "Слот дня", en = "Day slot" }
+
+# A part of the day template: in the periods `from_week`..`to_week`, on the days `days`,
+# `minutes` on the next item of `track`. A slot without a track is time without an item,
+# such as a review.
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+
+[[fields]]
+id = "order"
+type = "core.integer"
+title = { ru = "Порядок", en = "Order" }
+
+[[fields]]
+id = "minutes"
+type = "core.integer"
+title = { ru = "Минут", en = "Minutes" }
+
+[[fields]]
+id = "track"
+type = "core.choice"
+title = { ru = "Поток", en = "Track" }
+
+[[fields]]
+id = "from_week"
+type = "core.integer"
+title = { ru = "С периода", en = "From period" }
+
+[[fields]]
+id = "to_week"
+type = "core.integer"
+title = { ru = "По период", en = "To period" }
+
+[[fields]]
+id = "days"
+type = "core.multi"
+title = { ru = "Дни", en = "Days" }
+options = [
+  { id = "mon", title = { ru = "Пн", en = "Mon" } },
+  { id = "tue", title = { ru = "Вт", en = "Tue" } },
+  { id = "wed", title = { ru = "Ср", en = "Wed" } },
+  { id = "thu", title = { ru = "Чт", en = "Thu" } },
+  { id = "fri", title = { ru = "Пт", en = "Fri" } },
+  { id = "sat", title = { ru = "Сб", en = "Sat" } },
+  { id = "sun", title = { ru = "Вс", en = "Sun" } },
+]
+
+[[fields]]
+id = "note"
+type = "core.text"
+title = { ru = "Заметка", en = "Note" }
+optional = true
+
+# Item codes, comma-separated: when set, the slot takes the next of these items instead
+# of its track.
+[[fields]]
+id = "codes"
+type = "core.text"
+title = { ru = "Пункты по кодам", en = "Items by code" }
+optional = true

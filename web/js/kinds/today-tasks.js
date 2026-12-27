@@ -69,7 +69,7 @@ async function reportForm(w, data, task, coll, done) {
 function playButton(w, data, task, name) {
   const { store } = w.app;
   if (data.day !== data.today || store.archived || !w.app.stopwatch) return null;
-  const sessions = [...store.collections.values()].some((c) => store.fits(c.schema, "today.session") && store.canCollection("records.create", c.id));
+  const sessions = [...store.collections.values()].some((c) => store.fits(c.schema, "core.session") && store.canCollection("records.create", c.id));
   if (!sessions) return null;
   const label = t("sw_play", { name });
   return el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small today-play", title: label, "aria-label": label, onclick: () => w.app.stopwatch.start({ task: task.record.id }) }, icon("play"));
@@ -144,7 +144,7 @@ export function taskRows(w, data, tasks, timed = false) {
 
 export function draw(w, data) {
   watch(w);
-  const timed = w.def.widget_kind === "today.timeline";
+  const timed = w.def.widget_kind === "core.timeline";
   const list = shown(w, data.tasks).filter((x) => Boolean(value(x.record, "start")) === timed);
   if (!list.length) return el("p", { class: "text-muted widget-empty" }, t(timed ? "today_no_schedule" : "today_no_duties"));
   return el("ul", { class: `today-tasks${timed ? " is-timed" : ""}` }, taskRows(w, data, list, timed));

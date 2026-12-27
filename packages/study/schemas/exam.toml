@@ -1,6 +1,6 @@
 id = "study.exam"
 title = { ru = "Экзамен", en = "Exam" }
-implements = ["today.countdown"]
+implements = ["core.milestone"]
 
 [[fields]]
 id = "title"

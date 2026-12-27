@@ -4,7 +4,9 @@ title = { ru = "Человек", en = "Person" }
 [[fields]]
 id = "name"
 type = "core.text"
+title = { ru = "Имя", en = "Name" }
 
 [[fields]]
 id = "member"
 type = "core.member"
+title = { ru = "Участник", en = "Member" }

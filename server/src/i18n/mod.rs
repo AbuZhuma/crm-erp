@@ -177,6 +177,8 @@ strings! {
     wiki_group_process,
     wiki_fields,
     wiki_field_id,
+    wiki_field_title,
+    wiki_optional,
     wiki_field_type,
     wiki_ops,
     wiki_kind_access,

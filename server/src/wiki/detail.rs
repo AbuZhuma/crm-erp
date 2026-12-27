@@ -61,9 +61,21 @@ fn interface(reg: &Registry, id: &str, t: &Strings, p: &mut Page) {
     p.fields = reg.interfaces[id]
         .fields
         .iter()
-        .map(|f| FieldRow {
-            id: f.id.clone(),
-            ty: link(reg, &f.type_id, lang),
+        .map(|f| {
+            let mut marks: Vec<String> = Vec::new();
+            if f.optional {
+                marks.push(t.wiki_optional.to_string());
+            }
+            if !f.options.is_empty() {
+                let ids: Vec<&str> = f.options.iter().map(|o| o.id.as_str()).collect();
+                marks.push(ids.join(", "));
+            }
+            FieldRow {
+                id: f.id.clone(),
+                title: f.title.get(lang).to_string(),
+                ty: link(reg, &f.type_id, lang),
+                marks: marks.join(" · "),
+            }
         })
         .collect();
     let readers = WIDGET_KINDS
@@ -98,9 +110,12 @@ mod tests {
                     assert!(!p.body.is_empty(), "{id}");
                 }
             }
-            let goal = super::page(&reg, "today.task", t).unwrap();
+            let goal = super::page(&reg, "core.task", t).unwrap();
             assert!(!goal.fields.is_empty());
-            assert!(goal.lists[0].items.iter().any(|i| i.note == "today.header"));
+            assert!(goal.lists[0]
+                .items
+                .iter()
+                .any(|i| i.note == "core.day_header"));
             let atoms = super::page(&reg, "core.access_atoms", t).unwrap();
             assert!(atoms.lists[0]
                 .items

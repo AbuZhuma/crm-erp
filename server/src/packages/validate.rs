@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::loader::Loader;
-use super::registry::package_of;
+use super::manifest::InterfaceField;
+use super::registry::{package_of, Schema};
 use crate::fields::TYPES;
 use crate::views::VIEW_KINDS;
 
@@ -158,6 +159,9 @@ impl Loader {
                 if let Some(m) = self.check_type_use(&i.package, &f.type_id) {
                     problems.push((i.id.clone(), format!("field `{}`: {m}", f.id)));
                 }
+                if let Some(m) = interface_options(f) {
+                    problems.push((i.id.clone(), format!("field `{}`: {m}", f.id)));
+                }
             }
         }
         for (id, m) in problems {
@@ -207,7 +211,8 @@ impl Loader {
                     ));
                 }
                 for need in &iface.fields {
-                    match s.field(&need.id) {
+                    match s.field_for(need) {
+                        None if need.optional => {}
                         None => problems.push((
                             s.id.clone(),
                             format!("interface `{iface_id}` needs field `{}`", need.id),
@@ -223,10 +228,48 @@ impl Loader {
                     }
                 }
             }
+            problems.extend(self.check_field_roles(s));
         }
         for (id, m) in problems {
             self.fail(&id, m);
         }
+    }
+
+    /// A field's `role` names an optional field of an interface the schema implements,
+    /// one no other field of the schema has or plays (docs/068).
+    fn check_field_roles(&self, s: &Schema) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for f in &s.fields {
+            let Some(role) = &f.def.options.role else {
+                continue;
+            };
+            let known = s
+                .implements
+                .iter()
+                .filter_map(|i| self.reg.interfaces.get(i))
+                .flat_map(|i| &i.fields)
+                .any(|x| x.optional && &x.id == role);
+            let taken = s
+                .fields
+                .iter()
+                .filter(|x| x.id() == role || x.def.options.role.as_ref() == Some(role))
+                .count();
+            if !known {
+                out.push((
+                    s.id.clone(),
+                    format!(
+                        "field `{}`: role `{role}` is no optional field of its interfaces",
+                        f.id()
+                    ),
+                ));
+            } else if taken > 1 {
+                out.push((
+                    s.id.clone(),
+                    format!("field `{}`: role `{role}` is taken twice", f.id()),
+                ));
+            }
+        }
+        out
     }
 
     fn check_datasets(&mut self) {
@@ -279,4 +322,20 @@ impl Loader {
             self.fail(&id, m);
         }
     }
+}
+
+/// Options of an interface field belong to choices only, each ID once.
+fn interface_options(f: &InterfaceField) -> Option<String> {
+    if f.options.is_empty() {
+        return None;
+    }
+    if !matches!(f.type_id.as_str(), "core.choice" | "core.multi") {
+        return Some("options belong to choice fields".into());
+    }
+    let dup = f
+        .options
+        .iter()
+        .enumerate()
+        .find(|(n, o)| f.options[..*n].iter().any(|x| x.id == o.id));
+    dup.map(|(_, o)| format!("option `{}` is listed twice", o.id))
 }

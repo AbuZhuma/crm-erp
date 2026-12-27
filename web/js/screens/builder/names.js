@@ -15,13 +15,15 @@ export function detailTitle(store, id) {
 }
 
 const KIND_ICONS = { schema: "schema", view: "view", widget: "widget", form: "form", process: "process", action: "action", rule: "rule", template: "template" };
-const WIDGET_ICONS = { "core.number": "number", "core.progress": "progress", "core.countdown": "timer", "core.list": "list", "core.calendar": "calendar", "core.pivot": "table", "core.share": "progress", "today.plan": "check", "core.explorer": "chart-bar" };
+/** Kinds that show a day or a period: drawn with the calendar icon. */
+const DAY_KINDS = new Set(["core.day_header", "core.timeline", "core.checklist", "core.day_records", "core.ahead", "core.day_plan", "core.period_calendar"]);
+const WIDGET_ICONS = { "core.number": "number", "core.progress": "progress", "core.countdown": "timer", "core.list": "list", "core.calendar": "calendar", "core.pivot": "table", "core.share": "progress", "core.task_plan": "check", "core.explorer": "chart-bar" };
 
 /** The icon of a widget: by its kind, a chart by its lines or bars; the day's widgets a calendar. */
 export function widgetIcon(def) {
   if (!def) return "widget";
   if (def.widget_kind === "core.chart") return def.chart === "line" ? "chart-line" : "chart-bar";
-  return WIDGET_ICONS[def.widget_kind] ?? (def.widget_kind?.startsWith("today.") ? "calendar" : "widget");
+  return WIDGET_ICONS[def.widget_kind] ?? (DAY_KINDS.has(def.widget_kind) ? "calendar" : "widget");
 }
 
 /** The icon of a view: a table, cards or a form. */

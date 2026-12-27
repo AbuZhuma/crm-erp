@@ -1,0 +1,23 @@
+id = "core.deadline"
+title = { ru = "Срок", en = "Deadline" }
+
+# A state option marked `closed` means the deadline no longer burns.
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Срок", en = "Due" }
+
+[[fields]]
+id = "state"
+type = "core.choice"
+title = { ru = "Состояние", en = "State" }
+options = [
+  { id = "open", title = { ru = "Открыт", en = "Open" } },
+  { id = "done", title = { ru = "Сделано", en = "Done" }, closed = true },
+]

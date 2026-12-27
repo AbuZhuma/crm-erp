@@ -32,6 +32,15 @@ struct Text {
     pattern_src: Option<String>,
 }
 
+/// A link template: `https://` and one `{}` where the value goes.
+fn link_ok(link: &str) -> Result<(), String> {
+    if link.starts_with("https://") && link.matches("{}").count() == 1 && link.len() <= 500 {
+        Ok(())
+    } else {
+        Err("link: an https:// address with one {} for the value".into())
+    }
+}
+
 fn limits(o: &Options, cap: u32, default_max: u32) -> Result<(u32, u32), String> {
     let max = o.max_len.unwrap_or(default_max);
     let min = o.min_len.unwrap_or(0);
@@ -45,7 +54,10 @@ fn limits(o: &Options, cap: u32, default_max: u32) -> Result<(u32, u32), String>
 }
 
 pub fn text(o: &Options) -> Result<Box<dyn FieldType>, String> {
-    o.allow(&["min_len", "max_len", "pattern"])?;
+    o.allow(&["min_len", "max_len", "pattern", "link"])?;
+    if let Some(link) = &o.link {
+        link_ok(link)?;
+    }
     let (min_len, max_len) = limits(o, TEXT_MAX, TEXT_DEFAULT_MAX)?;
     let pattern = match &o.pattern {
         Some(p) => Some(Regex::new(&format!("^(?:{p})$")).map_err(|e| format!("pattern: {e}"))?),

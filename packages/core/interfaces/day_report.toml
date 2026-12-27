@@ -1,0 +1,24 @@
+id = "core.day_report"
+title = { ru = "Отметка дела за день", en = "Task report of a day" }
+
+# One per task and day, found or made by the server: done or not, and what was done.
+
+[[fields]]
+id = "task"
+type = "core.ref"
+title = { ru = "Дело", en = "Task" }
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "День", en = "Day" }
+
+[[fields]]
+id = "done"
+type = "core.bool"
+title = { ru = "Выполнено", en = "Done" }
+
+[[fields]]
+id = "fact"
+type = "core.long_text"
+title = { ru = "Что сделано", en = "What was done" }

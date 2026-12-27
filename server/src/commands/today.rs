@@ -20,11 +20,11 @@ use crate::error::ApiError;
 use crate::fields::repeat::Repeat;
 use crate::packages::Schema;
 
-pub const TASK: &str = "today.task";
-pub const REPORT: &str = "today.report";
-pub const DATED: &str = "today.dated";
-pub const DEADLINE: &str = "today.deadline";
-pub const COUNTDOWN: &str = "today.countdown";
+pub const TASK: &str = "core.task";
+pub const REPORT: &str = "core.day_report";
+pub const DATED: &str = "core.dated";
+pub const DEADLINE: &str = "core.deadline";
+pub const COUNTDOWN: &str = "core.milestone";
 const ROLES: &[(&str, &str)] = &[
     (TASK, "task"),
     (REPORT, "report"),

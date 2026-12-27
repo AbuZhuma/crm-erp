@@ -73,5 +73,5 @@ function ahead(w, data) {
 
 export function draw(w, data) {
   watch(w);
-  return w.def.widget_kind === "today.ahead" ? ahead(w, data) : ofDay(w, data);
+  return w.def.widget_kind === "core.ahead" ? ahead(w, data) : ofDay(w, data);
 }

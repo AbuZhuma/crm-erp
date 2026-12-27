@@ -239,9 +239,9 @@ async fn a_block_of_today_leaves_out_only_the_tables_it_shows() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|k| k["id"] == "today.of_day")
+        .find(|k| k["id"] == "core.day_records")
         .unwrap();
-    assert_eq!(of_day["reads"], json!(["today.dated"]));
+    assert_eq!(of_day["reads"], json!(["core.dated"]));
 }
 
 #[tokio::test]

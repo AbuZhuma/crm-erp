@@ -1,0 +1,64 @@
+id = "core.track_item"
+title = { ru = "Пункт потока", en = "Track item" }
+
+# An item of a track (docs/029): a slot takes the items of its track by `order`.
+
+[[fields]]
+id = "code"
+type = "core.text"
+title = { ru = "Код", en = "Code" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+
+[[fields]]
+id = "track"
+type = "core.choice"
+title = { ru = "Поток", en = "Track" }
+
+[[fields]]
+id = "order"
+type = "core.integer"
+title = { ru = "Порядок", en = "Order" }
+
+[[fields]]
+id = "hours"
+type = "core.decimal"
+title = { ru = "Часов", en = "Hours" }
+
+[[fields]]
+id = "start_week"
+type = "core.integer"
+title = { ru = "С периода", en = "From period" }
+
+[[fields]]
+id = "end_week"
+type = "core.integer"
+title = { ru = "По период", en = "To period" }
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+options = [
+  { id = "todo", title = { ru = "Не начат", en = "Not started" } },
+  { id = "doing", title = { ru = "В работе", en = "In progress" } },
+  { id = "repeat", title = { ru = "Повторить", en = "Repeat" } },
+  { id = "closed", title = { ru = "Закрыт", en = "Closed" } },
+  { id = "reserve", title = { ru = "Резерв", en = "Reserve" } },
+]
+
+[[fields]]
+id = "detail"
+type = "core.long_text"
+title = { ru = "Что уметь", en = "What to master" }
+optional = true
+
+# Shown as a button when the field has a link template.
+[[fields]]
+id = "search"
+type = "core.text"
+title = { ru = "Поиск", en = "Search" }
+optional = true

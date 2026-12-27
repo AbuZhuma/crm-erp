@@ -8,11 +8,14 @@ title = { ru = "Цель", en = "Goal" }
 [[fields]]
 id = "metric"
 type = "core.choice"
+title = { ru = "Показатель", en = "Metric" }
 
 [[fields]]
 id = "value"
 type = "core.decimal"
+title = { ru = "Значение", en = "Value" }
 
 [[fields]]
 id = "period"
 type = "core.choice"
+title = { ru = "Период", en = "Period" }

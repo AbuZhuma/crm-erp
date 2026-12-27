@@ -1,6 +1,6 @@
 id = "study.task"
 title = { ru = "Задача", en = "Task" }
-implements = ["today.task"]
+implements = ["core.task"]
 
 [[fields]]
 id = "title"

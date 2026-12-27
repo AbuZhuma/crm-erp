@@ -10,7 +10,7 @@ import { formatDate } from "../core/format.js";
 import { styles } from "../ui/styles.js";
 import { sectionItems } from "../screens/shell.js";
 import { hoursText, optionLabel } from "./common.js";
-import { daysBetween, pickedDay, read, value, watch } from "./today-data.js";
+import { daysBetween, pickedDay, read, roleValue, value, watch } from "./today-data.js";
 import { dayNav } from "./today-head.js";
 import { taskRows } from "./today-tasks.js";
 import { addTools } from "./today-dated.js";
@@ -36,7 +36,7 @@ function weekLine(w, p) {
   if (!p.week) return p.starts ? el("span", { class: "text-muted" }, t("course_starts", { day: formatDate(p.starts, w.app.ctx.lang) })) : null;
   const r = p.week.record;
   const phase = value(r, "phase") ? optionLabel(w.app.store, p.week.collection, "phase", value(r, "phase")) : null;
-  const parts = [t("course_week_n", { n: value(r, "number") }), phase, value(r, "daily")].filter(Boolean);
+  const parts = [t("course_week_n", { n: value(r, "number") }), phase, roleValue(w.app.store, p.week, "day_note")].filter(Boolean);
   return el("button", { type: "button", class: "btn-link course-week", onclick: () => w.open(r, p.week.collection) }, parts.join(" · "));
 }
 
@@ -61,9 +61,9 @@ function head(w, p, d) {
 }
 
 /** The weekend note of the week, said once: under the first test of the day if any. */
-function weekendNote(p) {
+function weekendNote(w, p) {
   if (!p.week || !["sat", "sun"].includes(p.weekday)) return null;
-  return value(p.week.record, p.weekday === "sat" ? "saturday" : "sunday");
+  return roleValue(w.app.store, p.week, p.weekday === "sat" ? "sat_note" : "sun_note");
 }
 
 /** Plan groups and duties by section, in the order of the sidebar. */
@@ -96,7 +96,7 @@ function groupNode(w, p, d, sec, { g, duties }, note) {
 export function draw(w, { p, d }) {
   watch(w);
   addTools(w, d);
-  const text = weekendNote(p);
+  const text = weekendNote(w, p);
   const note = { left: text, take() { const x = this.left; this.left = null; return x; } };
   const groups = bySection(w, p, d).map(([sec, x]) => groupNode(w, p, d, sec, x, note));
   const empty = groups.length ? null : el("p", { class: "text-muted widget-empty" }, t("course_nothing"));

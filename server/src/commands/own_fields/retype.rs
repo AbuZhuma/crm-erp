@@ -43,6 +43,8 @@ pub fn retype(
     field.insert("title".into(), serde_json::to_value(&before.title)?);
     field.insert("required".into(), json!(before.required));
     field.remove("index");
+    // A role belongs to package schemas only (docs/068).
+    field.remove("role");
     let mut def = FieldDef::from_json(field, false)
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
     if let Some(target) = &def.options.target {

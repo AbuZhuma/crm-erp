@@ -1,3 +1,3 @@
 id = "today.plan_fact"
-kind = "today.plan"
+kind = "core.task_plan"
 title = { ru = "План и факт", en = "Plan and fact" }

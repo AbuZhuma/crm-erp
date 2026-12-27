@@ -1,6 +1,6 @@
 id = "notes.note"
 title = { ru = "Заметка", en = "Note" }
-implements = ["today.dated"]
+implements = ["core.dated"]
 
 [[fields]]
 id = "title"

@@ -51,6 +51,8 @@ pub fn add(
     let id = format!("f{}", own.next);
     field.insert("id".into(), json!(id));
     field.remove("index");
+    // A role belongs to package schemas only (docs/068).
+    field.remove("role");
     let mut def = FieldDef::from_json(field, false)
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
     crate::commands::user_fields::check_title(&def.title)?;

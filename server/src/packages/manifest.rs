@@ -3,7 +3,7 @@
 
 use serde::Deserialize;
 
-use crate::fields::I18n;
+use crate::fields::{Choice, I18n};
 use crate::views::{Filter, Group, Sort};
 
 #[derive(Deserialize)]
@@ -25,13 +25,20 @@ pub struct InterfaceFile {
     pub fields: Vec<InterfaceField>,
 }
 
-/// A field an implementing schema must have: same ID, same type.
+/// A field an implementing schema must have: same ID (or a field taking it as its
+/// `role`), same type. An optional one may be missing (docs/068).
 #[derive(Deserialize, Clone, Debug, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InterfaceField {
     pub id: String,
     #[serde(rename = "type")]
     pub type_id: String,
+    pub title: I18n,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
+    /// Choices the code knows, and those a field made from the interface starts with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<Choice>,
 }
 
 #[derive(Deserialize)]

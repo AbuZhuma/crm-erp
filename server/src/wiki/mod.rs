@@ -33,7 +33,10 @@ pub struct List {
 
 pub struct FieldRow {
     pub id: String,
+    pub title: String,
     pub ty: Link,
+    /// «optional» and the choices the code knows.
+    pub marks: String,
 }
 
 pub struct Page {
@@ -118,11 +121,10 @@ pub fn kinds(t: &Strings) -> [(&'static str, &'static str, &'static str); 8] {
     ]
 }
 
-/// An interface is a detail of the core when the code reads it: it belongs to `core` or
-/// to a package whose widget kinds are code. Other interfaces are agreements of packages.
+/// The interfaces of the core (docs/068); those of other packages are agreements of the
+/// packages, not details.
 pub fn core_interface(id: &str) -> bool {
-    let package = package_of(id);
-    package == "core" || WIDGET_KINDS.iter().any(|(k, ..)| package_of(k) == package)
+    package_of(id) == "core"
 }
 
 /// IDs of every detail of a group.

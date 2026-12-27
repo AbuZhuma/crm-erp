@@ -134,6 +134,16 @@ export class Store {
   }
 
   /**
+   * The field of a collection that answers an interface field (docs/068): the one with
+   * its code, else the one taking it as its role.
+   */
+  fieldFor(collectionId, code) {
+    const c = this.collections.get(collectionId);
+    const fields = (c && this.schemaOf(c)?.fields) ?? [];
+    return fields.find((f) => f.id === code) ?? fields.find((f) => f.role === code) ?? null;
+  }
+
+  /**
    * Fields of a collection the caller reads: schema fields, then user fields. Each has
    * `source` ("schema" or "extra"), `write` and `ops` (filter operations of its type).
    */

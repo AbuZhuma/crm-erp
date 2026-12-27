@@ -1,0 +1,36 @@
+id = "core.check"
+title = { ru = "Проверка", en = "Check" }
+
+# A check on a date: a test, an audit, a review meeting.
+
+[[fields]]
+id = "code"
+type = "core.text"
+title = { ru = "Код", en = "Code" }
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+optional = true
+
+[[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }
+
+[[fields]]
+id = "minutes"
+type = "core.integer"
+title = { ru = "Минут", en = "Minutes" }
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+options = [
+  { id = "todo", title = { ru = "Не начата", en = "Not started" } },
+  { id = "done", title = { ru = "Сделана", en = "Done" } },
+  { id = "skipped", title = { ru = "Пропущена", en = "Skipped" } },
+  { id = "replaced", title = { ru = "Заменена", en = "Replaced" } },
+]

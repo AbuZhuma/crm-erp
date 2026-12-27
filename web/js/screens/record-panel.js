@@ -179,7 +179,7 @@ export class RecordPanel {
     const { store, stopwatch } = this.app;
     const r = this.record;
     const coll = store.collections.get(this.collId);
-    if (!r || r.deleted_at || store.archived || !stopwatch || !coll || !store.fits(coll.schema, "today.task")) return null;
+    if (!r || r.deleted_at || store.archived || !stopwatch || !coll || !store.fits(coll.schema, "core.task")) return null;
     const label = t("sw_play", { name: this.recordTitle() });
     return el("button", { type: "button", class: "btn btn-ghost btn-icon", title: label, "aria-label": label, onclick: () => stopwatch.start({ task: r.id }) }, icon("play"));
   }

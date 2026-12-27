@@ -11,8 +11,15 @@ function check(s, field) {
   return { value: s };
 }
 
+/** The address a text field with a link template makes of a value (docs/068). */
+export const linkOf = (field, v) => (field?.link && v ? field.link.replace("{}", encodeURIComponent(String(v))) : null);
+
 const text = {
   format: (v) => String(v),
+  cell: (v, field) => {
+    const href = linkOf(field, v);
+    return href ? el("a", { href, target: "_blank", rel: "noopener noreferrer" }, String(v)) : document.createTextNode(String(v));
+  },
   editor(field, value, ctx) {
     const input = el("input", { class: "input", value: value ?? "", maxlength: field.max_len, "aria-label": ctx.label, autocomplete: "off" });
     input.addEventListener("input", () => ctx.onChange?.());

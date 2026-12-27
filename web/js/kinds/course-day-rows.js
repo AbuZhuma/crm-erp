@@ -4,11 +4,12 @@
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
-import { t } from "../core/i18n.js";
+import { t, title } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
 import { icon } from "../ui/icon.js";
 import { createRecord, deleteRecords, saveRecord } from "../screens/record-actions.js";
+import { linkOf } from "../fields/text.js";
 import { hoursText } from "./common.js";
 import { forget, value } from "./today-data.js";
 
@@ -106,21 +107,23 @@ function play(w, p, g, s) {
   return el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small today-play", title: label, "aria-label": label, onclick: () => app.stopwatch.start({ collection: g.sessions, fields }) }, icon("play"));
 }
 
-/** Criterion, video, what comes next, the slot's note and «closed»: folded away. */
+/** The item's detail and search link, what comes next, the slot's note and «closed»: folded away. */
 function more(w, p, s) {
   const topic = s.topic;
   const lines = [];
   if (topic) {
-    const mastery = value(topic.record, "mastery");
-    if (mastery) lines.push(el("p", { class: "today-plan" }, t("course_mastery", { text: mastery })));
+    const field = w.app.store.fieldFor(topic.collection, "detail");
+    const detail = field && value(topic.record, field.id);
+    if (detail) lines.push(el("p", { class: "today-plan" }, `${title(field.title)}: ${detail}`));
     const spent = p.spent[topic.record.id]?.total ?? 0;
     const hours = Number(value(topic.record, "hours") ?? 0) * 3600;
     if (hours) lines.push(el("p", { class: `today-plan course-hours${spent >= hours ? " is-over" : ""}` }, t("course_topic_hours", { spent: hoursText(spent), planned: hoursText(hours) })));
   }
   if (s.next) lines.push(el("p", { class: "today-plan" }, t("course_next"), " ", link(w, s.next, topicName(s.next.record))));
   const tools = [];
-  const q = topic && value(topic.record, "youtube");
-  if (q) tools.push(el("a", { class: "btn btn-ghost btn-small", href: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, target: "_blank", rel: "noopener noreferrer" }, t("course_youtube")));
+  const search = topic && w.app.store.fieldFor(topic.collection, "search");
+  const href = search && linkOf(search, value(topic.record, search.id));
+  if (href) tools.push(el("a", { class: "btn btn-ghost btn-small", href, target: "_blank", rel: "noopener noreferrer" }, title(search.title)));
   if (topic && !w.app.store.archived && w.app.store.canCollection("records.update", topic.collection)) {
     const b = el("button", { type: "button", class: "btn btn-small" }, icon("check"), t("course_close_topic"));
     b.addEventListener("click", () => closeTopic(w, p, topic, b));

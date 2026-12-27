@@ -16,7 +16,7 @@ import { durationUnits } from "../fields/number.js";
 
 /** Fields the stopwatch fills itself. */
 const OWN = ["task", "start", "end", "duration"];
-const SESSION = "today.session";
+const SESSION = "core.session";
 
 const errorLine = () => el("div", { class: "field-error", role: "alert" });
 /** A labelled row like the form's own. */

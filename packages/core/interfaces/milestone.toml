@@ -1,0 +1,14 @@
+id = "core.milestone"
+title = { ru = "Веха", en = "Milestone" }
+
+# A date counted down to: an exam, a launch.
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+
+[[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата", en = "Date" }

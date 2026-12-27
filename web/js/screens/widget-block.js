@@ -49,7 +49,7 @@ export class WidgetBlock {
     this.body = el("div", { class: "widget-body" }, el("p", { class: "text-muted" }, t("loading")));
     const name = block.title || (this.def ? title(this.def.title) : block.widget);
     // Numbers go to a file (docs/027): metrics, or plan and fact.
-    const numbers = Boolean(this.def?.series?.length) || this.def?.widget_kind === "today.plan";
+    const numbers = Boolean(this.def?.series?.length) || this.def?.widget_kind === "core.task_plan";
     const saveLabel = t("export_block");
     const saveButton = numbers ? el("button", { type: "button", class: "btn btn-ghost btn-icon btn-small widget-save", title: saveLabel, "aria-label": `${saveLabel}: ${name}`, onclick: () => this.save() }, icon("download")) : null;
     this.node = el("section", { class: `widget span-${Math.min(4, Math.max(1, block.width ?? 2))}`, "aria-label": name }, el("header", { class: "widget-head" }, el("h2", { class: "widget-title" }, name), this.toolsNode, saveButton), this.body);

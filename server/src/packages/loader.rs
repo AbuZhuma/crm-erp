@@ -227,6 +227,9 @@ impl Loader {
         if f.fields.is_empty() {
             return Err("an interface needs at least one field".into());
         }
+        for field in &f.fields {
+            self.check_i18n(path, &format!("fields.{}.title", field.id), &field.title);
+        }
         self.reg.interfaces.insert(
             id.to_string(),
             Interface {

@@ -1,0 +1,34 @@
+id = "core.review_item"
+title = { ru = "Пункт повторения", en = "Review item" }
+
+# Reviewed after 1, 3, 7, 14 and 30 days; three right answers in a row close it.
+
+[[fields]]
+id = "day"
+type = "core.date"
+title = { ru = "День", en = "Day" }
+
+[[fields]]
+id = "topic_ref"
+type = "core.ref"
+title = { ru = "Пункт потока", en = "Track item" }
+
+[[fields]]
+id = "test"
+type = "core.ref"
+title = { ru = "Проверка", en = "Check" }
+
+[[fields]]
+id = "next_review"
+type = "core.date"
+title = { ru = "Повторить", en = "Next review" }
+
+[[fields]]
+id = "streak"
+type = "core.integer"
+title = { ru = "Верно подряд", en = "Right in a row" }
+
+[[fields]]
+id = "fixed"
+type = "core.bool"
+title = { ru = "Закрыт", en = "Closed" }

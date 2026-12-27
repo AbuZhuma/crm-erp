@@ -1,0 +1,25 @@
+id = "core.task"
+title = { ru = "Дело по расписанию", en = "Scheduled task" }
+
+# Something done on certain days, at a time or at any time of the day. «Сегодня» and the
+# day plan show the tasks of a day; a report of the day marks one done.
+
+[[fields]]
+id = "title"
+type = "core.text"
+title = { ru = "Название", en = "Title" }
+
+[[fields]]
+id = "repeat"
+type = "core.repeat"
+title = { ru = "Повторение", en = "Repeat" }
+
+[[fields]]
+id = "start"
+type = "core.time"
+title = { ru = "Начало", en = "Start" }
+
+[[fields]]
+id = "end"
+type = "core.time"
+title = { ru = "Конец", en = "End" }

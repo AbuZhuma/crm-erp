@@ -133,6 +133,8 @@ pub static STRINGS: Strings = Strings {
     wiki_group_process: "Процессы",
     wiki_fields: "Поля",
     wiki_field_id: "Код",
+    wiki_field_title: "Название",
+    wiki_optional: "необязательное",
     wiki_field_type: "Тип",
     wiki_ops: "Операции фильтра",
     wiki_kind_access: "Права",

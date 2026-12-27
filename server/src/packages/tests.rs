@@ -197,22 +197,55 @@ fn dependency_cycles() {
     f.expect("dependency cycle");
 }
 
+const NAMED: &str = "id = \"a.named\"\ntitle = { ru = \"И\", en = \"N\" }\n[[fields]]\nid = \"name\"\ntype = \"core.text\"\ntitle = { ru = \"Имя\", en = \"Name\" }\n[[fields]]\nid = \"hint\"\ntype = \"core.long_text\"\ntitle = { ru = \"Подсказка\", en = \"Hint\" }\noptional = true\n";
+
+/// A package with the interface `a.named` and the schema `a.item` implementing it, with
+/// one more field of the schema.
+fn named(field: &str) -> Fixture {
+    let f = Fixture::new("interface");
+    f.write("a/interfaces/named.toml", NAMED);
+    f.wiki("a", "named");
+    let schema = schema_with(field).replace(
+        "title = { ru = \"Предмет\"",
+        "implements = [\"a.named\"]\ntitle = { ru = \"Предмет\"",
+    );
+    f.write("a/schemas/item.toml", &schema);
+    f
+}
+
 #[test]
 fn interfaces_are_enforced() {
-    let f = Fixture::new("interface");
+    let ok = "id = \"other\"\ntype = \"core.text\"\ntitle = { ru = \"Д\", en = \"O\" }";
+    // An optional field may be missing.
+    assert_eq!(named(ok).errors(), Vec::<String>::new());
+    // A required one must have its type.
+    let f = named(ok);
     f.write(
         "a/interfaces/named.toml",
-        "id = \"a.named\"\ntitle = { ru = \"И\", en = \"N\" }\n[[fields]]\nid = \"name\"\ntype = \"core.long_text\"\n",
-    );
-    f.wiki("a", "named");
-    f.write(
-        "a/schemas/item.toml",
-        &SCHEMA_ITEM.replace(
-            "title = { ru = \"Предмет\"",
-            "implements = [\"a.named\"]\ntitle = { ru = \"Предмет\"",
-        ),
+        &NAMED.replacen("core.text", "core.long_text", 1),
     );
     f.expect("needs field `name` of type `core.long_text`, not `core.text`");
+    // A field under another code plays an optional one by its role, with the same type.
+    let role = "id = \"tip\"\ntype = \"core.long_text\"\ntitle = { ru = \"С\", en = \"T\" }\nrole = \"hint\"";
+    assert_eq!(named(role).errors(), Vec::<String>::new());
+    named(&role.replace("core.long_text", "core.text"))
+        .expect("needs field `hint` of type `core.long_text`, not `core.text`");
+    named(&role.replace("\"hint\"", "\"nope\"")).expect("role `nope` is no optional field");
+    named(&role.replace("\"hint\"", "\"name\"")).expect("role `name` is no optional field");
+    // An interface field is described, its options belong to choices.
+    let f = named(ok);
+    f.write(
+        "a/interfaces/named.toml",
+        &format!("{NAMED}options = [{{ id = \"x\", title = {{ ru = \"X\", en = \"X\" }} }}]\n"),
+    );
+    f.expect("options belong to choice fields");
+    let f = named(ok);
+    f.write(
+        "a/interfaces/named.toml",
+        &NAMED.replace("title = { ru = \"Имя\", en = \"Name\" }\n", ""),
+    );
+    // The schema then fails too: its interface is gone.
+    assert!(f.errors()[0].contains("missing field `title`"));
 }
 
 #[test]

@@ -1,5 +1,5 @@
 //! The stopwatch (docs/027): a member starts it at a task or with just a direction, and
-//! stopping it writes a session — a record of a table that implements `today.session` —
+//! stopping it writes a session — a record of a table that implements `core.session` —
 //! and, if asked, marks the task done for the day, all in one command. The start is kept
 //! on the server, so it outlives a reload and shows on every tab. One per member and
 //! workspace. It knows no package: tables are found by their interfaces.
@@ -20,7 +20,7 @@ use crate::error::ApiError;
 use crate::fields::{format_datetime, I18n};
 use crate::packages::Schema;
 
-pub const SESSION: &str = "today.session";
+pub const SESSION: &str = "core.session";
 /// The interface's own fields: the stopwatch sets them; others come from the person or
 /// the task.
 const OWN: &[&str] = &["task", "start", "end", "duration"];

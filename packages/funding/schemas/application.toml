@@ -1,6 +1,6 @@
 id = "funding.application"
 title = { ru = "Заявка на финансирование", en = "Funding application" }
-implements = ["today.deadline"]
+implements = ["core.deadline"]
 
 [[fields]]
 id = "title"

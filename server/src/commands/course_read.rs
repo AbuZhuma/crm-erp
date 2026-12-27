@@ -14,14 +14,14 @@ use super::today::COUNTDOWN;
 use super::{Caller, Env};
 use crate::error::ApiError;
 
-pub const TOPIC: &str = "course.topic";
-pub const WEEK: &str = "course.week";
-pub const SLOT: &str = "course.slot";
-pub const TEST: &str = "course.test";
-pub const MISTAKE: &str = "course.mistake";
-pub const PRACTICE: &str = "course.practice";
+pub const TOPIC: &str = "core.track_item";
+pub const WEEK: &str = "core.period";
+pub const SLOT: &str = "core.slot";
+pub const TEST: &str = "core.check";
+pub const MISTAKE: &str = "core.review_item";
+pub const PRACTICE: &str = "core.practice";
 
-/// Status options the plan knows (see the interface `course.topic`).
+/// Status options the plan knows (see the interface `core.track_item`).
 pub const CLOSED: &str = "closed";
 pub const RESERVE: &str = "reserve";
 pub const REPEAT: &str = "repeat";

@@ -1,6 +1,6 @@
 id = "study.test"
 title = { ru = "Тест по плану", en = "Plan test" }
-implements = ["course.test", "today.countdown"]
+implements = ["core.check", "core.milestone"]
 
 [[fields]]
 id = "code"

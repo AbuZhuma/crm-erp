@@ -1,0 +1,50 @@
+id = "core.period"
+title = { ru = "Период плана", en = "Plan period" }
+
+# A numbered period of a plan, a week usually: slots and track items name periods by
+# `number`. Notes are shown in the day plan and the calendar.
+
+[[fields]]
+id = "number"
+type = "core.integer"
+title = { ru = "Номер", en = "Number" }
+
+[[fields]]
+id = "start"
+type = "core.date"
+title = { ru = "С", en = "From" }
+
+[[fields]]
+id = "end"
+type = "core.date"
+title = { ru = "По", en = "To" }
+
+[[fields]]
+id = "phase"
+type = "core.choice"
+title = { ru = "Этап", en = "Phase" }
+optional = true
+
+[[fields]]
+id = "note"
+type = "core.long_text"
+title = { ru = "Заметка", en = "Note" }
+optional = true
+
+[[fields]]
+id = "day_note"
+type = "core.text"
+title = { ru = "На каждый день", en = "Every day" }
+optional = true
+
+[[fields]]
+id = "sat_note"
+type = "core.text"
+title = { ru = "Суббота", en = "Saturday" }
+optional = true
+
+[[fields]]
+id = "sun_note"
+type = "core.text"
+title = { ru = "Воскресенье", en = "Sunday" }
+optional = true

@@ -219,11 +219,11 @@ async fn wiki_pages() {
     assert!(index.contains("js/wiki-search.js") && index.contains("class=\"input wiki-search\""));
     // Ready-made things are not in the wiki any more (docs/066).
     assert!(!index.contains("/wiki/notes.") && !index.contains("/wiki/core.any_table"));
-    let page = a.page(Method::GET, "/wiki/today.task").await;
+    let page = a.page(Method::GET, "/wiki/core.task").await;
     assert_eq!(page.status, 200);
     let text = html(&page);
     assert!(
-        text.contains("href=\"/wiki/today.timeline\"")
+        text.contains("href=\"/wiki/core.timeline\"")
             && text.contains("href=\"/wiki#group-interface\"")
     );
     // The text's own heading is left out; the page shows the title once.
@@ -231,7 +231,12 @@ async fn wiki_pages() {
     let atoms = a.page(Method::GET, "/wiki/core.access_atoms").await;
     let atoms = html(&atoms);
     assert!(atoms.contains("Читать записи") && atoms.contains("records.read"));
-    for id in ["core.cards", "core.money", "core.rule_value", "course.day"] {
+    for id in [
+        "core.cards",
+        "core.money",
+        "core.rule_value",
+        "core.day_plan",
+    ] {
         assert_eq!(
             a.page(Method::GET, &format!("/wiki/{id}")).await.status,
             200,

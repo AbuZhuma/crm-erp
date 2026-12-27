@@ -132,6 +132,8 @@ pub static STRINGS: Strings = Strings {
     wiki_group_process: "Processes",
     wiki_fields: "Fields",
     wiki_field_id: "ID",
+    wiki_field_title: "Title",
+    wiki_optional: "optional",
     wiki_field_type: "Type",
     wiki_ops: "Filter operations",
     wiki_kind_access: "Permissions",

@@ -1,6 +1,6 @@
 id = "study.slot"
 title = { ru = "Слот дня", en = "Day slot" }
-implements = ["course.slot"]
+implements = ["core.slot"]
 
 [[fields]]
 id = "title"

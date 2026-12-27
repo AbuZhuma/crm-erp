@@ -137,5 +137,5 @@ export class PageView {
 /** Does a widget count over days, so the page's range applies: metrics, or plan and fact. */
 function countsDays(store, id) {
   const def = store.catalog.widgets.find((w) => w.id === id);
-  return Boolean(def?.series?.length) || def?.widget_kind === "today.plan";
+  return Boolean(def?.series?.length) || def?.widget_kind === "core.task_plan";
 }

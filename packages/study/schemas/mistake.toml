@@ -1,6 +1,6 @@
 id = "study.mistake"
 title = { ru = "Ошибка", en = "Mistake" }
-implements = ["today.dated", "course.mistake"]
+implements = ["core.dated", "core.review_item"]
 
 [[fields]]
 id = "day"

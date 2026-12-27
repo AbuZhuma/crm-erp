@@ -1,6 +1,6 @@
 id = "study.report"
 title = { ru = "Отчёт дня", en = "Day report" }
-implements = ["today.report"]
+implements = ["core.day_report"]
 
 [[fields]]
 id = "task"

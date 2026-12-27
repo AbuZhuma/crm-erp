@@ -75,6 +75,12 @@ export async function mark(w, task, day, fields) {
 /** The value of a field of a record from the day's answer. */
 export const value = (record, id) => record.fields?.[id] ?? record.extra?.[id] ?? null;
 
+/** A record's value of an interface field by code or by role (docs/068). */
+export function roleValue(store, item, code) {
+  const f = store.fieldFor(item.collection, code);
+  return f ? value(item.record, f.id) : null;
+}
+
 /** The table name with its section, when names repeat across sections. */
 export function tableName(store, collId) {
   const c = store.collections.get(collId);

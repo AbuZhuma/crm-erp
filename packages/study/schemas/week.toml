@@ -1,6 +1,6 @@
 id = "study.week"
 title = { ru = "Неделя", en = "Week" }
-implements = ["course.week"]
+implements = ["core.period"]
 
 [[fields]]
 id = "number"
@@ -41,18 +41,21 @@ id = "daily"
 type = "core.text"
 title = { ru = "В день", en = "A day" }
 max_len = 200
+role = "day_note"
 
 [[fields]]
 id = "saturday"
 type = "core.text"
 title = { ru = "Суббота", en = "Saturday" }
 max_len = 300
+role = "sat_note"
 
 [[fields]]
 id = "sunday"
 type = "core.text"
 title = { ru = "Воскресенье", en = "Sunday" }
 max_len = 300
+role = "sun_note"
 
 [[fields]]
 id = "ort_target"

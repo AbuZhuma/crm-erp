@@ -1,6 +1,6 @@
 id = "study.session"
 title = { ru = "Занятие", en = "Session" }
-implements = ["today.session", "course.practice"]
+implements = ["core.session", "core.practice"]
 
 [[fields]]
 id = "task"

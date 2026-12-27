@@ -21,7 +21,7 @@ use crate::metrics::def::FIELD_SERIES;
 use crate::metrics::widget::{shows_metrics, WidgetBlock, WidgetDef, MAX_TITLE};
 use crate::views::PageBlock;
 
-const PLAN: &str = "today.plan";
+const PLAN: &str = "core.task_plan";
 
 pub struct File {
     pub name: String,
