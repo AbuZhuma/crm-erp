@@ -8,6 +8,8 @@ use rusqlite::{params, Connection};
 /// Tables keyed by `workspace_id`, children before parents, so foreign keys hold at
 /// every step. Rule runs and member positions have no `workspace_id`; they go first.
 const OWNED: &[&str] = &[
+    // What was installed here from the marketplace (docs/072): its count of installs drops.
+    "market_installs",
     "files",
     "jobs",
     "stopwatches",

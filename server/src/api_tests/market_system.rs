@@ -164,6 +164,10 @@ async fn home_makes_a_workspace_from_a_space_of_the_collection() {
     );
     let sections = u.get(&format!("/workspaces/{ws}/sections")).await.ok();
     assert_eq!(sections[0]["name"], "Today");
+
+    // A workspace installed from a build is deleted for good like any other.
+    let gone = u.delete(&format!("/workspaces/{ws}"), json!({})).await;
+    assert_eq!(gone.status, 200, "{}", gone.body);
 }
 
 #[tokio::test]
