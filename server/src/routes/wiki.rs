@@ -1,4 +1,4 @@
-//! `/wiki` and `/wiki/{id}`: pages of packages and details (docs/015).
+//! `/wiki` and `/wiki/{id}`: pages of the core's details (docs/015, docs/066).
 
 use askama::Template;
 use axum::{
@@ -10,7 +10,7 @@ use super::{pages, render, Shell};
 use crate::auth::PageUser;
 use crate::error::AppResult;
 use crate::i18n::Locale;
-use crate::wiki::{self, IndexPackage, Page};
+use crate::wiki::{self, IndexGroup, Page};
 use crate::AppState;
 
 #[derive(Template)]
@@ -18,7 +18,7 @@ use crate::AppState;
 struct IndexTpl {
     t: Locale,
     shell: Shell,
-    packages: Vec<IndexPackage>,
+    groups: Vec<IndexGroup>,
 }
 
 #[derive(Template)]
@@ -35,9 +35,9 @@ pub async fn index(
     PageUser(user): PageUser,
     OriginalUri(uri): OriginalUri,
 ) -> AppResult {
-    let packages = wiki::index(&state.registry, &t);
+    let groups = wiki::index(&state.registry, &t);
     let shell = Shell::watched(&state, user, "wiki", uri.path(), t.code).await;
-    render(StatusCode::OK, IndexTpl { t, shell, packages })
+    render(StatusCode::OK, IndexTpl { t, shell, groups })
 }
 
 pub async fn page(

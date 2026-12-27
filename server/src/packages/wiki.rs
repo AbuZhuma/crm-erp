@@ -1,5 +1,5 @@
 //! Wiki texts of packages (docs/004): read from `wiki/ru` and `wiki/en`, then checked so
-//! every package, detail and field type has a text in both languages.
+//! every package, detail, field type and engine part has a text in both languages.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -10,6 +10,7 @@ use super::registry::package_of;
 use crate::fields::{I18n, TYPES};
 use crate::metrics::widget::WIDGET_KINDS;
 use crate::views::VIEW_KINDS;
+use crate::wiki::ENGINE;
 
 impl Loader {
     /// `wiki/ru/<name>.md` and `wiki/en/<name>.md`; `index.md` describes the package.
@@ -85,7 +86,8 @@ impl Loader {
             .iter()
             .map(|(id, _)| *id)
             .chain(VIEW_KINDS.iter().copied())
-            .chain(WIDGET_KINDS.iter().map(|(id, ..)| *id));
+            .chain(WIDGET_KINDS.iter().map(|(id, ..)| *id))
+            .chain(ENGINE.iter().map(|(id, _)| *id));
         for id in code_kinds {
             if self.reg.packages.contains_key(package_of(id)) {
                 needed.push(id.to_string());

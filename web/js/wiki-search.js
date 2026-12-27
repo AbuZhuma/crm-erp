@@ -1,40 +1,35 @@
-// Search on the wiki index (docs/040): hides the details that do not match, then empty
-// groups and packages, and shows the found counts in the package list. «/» puts the
-// cursor in the search, Esc clears it. Without this module the page shows everything.
+// Search on the wiki index (docs/040, docs/066): hides the details that do not match, then
+// empty groups, and shows the found counts in the group list. «/» puts the cursor in the
+// search, Esc clears it. Without this module the page shows everything.
 
 import { matchesWords } from "./core/text-match.js";
 
 const input = document.querySelector(".wiki-search");
 const none = document.querySelector(".wiki-none");
-const packages = [...document.querySelectorAll(".wiki-package")];
-const navLinks = new Map([...document.querySelectorAll(".wiki-nav-list a")].map((a) => [a.dataset.package, a]));
+const groups = [...document.querySelectorAll(".wiki-group")];
+const navLinks = new Map([...document.querySelectorAll(".wiki-nav-list a")].map((a) => [a.dataset.group, a]));
 
 function apply(query) {
   let found = 0;
-  for (const pkg of packages) {
-    // A query that names the package itself shows all of it.
-    const whole = query.trim() !== "" && matchesWords(pkg.querySelector(".wiki-package-title").textContent + " " + pkg.dataset.package, query);
-    let inPackage = 0;
-    for (const group of pkg.querySelectorAll(".wiki-group")) {
-      let inGroup = 0;
-      for (const li of group.querySelectorAll(".wiki-list li")) {
-        const hit = whole || matchesWords(li.textContent, query);
-        li.hidden = !hit;
-        if (hit) inGroup++;
-      }
-      group.hidden = inGroup === 0;
-      inPackage += inGroup;
+  for (const group of groups) {
+    // A query that names the group itself shows all of it.
+    const whole = query.trim() !== "" && matchesWords(group.querySelector(".wiki-group-title").textContent, query);
+    let inGroup = 0;
+    for (const li of group.querySelectorAll(".wiki-list li")) {
+      const hit = whole || matchesWords(li.textContent, query);
+      li.hidden = !hit;
+      if (hit) inGroup++;
     }
-    pkg.hidden = inPackage === 0 && !whole;
-    found += inPackage;
-    const link = navLinks.get(pkg.dataset.package);
+    group.hidden = inGroup === 0;
+    found += inGroup;
+    const link = navLinks.get(group.dataset.group);
     if (link) {
       const count = link.querySelector(".wiki-count");
-      count.textContent = query.trim() ? inPackage : count.dataset.total;
-      link.classList.toggle("is-empty", inPackage === 0);
+      count.textContent = query.trim() ? inGroup : count.dataset.total;
+      link.classList.toggle("is-empty", inGroup === 0);
     }
   }
-  none.hidden = found > 0 || packages.some((p) => !p.hidden);
+  none.hidden = found > 0;
 }
 
 function typing(target) {

@@ -67,14 +67,24 @@ pub enum EventKind {
 }
 
 impl EventKind {
+    pub const ALL: [EventKind; 4] = [
+        EventKind::Created,
+        EventKind::Updated,
+        EventKind::Deleted,
+        EventKind::Transitioned,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            EventKind::Created => "record.created",
+            EventKind::Updated => "record.updated",
+            EventKind::Deleted => "record.deleted",
+            EventKind::Transitioned => "process.transitioned",
+        }
+    }
+
     pub fn parse(s: &str) -> Option<Self> {
-        Some(match s {
-            "record.created" => EventKind::Created,
-            "record.updated" => EventKind::Updated,
-            "record.deleted" => EventKind::Deleted,
-            "process.transitioned" => EventKind::Transitioned,
-            _ => return None,
-        })
+        Self::ALL.into_iter().find(|e| e.name() == s)
     }
 
     /// The journal operation of a record that this event is.

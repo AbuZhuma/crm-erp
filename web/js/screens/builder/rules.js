@@ -11,7 +11,7 @@ import { defaultTargets, ruleStatus, targetChoices, triggerText } from "../../co
 import { openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
-import { actionList, prop, wikiLink } from "./props.js";
+import { actionList, prop } from "./props.js";
 import { detailTitle } from "./names.js";
 
 const RUNS_SHOWN = 10;
@@ -129,7 +129,7 @@ export function ruleProps(b, row) {
   return el(
     "div",
     { class: "props" },
-    el("h3", { class: "props-title" }, wikiLink(row.rule, title(def.title))),
+    el("h3", { class: "props-title" }, title(def.title)),
     prop(t("rule_status"), statusBadge(row)),
     row.stopped ? el("p", { class: "message message-error" }, t("rule_stopped_why", { why: errorText(row.stopped) })) : null,
     prop(t("rule_when"), whenText(b, def, row)),

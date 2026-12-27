@@ -8,8 +8,8 @@
   <nav class="panel wiki-nav" aria-label="{{ t.wiki_all }}">
     <h2 class="wiki-nav-title">{{ t.wiki_all }}</h2>
     <ul class="wiki-nav-list">
-{%- for p in packages %}
-      <li><a href="#pkg-{{ p.id }}" data-package="{{ p.id }}"><span class="wiki-nav-name">{{ p.link.text }}</span> <span class="wiki-count" data-total="{{ p.count }}">{{ p.count }}</span></a></li>
+{%- for g in groups %}
+      <li><a href="#group-{{ g.id }}" data-group="{{ g.id }}"><span class="wiki-nav-name">{{ g.title }}</span> <span class="wiki-count" data-total="{{ g.items.len() }}">{{ g.items.len() }}</span></a></li>
 {%- endfor %}
     </ul>
   </nav>
@@ -17,25 +17,14 @@
     <p class="text-muted wiki-intro">{{ t.wiki_intro }}</p>
     <input class="input wiki-search" type="search" placeholder="{{ t.wiki_search }}" aria-label="{{ t.wiki_search }}" aria-keyshortcuts="/" hidden>
     <p class="text-muted wiki-none" hidden>{{ t.wiki_none }}</p>
-{%- for p in packages %}
-    <section class="panel wiki-package" id="pkg-{{ p.id }}" data-package="{{ p.id }}">
-      <header class="wiki-package-head">
-        <h2 class="wiki-package-title"><a href="{{ p.link.href }}">{{ p.link.text }}</a></h2>
-        <span class="wiki-note">{{ p.link.note }}</span>
-        <p class="wiki-package-desc">{{ p.description }}</p>
-      </header>
-      <div class="wiki-groups">
-{%- for list in p.lists %}
-        <section class="wiki-group">
-          <h3 class="wiki-list-title">{{ list.heading }}</h3>
-          <ul class="wiki-list">
-{%- for item in list.items %}
-            <li title="{{ item.text }} · {{ item.note }}"><a href="{{ item.href }}">{{ item.text }}</a> <span class="wiki-note">{{ item.note }}</span></li>
+{%- for g in groups %}
+    <section class="panel wiki-group" id="group-{{ g.id }}" data-group="{{ g.id }}">
+      <h2 class="wiki-group-title">{{ g.title }}</h2>
+      <ul class="wiki-list wiki-list-cols">
+{%- for item in g.items %}
+        <li title="{{ item.text }} · {{ item.note }}"><a href="{{ item.href }}">{{ item.text }}</a> <span class="wiki-note">{{ item.note }}</span></li>
 {%- endfor %}
-          </ul>
-        </section>
-{%- endfor %}
-      </div>
+      </ul>
     </section>
 {%- endfor %}
   </div>

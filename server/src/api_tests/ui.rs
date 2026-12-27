@@ -196,13 +196,13 @@ async fn wiki_pages() {
     let a = app.user("AZ-00000001").await;
     let index = a.page(Method::GET, "/wiki").await;
     assert_eq!(index.status, 200);
-    assert!(html(&index).contains("href=\"/wiki/notes.notes\""));
-    // The package list on the left points to each package and counts its details.
     let index = html(&index);
+    assert!(index.contains("href=\"/wiki/core.text\""));
+    // The group list on the left points to each group and counts its details.
     let nav = index
-        .split("href=\"#pkg-notes\"")
+        .split("href=\"#group-rule\"")
         .nth(1)
-        .expect("notes in the package list");
+        .expect("rules in the group list");
     let total: usize = nav
         .split("data-total=\"")
         .nth(1)
@@ -210,42 +210,47 @@ async fn wiki_pages() {
         .and_then(|n| n.parse().ok())
         .expect("a count");
     let section = index
-        .split("id=\"pkg-notes\"")
+        .split("id=\"group-rule\"")
         .nth(1)
-        .and_then(|s| s.split("class=\"panel wiki-package\"").next())
-        .expect("the notes package");
-    assert!(total > 0);
+        .and_then(|s| s.split("</section>").next())
+        .expect("the rules group");
+    assert_eq!(total, 5);
     assert_eq!(section.matches("<li title=").count(), total);
     assert!(index.contains("js/wiki-search.js") && index.contains("class=\"input wiki-search\""));
-    let page = a.page(Method::GET, "/wiki/notes.note").await;
+    // Ready-made things are not in the wiki any more (docs/066).
+    assert!(!index.contains("/wiki/notes.") && !index.contains("/wiki/core.any_table"));
+    let page = a.page(Method::GET, "/wiki/today.task").await;
     assert_eq!(page.status, 200);
     let text = html(&page);
-    assert!(text.contains("Заголовок") && text.contains("href=\"/wiki/notes.table\""));
+    assert!(
+        text.contains("href=\"/wiki/today.timeline\"")
+            && text.contains("href=\"/wiki#group-interface\"")
+    );
     // The text's own heading is left out; the page shows the title once.
     assert_eq!(text.matches("<h1").count(), 1);
-    for id in [
-        "core.cards",
-        "notes.notes",
-        "notes.note_form",
-        "core.editor",
-        "core",
-    ] {
+    let atoms = a.page(Method::GET, "/wiki/core.access_atoms").await;
+    let atoms = html(&atoms);
+    assert!(atoms.contains("Читать записи") && atoms.contains("records.read"));
+    for id in ["core.cards", "core.money", "core.rule_value", "course.day"] {
         assert_eq!(
             a.page(Method::GET, &format!("/wiki/{id}")).await.status,
             200,
             "{id}"
         );
     }
-    assert_eq!(a.page(Method::GET, "/wiki/nope.x").await.status, 404);
-    // A process carries its scheme for the page script; other pages load no script.
-    let process_page = a.page(Method::GET, "/wiki/requests.approval").await;
-    let process = html(&process_page);
-    assert!(process.contains("id=\"wiki-graph\"") && process.contains("js/wiki-graph.js"));
-    assert!(
-        process.contains("&#34;initial&#34;:&#34;draft&#34;"),
-        "{process}"
-    );
-    assert!(!text.contains("wiki-graph.js"));
+    for id in [
+        "nope.x",
+        "core",
+        "notes.notes",
+        "notes.note",
+        "requests.approval",
+    ] {
+        assert_eq!(
+            a.page(Method::GET, &format!("/wiki/{id}")).await.status,
+            404,
+            "{id}"
+        );
+    }
     let anon = app.client(crate::testkit::Auth::None);
     assert_eq!(anon.page(Method::GET, "/wiki").await.status, 303);
 }

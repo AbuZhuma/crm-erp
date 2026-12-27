@@ -85,6 +85,13 @@ function remember(pkg, open) {
   localStorage.setItem(OPEN_KEY, JSON.stringify(all));
 }
 
+/** The core detail a palette item is built on, for its «?»: the wiki holds details only. */
+function wikiKind(store, i) {
+  if (i.kind === "view") return store.views.get(i.id)?.view_kind ?? null;
+  if (i.kind === "widget") return store.catalog.widgets.find((w) => w.id === i.id)?.widget_kind ?? null;
+  return null;
+}
+
 function card(b, i) {
   const { store } = b;
   const name = detailTitle(store, i.id);
@@ -95,7 +102,8 @@ function card(b, i) {
     icon(itemIcon(store, i), "pal-icon"),
     el("span", { class: "pal-title" }, name),
   );
-  const wiki = el("a", { class: "btn btn-ghost btn-icon btn-small pal-help", href: `/wiki/${i.id}`, target: "_blank", rel: "noopener", title: t("wiki_open"), "aria-label": `${t("wiki_open")}: ${name}` }, icon("help"));
+  const kind = wikiKind(store, i);
+  const wiki = kind ? el("a", { class: "btn btn-ghost btn-icon btn-small pal-help", href: `/wiki/${kind}`, target: "_blank", rel: "noopener", title: t("wiki_open"), "aria-label": `${t("wiki_open")}: ${name}` }, icon("help")) : null;
   const node = el("li", { class: `pal-item${i.fits ? "" : " is-off"}` }, main, wiki, i.fits ? null : missing(store, i));
   if (i.fits && DRAGGED.has(i.kind)) draggable(node, { start: () => b.dragStarted({ type: "palette", item: i }), label: () => name, onEnd: () => b.dragEnded() });
   return node;

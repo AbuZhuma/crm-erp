@@ -108,7 +108,7 @@ export function widgetProps(b, page, n) {
     "div",
     { class: "props" },
     propsTitle(widgetIcon(def), title(store.catalog.widget_kinds.find((k) => k.id === def?.widget_kind)?.title) || t("kind_widget"), def ? title(def.title) : block.widget),
-    def ? prop(t("kind_widget"), wikiLink(def.id, def.id)) : null,
+    def ? prop(t("kind_widget"), def.id) : null,
     def ? prop(t("widget_kind"), wikiLink(def.widget_kind, title(store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.title) || def.widget_kind)) : null,
     def ? targetsSetting(b, def, block, save) : el("p", { class: "message message-warning" }, t("widget_unknown")),
     def && ownKind(store, def) ? skipSetting(store, def, block, save) : null,

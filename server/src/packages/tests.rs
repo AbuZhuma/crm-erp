@@ -36,6 +36,9 @@ impl Fixture {
                 f.wiki("core", name);
             }
         }
+        for (id, _) in crate::wiki::ENGINE {
+            f.wiki("core", id.trim_start_matches("core."));
+        }
         f.write("a/package.toml", &pkg("a", &["core"]));
         f.wiki("a", "index");
         f.write("a/schemas/item.toml", SCHEMA_ITEM);

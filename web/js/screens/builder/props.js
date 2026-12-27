@@ -39,6 +39,7 @@ export { actionList };
 /** A line "label: value" of the properties. */
 export const prop = (label, ...value) => el("div", { class: "props-row" }, el("span", { class: "props-label" }, label), el("span", { class: "props-value" }, value));
 
+/** A link to a core detail in the wiki (docs/066): kinds of views and widgets. */
 export const wikiLink = (id, text) => el("a", { href: `/wiki/${id}`, target: "_blank", rel: "noopener" }, text);
 
 function collectionProps(b, c) {
@@ -49,7 +50,7 @@ function collectionProps(b, c) {
     "div",
     { class: "props" },
     propsTitle("table", t("collection"), c.name, { b, rename: (name) => renameCollection(app, c.id, name) }),
-    prop(t("kind_schema"), c.own ? t("own_table") : wikiLink(c.schema, title(schema?.title) || c.schema)),
+    prop(t("kind_schema"), c.own ? t("own_table") : title(schema?.title) || c.schema),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
     processList(b, c, schema),
     actionsList(b, c),
@@ -72,7 +73,7 @@ function processList(b, c, schema) {
     const p = processDef(id);
     const field = schema?.fields.find((f) => f.id === p?.field);
     const scheme = p ? el("button", { type: "button", class: "btn btn-ghost btn-small", onclick: async () => (await import("../process-scheme.js")).openProcessScheme(p, field) }, t("graph_scheme")) : null;
-    return el("li", { class: "props-process" }, wikiLink(id, p ? title(p.title) : id), scheme, action(p));
+    return el("li", { class: "props-process" }, p ? title(p.title) : id, scheme, action(p));
   };
   return [
     el("h4", { class: "props-sub" }, t("processes")),

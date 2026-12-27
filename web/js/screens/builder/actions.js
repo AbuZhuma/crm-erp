@@ -11,7 +11,6 @@ import { confirmDialog, openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
 import { detailTitle } from "./names.js";
-import { wikiLink } from "./props.js";
 
 /** The dialog binding the tables of an action or a widget; resolves to the targets, or null. */
 export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm = t("action_attach") } = {}) {
@@ -80,7 +79,7 @@ export function actionsList(b, c) {
   const line = (id, button) => {
     const def = store.actionDefs.get(id);
     const where = def ? el("span", { class: "text-muted" }, t(def.on === "record" ? "action_on_record" : "action_on_table")) : null;
-    return el("li", { class: "props-process" }, wikiLink(id, def ? title(def.title) : id), where, button(def));
+    return el("li", { class: "props-process" }, def ? title(def.title) : id, where, button(def));
   };
   const small = (label, run, ghost) => el("button", { type: "button", class: `btn btn-small${ghost ? " btn-ghost" : ""}`, disabled: !run, onclick: run }, label);
   return [
