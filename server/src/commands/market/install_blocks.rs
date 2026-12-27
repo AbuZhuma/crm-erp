@@ -11,10 +11,12 @@ use super::content::{Content, Slot, BLOCKS};
 use super::install::{last, required, Done, InstallInput};
 use super::reads::seen;
 use crate::commands::access::{self, Need};
+use crate::commands::block_defs::Shown;
 use crate::commands::blocks::collection_fields;
 use crate::commands::{pages, Caller, Env, Journal};
 use crate::db::collections;
 use crate::error::ApiError;
+use crate::packages::Registry;
 use crate::views::PageBlock;
 
 /// The blocks with each slot's table replaced by the caller's.
@@ -97,7 +99,7 @@ pub fn fit(
         .filter(|x| x.archived_at.is_none() && a.sees_collection(&x.id))
         .collect();
     let mut out = Vec::new();
-    for s in c.slots {
+    for s in c.slots.clone() {
         let mut tables = Vec::new();
         for x in &colls {
             if s.in_section && x.section_id != page.section_id {
@@ -107,7 +109,9 @@ pub fn fit(
             let fits = s.fields.iter().all(|f| {
                 have.iter()
                     .any(|h| h.id() == f.id && h.def.type_id == f.type_id)
-            });
+            }) && requires(&env.reg, &c, &s.collection)
+                .iter()
+                .all(|r| env.reg.fits_collection(x, r));
             if fits {
                 tables.push(json!({ "id": x.id, "name": x.name, "section_id": x.section_id }));
             }
@@ -115,4 +119,22 @@ pub fn fit(
         out.push(Fit { slot: s, tables });
     }
     Ok(out)
+}
+
+/// What the widgets of a build ask of the table that stands for `coll`: the schema or
+/// interface each target bound to it requires, as saving the page will check.
+fn requires(reg: &Registry, c: &Content, coll: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for b in &c.blocks {
+        let PageBlock::Widget(w) = b else { continue };
+        let Some(shown) = Shown::of(reg, w) else {
+            continue;
+        };
+        for t in &shown.def.targets {
+            if w.targets.get(&t.key).map(String::as_str) == Some(coll) {
+                out.push(t.requires.clone());
+            }
+        }
+    }
+    out
 }

@@ -165,3 +165,75 @@ async fn home_makes_a_workspace_from_a_space_of_the_collection() {
     let sections = u.get(&format!("/workspaces/{ws}/sections")).await.ok();
     assert_eq!(sections[0]["name"], "Today");
 }
+
+#[tokio::test]
+async fn a_table_is_offered_for_blocks_only_if_their_widgets_take_it() {
+    let app = TestApp::new("market-fit").await;
+    let admin = app.user(MARKET_ADMIN).await;
+    let ws = workspace(&admin, "Study").await;
+    let made = admin
+        .post(
+            &format!("/workspaces/{ws}/sections/from-template"),
+            json!({ "template": "study.direction" }),
+        )
+        .await
+        .ok();
+    let page = made["pages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "Аналитика")
+        .unwrap()
+        .clone();
+    let n = page["blocks"].as_array().unwrap().len();
+    let b = published(
+        &admin,
+        json!({ "workspace": ws, "page": id(&page), "blocks": (0..n).collect::<Vec<_>>() }),
+        "Analytics",
+    )
+    .await;
+
+    // An own table with the fields of sessions, but not the schema the widgets need.
+    let sec = id(&admin
+        .post(
+            &format!("/workspaces/{ws}/sections"),
+            json!({ "name": "SAT" }),
+        )
+        .await
+        .ok());
+    let mut own = table(&admin, &ws, &sec, "Own sessions").await;
+    for i in ["core.session", "core.practice"] {
+        own = admin
+            .post(
+                &format!("/workspaces/{ws}/collections/{}/interfaces", id(&own)),
+                json!({ "interface": i, "revision": own["revision"] }),
+            )
+            .await
+            .ok();
+    }
+    let fit = admin
+        .get(&format!(
+            "/market/builds/{}/fit?workspace={ws}&page={}",
+            id(&b),
+            id(&page)
+        ))
+        .await
+        .ok();
+    let sessions = fit
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["schema"] == "study.session")
+        .unwrap();
+    let offered: Vec<&str> = sessions["tables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        offered,
+        ["Занятия"],
+        "the own table is not offered: saving would refuse it"
+    );
+}
