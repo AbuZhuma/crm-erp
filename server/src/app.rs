@@ -152,6 +152,11 @@ pub fn router(state: AppState) -> Router {
         .route("/api/docs", get(routes::pages::api_docs))
         .route("/wiki", get(routes::wiki::index))
         .route("/wiki/{id}", get(routes::wiki::page))
+        .route("/market", get(routes::market::list))
+        .route("/market/b/{id}", get(routes::market::build))
+        .route("/market/mine", get(routes::market::mine))
+        .route("/market/admin", get(routes::market::admin))
+        .route("/collection", get(routes::market::collection))
         .fallback(routes::pages::not_found)
         .layer(header(header::CACHE_CONTROL, "private, no-cache"));
 

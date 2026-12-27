@@ -52,6 +52,12 @@ const KNOWN = {
   no_session_table: "err_sw_no_table",
   invalid_duration: "err_sw_duration",
   not_on_day: "err_not_on_day",
+  not_publisher: "err_not_publisher",
+  names_outside: "err_names_outside",
+  target_missing: "err_target_missing",
+  no_category: "err_no_category",
+  kind_differs: "err_kind_differs",
+  not_published: "err_not_published",
 };
 
 export function errorText(err) {

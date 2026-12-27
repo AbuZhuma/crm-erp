@@ -5,6 +5,8 @@
 {%- endif %}
     <div class="topbar-fill"></div>
     <nav class="topbar-links">
+      <a href="/market"{% if shell.active == "market" %} class="is-active"{% endif %}>{{ t.nav_market }}</a>
+      <a href="/collection"{% if shell.active == "collection" %} class="is-active"{% endif %}>{{ t.nav_collection }}</a>
       <a href="/invitations"{% if shell.active == "invitations" %} class="is-active"{% endif %}>{{ t.nav_invitations }}</a>
       <a href="/api/docs"{% if shell.active == "api" %} class="is-active"{% endif %}>{{ t.nav_api }}</a>
       <a href="/wiki"{% if shell.active == "wiki" %} class="is-active"{% endif %}>{{ t.nav_wiki }}</a>

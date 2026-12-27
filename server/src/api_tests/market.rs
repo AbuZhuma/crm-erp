@@ -134,6 +134,7 @@ async fn a_section_is_published_collected_and_installed_as_own_structures() {
         (p["status"].as_str(), p["version"].as_i64()),
         (Some("published"), Some(1))
     );
+    assert_eq!(admin.get(&path).await.ok()["draft_is_new"], false);
 
     // Anyone finds it, by direction, kind and words.
     let found = |q: String| {
@@ -253,9 +254,11 @@ async fn a_section_is_published_collected_and_installed_as_own_structures() {
         )
         .await;
     assert_eq!(wrong.code(), "kind_differs");
+    assert_eq!(admin.get(&path).await.ok()["draft_is_new"], true);
     admin.post(&format!("{path}/publish"), json!({})).await.ok();
     let full = admin.get(&path).await.ok();
     assert_eq!(full["versions"].as_array().unwrap().len(), 2);
+    assert_eq!(full["draft_is_new"], false);
     admin.post(&format!("{path}/hide"), json!({})).await.ok();
     assert!(found(word.clone()).await.is_empty());
     assert_eq!(u.get(&path).await.status, 404);

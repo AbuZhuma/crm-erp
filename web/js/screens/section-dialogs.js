@@ -11,6 +11,8 @@ import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import { nameDialog } from "./workspace-dialogs.js";
 import { createCollection } from "./collection-dialogs.js";
+import { knownRights } from "../market/api.js";
+import { makeBuild } from "../market/make.js";
 
 const label = (text, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control);
 
@@ -197,6 +199,7 @@ export function sectionMenu(app, id) {
     { label: t("move_up"), run: () => step(app, id, -1) },
     { label: t("move_down"), run: () => step(app, id, 1) },
     { label: t("section_move"), run: () => moveDialog(app, id) },
+    knownRights()?.publisher ? { label: t("mk_make"), run: () => makeBuild({ from: { workspace: store.ws.id, section: id }, name: s.name }) } : null,
     "-",
     { label: t("section_archive"), danger: true, run: () => archiveSection(app, id) },
   ];

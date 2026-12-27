@@ -142,6 +142,19 @@ pub fn version_content(conn: &Connection, id: &str, version: i64) -> Result<Opti
         .optional()?)
 }
 
+/// The draft differs from the last published version (or nothing is published yet).
+pub fn draft_is_new(conn: &Connection, id: &str) -> Result<bool> {
+    let same: Option<bool> = conn
+        .prepare_cached(
+            "SELECT b.content = v.content FROM market_builds b
+             JOIN market_build_versions v ON v.build_id = b.id AND v.version = b.version
+             WHERE b.id = ?1",
+        )?
+        .query_row([id], |r| r.get(0))
+        .optional()?;
+    Ok(!same.unwrap_or(false))
+}
+
 pub fn versions(conn: &Connection, id: &str) -> Result<Vec<Version>> {
     let mut stmt = conn.prepare_cached(
         "SELECT version, created_by, created_at FROM market_build_versions

@@ -4,7 +4,7 @@
 // Tabs that do not fit go on a second line, so they are placed by line and by x.
 
 import { el, fill } from "../../core/dom.js";
-import { t } from "../../core/i18n.js";
+import { t, title } from "../../core/i18n.js";
 import { confirmDialog } from "../../ui/dialog.js";
 import { draggable, dropZone } from "../../ui/drag.js";
 import { wrapIndex } from "../../ui/drag-geometry.js";
@@ -12,6 +12,9 @@ import { icon } from "../../ui/icon.js";
 import { menuButton } from "../../ui/menu.js";
 import { archivePage, createPage, updatePage } from "./ops.js";
 import { BLOCK_KINDS, dropBlock, dropItem } from "./place.js";
+import { detailTitle } from "./names.js";
+import { knownRights } from "../../market/api.js";
+import { makeBuild } from "../../market/make.js";
 
 export class PageTabs {
   constructor(b) {
@@ -46,9 +49,22 @@ export class PageTabs {
     };
     return [
       { label: t("rename"), icon: "edit", run: () => this.rename(p.id) },
+      knownRights()?.publisher && p.blocks.length ? { label: t("mk_make_blocks"), icon: "template", run: () => this.makeBuild(p) } : null,
       "-",
       { label: t("page_archive"), icon: "archive", danger: true, run: archive },
     ];
+  }
+
+  /** Some of the page's blocks as a build of the marketplace (docs/072). */
+  makeBuild(p) {
+    const { store } = this.b;
+    const viewLabel = (blk) => {
+      const table = store.collections.get(blk.collection)?.name ?? "";
+      const view = detailTitle(store, blk.view);
+      return view === table ? view : `${table} · ${view}`;
+    };
+    const label = (blk) => (blk.widget || blk.def ? blk.title || title(blk.def?.title) || detailTitle(store, blk.widget) : viewLabel(blk));
+    makeBuild({ from: { workspace: store.ws.id, page: p.id }, name: p.name, blocks: p.blocks, blockLabel: label });
   }
 
   /** A new page, open and with its name ready to be typed. */

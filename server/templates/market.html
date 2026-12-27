@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/controls.css">
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/market.css">
+<script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/market/page.js"></script>{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="market" id="market" data-view="{{ view }}" data-id="{{ id }}" data-version="{{ crate::ASSET_VERSION }}" data-lang="{{ t.code }}">
+  <p class="text-muted">{{ t.ws_loading }}</p>
+  <noscript><p>{{ t.market_noscript }}</p></noscript>
+</div>
+{% endblock %}

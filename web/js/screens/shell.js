@@ -9,6 +9,8 @@ import { Tree } from "../ui/tree.js";
 import { icon } from "../ui/icon.js";
 import { archiveWorkspace, copyWorkspace, deleteWorkspace, exportWorkspace, renameWorkspace } from "./workspace-dialogs.js";
 import { createCategory, createSection, sectionMenu, moveSection, placeTemplate } from "./section-dialogs.js";
+import { knownRights } from "../market/api.js";
+import { makeBuild } from "../market/make.js";
 
 /** The workspace's own pages, folded under one heading so the sections have the room. */
 const SETTINGS = [
@@ -98,6 +100,7 @@ export class Shell {
     if (store.canWorkspace("workspace.export")) {
       items.push({ label: t("ws_export"), run: () => exportWorkspace(this.app) });
       if (!store.archived) items.push({ label: t("ws_copy"), run: () => copyWorkspace(this.app) });
+      if (knownRights()?.publisher) items.push({ label: t("mk_make"), run: () => makeBuild({ from: { workspace: store.ws.id }, name: store.ws.name }) });
     }
     if (store.mine.owner && !store.archived) items.push({ label: t("ws_archive"), danger: true, run: () => archiveWorkspace(this.app) });
     if (store.mine.owner) items.push({ label: t("ws_delete"), danger: true, run: () => deleteWorkspace(this.app) });

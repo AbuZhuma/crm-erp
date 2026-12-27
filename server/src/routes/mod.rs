@@ -3,6 +3,7 @@
 pub mod api;
 pub mod auth;
 pub mod invitations;
+pub mod market;
 pub mod pages;
 pub mod profile;
 pub mod ui;

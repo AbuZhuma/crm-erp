@@ -110,6 +110,8 @@ pub struct Detail {
     pub versions: Vec<Version>,
     /// May the caller change it.
     pub editable: bool,
+    /// The draft has something to publish; told to an editor only.
+    pub draft_is_new: bool,
 }
 
 pub(super) fn own_or_admin(env: &Env, caller: &Caller, b: &Build) -> bool {
@@ -127,6 +129,7 @@ pub fn get(conn: &Connection, env: &Env, caller: &Caller, id: &str) -> Result<De
     let b = seen(conn, env, caller, id)?;
     let editable = own_or_admin(env, caller, &b);
     let versions = market::versions(conn, id)?;
+    let draft_is_new = editable && market::draft_is_new(conn, id)?;
     let card = cards(conn, caller, vec![b])?
         .pop()
         .ok_or_else(|| ApiError::not_found("build"))?;
@@ -134,5 +137,6 @@ pub fn get(conn: &Connection, env: &Env, caller: &Caller, id: &str) -> Result<De
         card,
         versions,
         editable,
+        draft_is_new,
     })
 }

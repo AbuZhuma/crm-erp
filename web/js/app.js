@@ -17,6 +17,7 @@ import { openDb, startOffline } from "./offline/start.js";
 import { styles } from "./ui/styles.js";
 import { registerWorker } from "./offline/register.js";
 import { StopwatchBar } from "./screens/stopwatch.js";
+import { myRights } from "./market/api.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
 
@@ -26,6 +27,8 @@ async function catalog() {
 }
 
 const [, cat, db] = await Promise.all([i18n.load(boot.version, boot.lang), catalog(), openDb(boot)]);
+// Whether «make a build» shows in the menus (docs/072); offline it stays hidden.
+myRights();
 const store = new Store(boot, cat);
 const { copies, outbox } = await startOffline(store, db);
 

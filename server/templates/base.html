@@ -11,6 +11,8 @@
   <nav class="sidebar">
     <a class="sidebar-item{% if shell.active == "home" %} is-active{% endif %}" href="/"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-home"/></svg><span>{{ t.nav_home }}</span></a>
     <a class="sidebar-item{% if shell.active == "profile" %} is-active{% endif %}" href="/profile"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-user"/></svg><span>{{ t.nav_profile }}</span></a>
+    <a class="sidebar-item{% if shell.active == "market" %} is-active{% endif %}" href="/market"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-template"/></svg><span>{{ t.nav_market }}</span></a>
+    <a class="sidebar-item{% if shell.active == "collection" %} is-active{% endif %}" href="/collection"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-folder"/></svg><span>{{ t.nav_collection }}</span></a>
     <a class="sidebar-item{% if shell.active == "invitations" %} is-active{% endif %}" href="/invitations"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-mail"/></svg><span>{{ t.nav_invitations }}</span></a>
     <a class="sidebar-item{% if shell.active == "api" %} is-active{% endif %}" href="/api/docs"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-code"/></svg><span>{{ t.nav_api }}</span></a>
     <a class="sidebar-item{% if shell.active == "wiki" %} is-active{% endif %}" href="/wiki"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-book"/></svg><span>{{ t.nav_wiki }}</span></a>
