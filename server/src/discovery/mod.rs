@@ -8,6 +8,7 @@
 mod actions;
 mod builder;
 mod files;
+mod market;
 mod metrics;
 mod objects;
 mod own_logic;
@@ -272,6 +273,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     let mut tags = vec![
         json!({ "name": "platform", "description": "Account, tokens, workspaces, structure, journal, catalog." }),
         json!({ "name": "access", "description": "Members, invitations, positions, roles, grants and visibility." }),
+        json!({ "name": "market", "description": "The marketplace: directions, builds, your collection, installs, publishers." }),
     ];
     let mut tree = Vec::new();
     platform::add(&mut doc);
@@ -282,6 +284,7 @@ pub fn build(reg: &Registry, public_url: &str, caller: &Caller, scope: &Scope) -
     today::add(&mut doc);
     files::add(&mut doc);
     transfer::add(&mut doc);
+    market::add(&mut doc);
     stopwatch::add(&mut doc);
     rules::add(&mut doc);
     own_logic::add(&mut doc);

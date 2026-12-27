@@ -200,7 +200,7 @@ impl Writer<'_> {
 }
 
 /// The manifest's packages and schema fields, for the collections written.
-fn used(
+pub(crate) fn used(
     env: &Env,
     list: &[Collection],
 ) -> (BTreeMap<String, String>, BTreeMap<String, Vec<FieldSig>>) {

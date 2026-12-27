@@ -159,7 +159,7 @@ pub(super) fn read_by(
         .collect())
 }
 
-fn block_shows(b: &PageBlock, coll_id: &str, field: &str) -> bool {
+pub(crate) fn block_shows(b: &PageBlock, coll_id: &str, field: &str) -> bool {
     match b {
         PageBlock::View(v) => {
             v.collection == coll_id

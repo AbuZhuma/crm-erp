@@ -4,12 +4,15 @@
 
 mod archive;
 mod check;
-mod export;
-mod format;
-mod import;
-mod open;
+pub(crate) mod export;
+pub(crate) mod format;
+pub(crate) mod import;
+mod into;
+pub(crate) mod open;
 mod remap;
 mod values;
+
+pub use into::write_into;
 
 use std::path::PathBuf;
 
@@ -68,7 +71,7 @@ pub async fn export(
 }
 
 /// Who may make a new workspace: like creating one.
-fn may_create(caller: &Caller) -> Result<(), ApiError> {
+pub(crate) fn may_create(caller: &Caller) -> Result<(), ApiError> {
     if caller.read_only {
         return Err(read_only());
     }
@@ -111,7 +114,12 @@ pub async fn import(
     let files_dir = opened.files_dir.clone();
     let env = state.env();
     let done = super::run(state, caller, None, StatusCode::CREATED, move |tx, j, c| {
-        import::write(tx, j, &env, c, &opened, name, &file_name)
+        let from = serde_json::json!({ "loaded_from": {
+            "file": file_name,
+            "name": opened.manifest.name,
+            "exported_at": crate::db::ts::format(opened.manifest.exported_at),
+        } });
+        import::write(tx, j, &env, c, &opened, name, from)
     })
     .await;
     if done.is_err() {

@@ -208,3 +208,13 @@ pub fn start_rules_after(conn: &Connection, ws: &str, seq: i64) -> Result<()> {
     )?;
     Ok(())
 }
+
+/// Rules installed into a workspace that has a journal start reading it after `seq`;
+/// the rules already there go on where they were (docs/072).
+pub fn start_rules_from(conn: &Connection, ids: &[String], seq: i64) -> Result<()> {
+    let mut stmt = conn.prepare_cached("UPDATE rules SET start_seq = ?2 WHERE id = ?1")?;
+    for id in ids {
+        stmt.execute(params![id, seq])?;
+    }
+    Ok(())
+}

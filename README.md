@@ -66,6 +66,7 @@ To check the interface without abuzhuma, use the stand: see [tools/stand/README.
 | `MAX_WORKSPACE_FILES_MB` | `5120` | files per workspace in total |
 | `MAX_OWN_WORKSPACES` | `50` | workspaces one user may own |
 | `MAX_IMPORT_MB` | `2048` | largest workspace file to load |
+| `MARKET_ADMINS` | — | account IDs that administer the marketplace, comma-separated |
 | `RATE_LIMIT_PER_MINUTE` | `1200` | API requests per caller (token or user) per minute |
 | `STATIC_DIR` | `web` | static files |
 | `DEV` | — | `1`: cookies without `Secure`, plain http allowed |

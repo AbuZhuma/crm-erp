@@ -42,6 +42,7 @@ mod journal;
 mod leaving;
 pub mod list;
 pub mod locks;
+pub mod market;
 pub mod members;
 mod metric_query;
 pub mod metrics;
@@ -115,6 +116,8 @@ pub struct Env {
     pub default_timezone: String,
     /// Uploaded files (docs/034).
     pub files: crate::files::Store,
+    /// Accounts that administer the marketplace (docs/072).
+    pub market_admins: Arc<Vec<String>>,
 }
 
 /// Who sends a command or a query.

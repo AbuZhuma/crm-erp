@@ -62,21 +62,7 @@ pub fn open(path: &Path, reg: &Registry, store: &Store, fresh: Fresh) -> Result<
             "damaged: its hash differs from the manifest",
         );
     }
-    let mut ids = Ids::new(&structure.members, &fresh.member);
-    ids.set(&structure.workspace, &fresh.workspace);
-    for (table, rows) in &structure.tables {
-        if !TABLES.contains(&table.as_str()) {
-            p.add(format::STRUCTURE, format!("unknown table `{table}`"));
-            continue;
-        }
-        for (n, row) in rows.iter().enumerate() {
-            let id = row.get("id").and_then(Json::as_str).unwrap_or_default();
-            if ids.fresh(id).is_none() {
-                p.add(format!("{table}.{n}"), "no ID, or the same ID twice");
-            }
-        }
-    }
-    check::structure(reg, &m, &structure, &mut p);
+    let mut ids = new_ids(reg, &m, &structure, &fresh, &mut p);
     let records = record_ids(&mut zip, &m, &mut ids, &mut p);
     let files_dir = store.dir.join(&fresh.workspace);
     if p.is_empty() {
@@ -107,6 +93,59 @@ pub fn open(path: &Path, reg: &Registry, store: &Store, fresh: Fresh) -> Result<
         records,
         parts,
         files_dir,
+        fresh,
+    })
+}
+
+/// New IDs for every entity of the structure, and the structure checked.
+fn new_ids(
+    reg: &Registry,
+    m: &Manifest,
+    structure: &Structure,
+    fresh: &Fresh,
+    p: &mut Problems,
+) -> Ids {
+    let mut ids = Ids::new(&structure.members, &fresh.member);
+    ids.set(&structure.workspace, &fresh.workspace);
+    for (table, rows) in &structure.tables {
+        if !TABLES.contains(&table.as_str()) {
+            p.add(format::STRUCTURE, format!("unknown table `{table}`"));
+            continue;
+        }
+        for (n, row) in rows.iter().enumerate() {
+            let id = row.get("id").and_then(Json::as_str).unwrap_or_default();
+            if ids.fresh(id).is_none() {
+                p.add(format!("{table}.{n}"), "no ID, or the same ID twice");
+            }
+        }
+    }
+    check::structure(reg, m, structure, p);
+    ids
+}
+
+/// A structure without records or files, held in memory: a build of the marketplace
+/// (docs/072), checked as a file's structure is. `fresh` names the workspace it goes
+/// to, which may be one that exists, and the member who installs it.
+pub fn from_structure(
+    reg: &Registry,
+    m: Manifest,
+    structure: Structure,
+    fresh: Fresh,
+) -> Result<Opened, ApiError> {
+    let mut p = Problems::default();
+    check::schemas(reg, &m, &mut p);
+    let ids = new_ids(reg, &m, &structure, &fresh, &mut p);
+    if !p.is_empty() {
+        return Err(p.into_error());
+    }
+    Ok(Opened {
+        path: PathBuf::new(),
+        manifest: m,
+        structure,
+        ids,
+        records: HashMap::new(),
+        parts: HashMap::new(),
+        files_dir: PathBuf::new(),
         fresh,
     })
 }

@@ -29,6 +29,8 @@ pub struct Config {
     pub files: crate::files::Store,
     /// Bytes a workspace file to load may have (docs/046).
     pub max_import: u64,
+    /// Accounts that administer the marketplace (docs/072): IDs, not secrets.
+    pub market_admins: Vec<String>,
 }
 
 fn var(key: &str) -> Option<String> {
@@ -90,6 +92,14 @@ impl Config {
             dev: var("DEV").is_some_and(|v| v == "1"),
             files,
             max_import: mb("MAX_IMPORT_MB", 2048)?,
+            market_admins: var("MARKET_ADMINS")
+                .map(|v| {
+                    v.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
         };
         if !config.dev && !config.public_url.starts_with("https://") {
             bail!("PUBLIC_URL must be https outside DEV=1");

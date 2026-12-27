@@ -14,6 +14,7 @@ mod files;
 mod interfaces;
 mod live;
 mod locks;
+mod market;
 mod me;
 mod members;
 mod metrics;

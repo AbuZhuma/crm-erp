@@ -111,6 +111,7 @@ fn env_of(
         max_own_workspaces: config.max_own_workspaces,
         default_timezone: config.default_timezone.name().to_string(),
         files: config.files.clone(),
+        market_admins: Arc::new(config.market_admins.clone()),
     }
 }
 

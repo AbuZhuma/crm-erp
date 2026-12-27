@@ -15,6 +15,8 @@ pub mod files;
 pub mod forms;
 pub mod grants;
 pub mod jobs;
+pub mod market;
+pub mod market_people;
 pub mod members;
 pub mod metrics;
 mod migrations;

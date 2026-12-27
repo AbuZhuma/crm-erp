@@ -7,7 +7,7 @@ use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
-mod checks;
+pub(crate) mod checks;
 mod interfaces;
 mod retype;
 

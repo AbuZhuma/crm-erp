@@ -323,6 +323,77 @@ const MIGRATIONS: &[&str] = &[
     // 16: own rules (docs/058): the definition, as the JSON of a rule file `{file, def}`;
     // NULL for a rule of a package.
     "ALTER TABLE rules ADD COLUMN def TEXT;",
+    // 17: the marketplace (docs/072): directions, builds with their versions, who may
+    // publish, what was installed where, and each account's collection. A build's content
+    // is a structure without records, as a workspace file keeps it.
+    "CREATE TABLE market_categories (
+         id TEXT PRIMARY KEY,
+         slug TEXT NOT NULL UNIQUE,
+         title TEXT NOT NULL,                  -- JSON {ru, en}
+         position INTEGER NOT NULL,
+         created_at INTEGER NOT NULL,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE TABLE market_builds (
+         id TEXT PRIMARY KEY,
+         kind TEXT NOT NULL,                   -- space, section, blocks
+         category_id TEXT REFERENCES market_categories(id),
+         title TEXT NOT NULL,                  -- JSON {ru, en}
+         description TEXT NOT NULL,            -- JSON {ru, en}, markdown
+         content TEXT NOT NULL,                -- JSON: the draft, published as a version
+         format INTEGER NOT NULL,              -- version of the content's format
+         preview TEXT NOT NULL,                -- JSON summary for cards and search
+         author_user_id TEXT REFERENCES users(public_id), -- NULL: of the system
+         status TEXT NOT NULL,                 -- draft, published, hidden
+         version INTEGER NOT NULL DEFAULT 0,   -- last published; 0 before the first
+         created_at INTEGER NOT NULL,
+         updated_at INTEGER NOT NULL,
+         published_at INTEGER,
+         archived_at INTEGER
+     ) STRICT;
+     CREATE INDEX market_builds_status ON market_builds(status, category_id);
+     CREATE INDEX market_builds_author ON market_builds(author_user_id);
+     CREATE TABLE market_build_versions (
+         build_id TEXT NOT NULL REFERENCES market_builds(id),
+         version INTEGER NOT NULL,
+         content TEXT NOT NULL,
+         preview TEXT NOT NULL,
+         created_by TEXT NOT NULL REFERENCES users(public_id),
+         created_at INTEGER NOT NULL,
+         PRIMARY KEY (build_id, version)
+     ) STRICT;
+     CREATE TABLE market_build_parts (
+         build_id TEXT NOT NULL REFERENCES market_builds(id),
+         part_id TEXT NOT NULL REFERENCES market_builds(id),
+         position INTEGER NOT NULL,
+         PRIMARY KEY (build_id, part_id)
+     ) STRICT;
+     CREATE TABLE market_publishers (
+         user_id TEXT PRIMARY KEY REFERENCES users(public_id),
+         granted_by TEXT NOT NULL,
+         granted_at INTEGER NOT NULL
+     ) STRICT;
+     CREATE TABLE market_installs (
+         id TEXT PRIMARY KEY,
+         build_id TEXT NOT NULL REFERENCES market_builds(id),
+         version INTEGER NOT NULL,
+         workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+         section_id TEXT,
+         installed_by TEXT NOT NULL REFERENCES users(public_id),
+         installed_at INTEGER NOT NULL
+     ) STRICT;
+     CREATE INDEX market_installs_build ON market_installs(build_id);
+     CREATE TABLE market_collection (
+         user_id TEXT NOT NULL REFERENCES users(public_id),
+         build_id TEXT NOT NULL REFERENCES market_builds(id),
+         added_at INTEGER NOT NULL,
+         PRIMARY KEY (user_id, build_id)
+     ) STRICT;
+     INSERT INTO market_categories (id, slug, title, position, created_at) VALUES
+         ('01a2c000-0000-7000-8000-000000000001', 'education', '{\"ru\":\"Образование\",\"en\":\"Education\"}', 0, 0),
+         ('01a2c000-0000-7000-8000-000000000002', 'finance', '{\"ru\":\"Финансы\",\"en\":\"Finance\"}', 1, 0),
+         ('01a2c000-0000-7000-8000-000000000003', 'work', '{\"ru\":\"Работа\",\"en\":\"Work\"}', 2, 0),
+         ('01a2c000-0000-7000-8000-000000000004', 'personal', '{\"ru\":\"Личное\",\"en\":\"Personal\"}', 3, 0);",
 ];
 
 /// A migration written in code.

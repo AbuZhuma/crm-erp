@@ -84,8 +84,12 @@ pub fn config(name: &str) -> Config {
         max_own_workspaces: 50,
         rate_limit_per_minute: 1_000_000,
         dev: true,
+        market_admins: vec![crate::testkit::MARKET_ADMIN.to_string()],
     }
 }
+
+/// The account that administers the marketplace in tests (docs/072).
+pub const MARKET_ADMIN: &str = "AZ-90000001";
 
 /// `accounts_url` that asks [`TestApp::with`] to start the abuzhuma stand-in.
 const MOCK: &str = "mock";

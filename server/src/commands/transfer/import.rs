@@ -65,7 +65,7 @@ fn row(ids: &Ids, table: &str, old: &Row, now: i64) -> Result<Row, String> {
     Ok(out)
 }
 
-fn structure(
+pub(super) fn structure(
     conn: &Connection,
     o: &Opened,
     ws: &str,
@@ -115,8 +115,19 @@ fn files_size(o: &Opened) -> i64 {
 }
 
 /// The data tables of the own tables loaded, made before their records are written.
-fn own_tables(conn: &Connection, env: &Env, ws: &str, p: &mut Problems) -> Result<(), ApiError> {
+/// Only the collections in `only`, when given: a section installed into a workspace
+/// leaves the tables there alone.
+pub(super) fn own_tables(
+    conn: &Connection,
+    env: &Env,
+    ws: &str,
+    only: Option<&HashSet<String>>,
+    p: &mut Problems,
+) -> Result<(), ApiError> {
     for c in collections::list(conn, ws)? {
+        if only.is_some_and(|o| !o.contains(&c.id)) {
+            continue;
+        }
         let Some(own) = &c.own else {
             continue;
         };
@@ -173,12 +184,15 @@ fn records(
         schemas: &schemas,
         files: &files,
     };
-    let file = File::open(&o.path).map_err(|e| anyhow::anyhow!("import file: {e}"))?;
-    let mut zip = ZipArchive::new(file).map_err(|e| anyhow::anyhow!("import file: {e}"))?;
     let mut counts = Counts {
         records: 0,
         cleared: Vec::new(),
     };
+    if o.parts.is_empty() {
+        return Ok(counts);
+    }
+    let file = File::open(&o.path).map_err(|e| anyhow::anyhow!("import file: {e}"))?;
+    let mut zip = ZipArchive::new(file).map_err(|e| anyhow::anyhow!("import file: {e}"))?;
     for old in schemas.keys() {
         let (Some(new), Some(part)) = (o.ids.get(old), o.parts.get(old)) else {
             continue;
@@ -245,7 +259,7 @@ pub fn write(
     caller: &Caller,
     o: &Opened,
     name: String,
-    file_name: &str,
+    from: Json,
 ) -> Result<Imported, ApiError> {
     let fresh = &o.fresh;
     ws_cmd::check_limit(conn, &caller.user.public_id, env.max_own_workspaces)?;
@@ -269,11 +283,6 @@ pub fn write(
         before: None,
         after: Some(json!({ "name": ws.name })),
     };
-    let from = json!({ "loaded_from": {
-        "file": file_name,
-        "name": o.manifest.name,
-        "exported_at": crate::db::ts::format(o.manifest.exported_at),
-    } });
     j.record_with(conn, &ws.id, &fresh.member, entry, Some(from))?;
     let mut p = Problems::default();
     structure(conn, o, &ws.id, j.now, &mut p)?;
@@ -287,7 +296,7 @@ pub fn write(
         );
     }
     if p.is_empty() {
-        own_tables(conn, env, &ws.id, &mut p)?;
+        own_tables(conn, env, &ws.id, None, &mut p)?;
         for m in crate::commands::own_logic::problems(conn, &env.reg, &ws.id)? {
             p.add("own processes, actions and rules", m);
         }

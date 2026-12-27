@@ -7,8 +7,8 @@ use axum::{
 };
 
 use super::{
-    access, actions, builder, catalog, discovery, export, files, interfaces, live, locks, me,
-    members, metrics, org, own_logic, processes, records, rules, stopwatch, structure, today,
+    access, actions, builder, catalog, discovery, export, files, interfaces, live, locks, market,
+    me, members, metrics, org, own_logic, processes, records, rules, stopwatch, structure, today,
     transfer, workspaces,
 };
 use crate::error::ApiError;
@@ -22,6 +22,34 @@ pub fn router() -> Router<AppState> {
         .route("/ws", get(live::connect))
         .route("/tokens", get(me::tokens).post(me::create_token))
         .route("/tokens/{id}", delete(me::revoke_token))
+        .route("/market/me", get(market::me))
+        .route(
+            "/market/categories",
+            get(market::categories).post(market::create_category),
+        )
+        .route("/market/categories/{id}", patch(market::update_category))
+        .route("/market/builds", get(market::list).post(market::create))
+        .route("/market/mine", get(market::mine))
+        .route(
+            "/market/builds/{id}",
+            get(market::get).patch(market::about).delete(market::delete),
+        )
+        .route("/market/builds/{id}/content", put(market::retake))
+        .route("/market/builds/{id}/publish", post(market::publish))
+        .route("/market/builds/{id}/hide", post(market::hide))
+        .route("/market/builds/{id}/show", post(market::show))
+        .route("/market/builds/{id}/install", post(market::install))
+        .route("/market/builds/{id}/fit", get(market::fit))
+        .route("/market/collection", get(market::collection))
+        .route(
+            "/market/collection/{id}",
+            put(market::collect).delete(market::uncollect),
+        )
+        .route("/market/publishers", get(market::publishers))
+        .route(
+            "/market/publishers/{user}",
+            put(market::grant).delete(market::revoke),
+        )
         .route(
             "/workspaces",
             get(workspaces::list).post(workspaces::create),
