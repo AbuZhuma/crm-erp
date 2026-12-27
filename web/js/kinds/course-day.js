@@ -15,7 +15,7 @@ import { dayNav } from "./today-head.js";
 import { taskRows } from "./today-tasks.js";
 import { addTools } from "./today-dated.js";
 import { slotRow, testRow } from "./course-day-rows.js";
-import { deadlines, debts, reviews, rules } from "./course-day-extra.js";
+import { deadlines, debts, panel, reviews, rules } from "./course-day-extra.js";
 
 export async function load(w) {
   const day = pickedDay();
@@ -56,7 +56,8 @@ function progress(p) {
 
 function head(w, p, d) {
   const ahead = d.day > d.today ? el("p", { class: "text-muted today-note" }, t("today_ahead")) : null;
-  return el("div", { class: "course-head" }, el("div", { class: "course-head-row" }, dayNav(w, d), el("div", { class: "course-exams" }, exams(w, p, d))), weekLine(w, p), progress(p), ahead);
+  const left = el("div", { class: "course-head-day" }, dayNav(w, d), weekLine(w, p));
+  return el("div", { class: "course-head" }, el("div", { class: "course-head-row" }, left, el("div", { class: "course-exams" }, exams(w, p, d))), progress(p), ahead);
 }
 
 /** The weekend note of the week, said once: under the first test of the day if any. */
@@ -88,15 +89,8 @@ function groupNode(w, p, d, sec, { g, duties }, note) {
     g.slots.forEach((s) => rows.push(slotRow(w, p, g, s)));
   }
   rows.push(...taskRows(w, d, duties));
-  const time = g?.planned ? el("span", { class: "course-group-time" }, t("course_group_time", { done: hoursText(g.done), planned: hoursText(g.planned) })) : null;
-  return el(
-    "section",
-    { class: "course-group" },
-    el("header", { class: "course-group-head" }, el("h3", { class: "course-group-title" }, name), time),
-    rows.length ? el("ul", { class: "today-tasks" }, rows) : null,
-    g ? reviews(w, g) : null,
-    g ? debts(w, p, g) : null,
-  );
+  const time = g?.planned ? t("course_group_time", { done: hoursText(g.done), planned: hoursText(g.planned) }) : null;
+  return panel(name, time, rows.length ? el("ul", { class: "today-tasks" }, rows) : null, g ? reviews(w, g) : null, g ? debts(w, p, g) : null);
 }
 
 export function draw(w, { p, d }) {

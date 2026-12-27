@@ -63,6 +63,7 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
         "course-calendar",
         Data::Own(&[
             "course.week",
+            "course.slot",
             "course.test",
             "today.deadline",
             "today.countdown",

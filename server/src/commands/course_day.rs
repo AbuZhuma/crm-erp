@@ -20,7 +20,7 @@ use super::widget_blocks::parse_day;
 use super::{Caller, Env};
 use crate::error::ApiError;
 
-const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+pub(super) const WEEKDAYS: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const ALL: &str = "500";
 const MAX_REVIEWS: usize = 30;
 /// Pages of sessions read at most.

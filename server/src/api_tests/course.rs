@@ -328,7 +328,8 @@ async fn a_month_of_the_plan_is_a_calendar() {
         json!({ "number": 9, "start": "2027-03-01", "end": "2027-03-07" }),
     )
     .await;
-    add(&a, &ws, &c.get("IELTS", "study.test"), json!({ "code": "T-2", "title": "IELTS: Диагностика", "date": "2027-01-03", "exam": "ielts", "status": "todo" })).await;
+    add(&a, &ws, &c.get("IELTS", "study.test"), json!({ "code": "T-2", "title": "IELTS: Диагностика", "date": "2027-01-03", "exam": "ielts", "status": "todo", "minutes": 90 })).await;
+    add(&a, &ws, &c.get("ОРТ", "study.slot"), json!({ "title": "Математика", "order": 1, "minutes": 120, "track": "ort_math", "from_week": 1, "to_week": 1, "days": ["mon"], "direction": "ort" })).await;
     add(
         &a,
         &ws,
@@ -367,6 +368,30 @@ async fn a_month_of_the_plan_is_a_calendar() {
         .collect();
     // The test is a countdown too, and shows once, as a test.
     assert_eq!(events, [("test", "2027-01-03"), ("deadline", "2027-01-10")]);
+    // Hours by direction: the slot on the Monday of week 1, the test on its day; days
+    // outside the slot's weeks have none.
+    let days: Vec<(&str, &str, i64)> = m["days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|d| {
+            d["plan"].as_array().unwrap().iter().map(move |h| {
+                (
+                    d["date"].as_str().unwrap(),
+                    h["section"].as_str().unwrap(),
+                    h["secs"].as_i64().unwrap(),
+                )
+            })
+        })
+        .collect();
+    let (ort, ielts) = (c.section("ОРТ"), c.section("IELTS"));
+    assert_eq!(
+        days,
+        [
+            ("2026-12-28", ort.as_str(), 7200),
+            ("2027-01-03", ielts.as_str(), 5400)
+        ]
+    );
     let bad = a
         .get(&format!("/workspaces/{ws}/course/calendar?month=2027-13"))
         .await;

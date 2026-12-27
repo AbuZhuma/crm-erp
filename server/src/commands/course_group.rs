@@ -158,7 +158,7 @@ pub(super) fn group(
 
 /// A slot is on the day when its weeks (if it names any) hold week `n` and its days (if
 /// any) hold the weekday: a slot without weeks goes every week.
-fn applies(r: &Json, n: Option<i64>, weekday: &str) -> bool {
+pub(super) fn applies(r: &Json, n: Option<i64>, weekday: &str) -> bool {
     let weeks = match (int(r, "from_week"), int(r, "to_week")) {
         (None, None) => true,
         (from, to) => n.is_some_and(|n| from.is_none_or(|f| f <= n) && to.is_none_or(|e| e >= n)),

@@ -14,6 +14,16 @@ import { topicName } from "./course-day-rows.js";
 const fmt = (w, iso) => formatDate(iso, w.app.ctx.lang);
 const link = (w, item, text) => el("button", { type: "button", class: "btn-link", onclick: () => w.open(item.record, item.collection) }, text);
 
+/** A part of «День»: a title with its time on a grey strip, and the rows under it. */
+export function panel(title, time, ...body) {
+  return el(
+    "section",
+    { class: "course-group" },
+    el("header", { class: "course-group-head" }, el("h3", { class: "course-group-title" }, title), time ? el("span", { class: "course-group-time" }, time) : null),
+    el("div", { class: "course-group-body" }, body),
+  );
+}
+
 async function review(w, m, right, row) {
   for (const b of row.querySelectorAll("button")) b.disabled = true;
   try {
@@ -73,20 +83,18 @@ function left(days) {
 /** Deadlines of the workspace: those overdue and of the next two weeks. */
 export function deadlines(w, d) {
   if (!d.deadlines.length) return null;
-  return el(
-    "section",
-    { class: "course-group" },
-    el("h3", { class: "course-group-title" }, t("course_deadlines")),
-    el(
-      "ul",
-      { class: "widget-dates" },
-      d.deadlines.map((i) => {
-        const day = value(i.record, "due");
-        const days = day ? daysBetween(d.day, day) : null;
-        return el("li", { class: days !== null && days < 0 ? "is-overdue" : null }, link(w, i, value(i.record, "title") || i.record.id.slice(0, 8)), el("span", { class: "widget-days" }, days === null ? "—" : left(days)), day ? el("span", { class: "text-muted" }, fmt(w, day)) : null);
-      }),
-    ),
-  );
+  const rows = d.deadlines.map((i) => {
+    const day = value(i.record, "due");
+    const days = day ? daysBetween(d.day, day) : null;
+    return el(
+      "li",
+      { class: `course-item course-date${days !== null && days < 0 ? " is-overdue" : ""}` },
+      link(w, i, value(i.record, "title") || i.record.id.slice(0, 8)),
+      el("span", { class: "course-date-left" }, days === null ? "—" : left(days)),
+      el("span", { class: "course-date-day" }, day ? fmt(w, day) : ""),
+    );
+  });
+  return panel(t("course_deadlines"), null, el("ul", { class: "today-list" }, rows));
 }
 
 export function rules(w, p) {

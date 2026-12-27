@@ -131,6 +131,17 @@ function more(w, p, s) {
   return el("details", { class: "course-more" }, el("summary", {}, t("course_more")), lines);
 }
 
+/** Time of a row: what is planned, or done of planned once started. */
+export function timeText(done, planned) {
+  if (done > 0 && done < planned) return t("course_group_time", { done: hoursText(done), planned: hoursText(planned) });
+  return hoursText(planned);
+}
+
+/** The right column of a row: its time, and ▶ or a place kept for it so times line up. */
+function side(time, done, button) {
+  return el("div", { class: "course-side" }, el("span", { class: `course-mins${done ? " is-done" : ""}` }, time), el("span", { class: "course-play" }, button));
+}
+
 export function slotRow(w, p, g, s) {
   const { store } = w.app;
   const r = s.record;
@@ -147,12 +158,12 @@ export function slotRow(w, p, g, s) {
     el(
       "div",
       { class: "today-task-main" },
-      el("div", { class: "today-task-line" }, el("span", { class: "today-task-title course-slot-name" }, name), s.topic ? link(w, s.topic, topicName(s.topic.record), "btn-link course-topic") : null),
+      el("span", { class: "today-task-title" }, name),
+      s.topic ? el("div", { class: "course-topic-line" }, link(w, s.topic, topicName(s.topic.record), "btn-link course-topic")) : null,
       note ? el("p", { class: "today-plan text-muted" }, note) : null,
       more(w, p, s),
     ),
-    el("span", { class: `course-mins${done ? " is-done" : ""}` }, `${Math.round(s.done / 60)} / ${Math.round(planned / 60)} ${t("dur_m")}`),
-    play(w, p, g, s),
+    side(timeText(s.done, planned), done, play(w, p, g, s)),
   );
 }
 
@@ -182,7 +193,7 @@ export function testRow(w, p, x, note) {
   });
   let analyse = null;
   if (done && canMark) {
-    analyse = el("button", { type: "button", class: "btn btn-ghost btn-small", title: t("course_weak_hint") }, t("course_weak"));
+    analyse = el("button", { type: "button", class: "btn btn-small", title: t("course_weak_hint") }, t("course_weak"));
     analyse.addEventListener("click", () => weak(w, x, analyse));
   }
   const minutes = value(r, "minutes");
@@ -190,8 +201,13 @@ export function testRow(w, p, x, note) {
     "li",
     { class: `today-task course-row course-test${done ? " is-done" : ""}` },
     box,
-    el("div", { class: "today-task-main" }, el("div", { class: "today-task-line" }, el("span", { class: "today-badge" }, t("course_test")), link(w, x, name, "btn-link today-task-title")), note ? el("p", { class: "today-plan text-muted" }, note) : null),
-    minutes ? el("span", { class: `course-mins${done ? " is-done" : ""}` }, `${minutes} ${t("dur_m")}`) : null,
-    analyse,
+    el(
+      "div",
+      { class: "today-task-main" },
+      el("div", { class: "today-task-line" }, el("span", { class: "today-badge" }, t("course_test")), link(w, x, name, "btn-link today-task-title")),
+      note ? el("p", { class: "today-plan text-muted" }, note) : null,
+      analyse ? el("div", { class: "course-tools" }, analyse) : null,
+    ),
+    side(minutes ? hoursText(minutes * 60) : "", done, null),
   );
 }
