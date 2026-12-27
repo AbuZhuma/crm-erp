@@ -8,10 +8,12 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value as Json};
 
 mod checks;
+mod interfaces;
 mod retype;
 
 pub(super) use checks::check_target;
 use checks::{choices, first_column, uses};
+pub use interfaces::{check as check_interfaces, declare, undeclare};
 pub use retype::retype;
 
 use super::access::Access;
@@ -262,7 +264,8 @@ pub fn move_to(
 }
 
 /// Store the structure, give the table its new columns, write the journal. Own
-/// processes, actions and rules must still fit the new shape (docs/058); the command
+/// processes, actions and rules (docs/058) and declared interfaces (docs/068) must still
+/// fit the new shape; the command
 /// runs in one transaction, so a refusal here undoes a change of type made before.
 #[allow(clippy::too_many_arguments)]
 fn save(
@@ -279,6 +282,7 @@ fn save(
     let live = own::live_schema(coll, own)
         .ok_or_else(|| ApiError::invalid("invalid_field", "the structure does not build"))?;
     super::own_logic::check_structure(conn, reg, &a.ws.id, live)?;
+    interfaces::check(reg, own)?;
     let schema = own::table_schema(coll, own)
         .ok_or_else(|| ApiError::invalid("invalid_field", "the structure does not build"))?;
     crate::db::schema_sync::sync_own(conn, reg, &schema)?;

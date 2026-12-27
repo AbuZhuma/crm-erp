@@ -53,7 +53,7 @@ pub fn of_metrics(
     }
     for reach in readable_collections(conn, env, caller, ws)? {
         let c = &reach.coll;
-        if c.archived_at.is_some() || !env.reg.fits(&c.schema_id, GOAL) {
+        if c.archived_at.is_some() || !env.reg.fits_collection(c, GOAL) {
             continue;
         }
         let params = [("limit".to_string(), MAX_GOALS.to_string())];

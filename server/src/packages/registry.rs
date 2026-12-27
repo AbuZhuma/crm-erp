@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::manifest::{InterfaceField, TemplateCollection, TemplatePage, TemplateRule};
+use crate::db::collections::Collection;
 use crate::fields::{loose, Field, I18n};
 use crate::metrics::def::MetricDef;
 use crate::metrics::widget::WidgetDef;
@@ -224,11 +225,24 @@ impl Registry {
 
     /// Does a collection of `schema` satisfy `target` (a schema or an interface)? An own
     /// table (docs/056) implements nothing: only its own ID and [`ANY`] fit it.
+    /// Does a schema fit `target`? An own table's interfaces live with its collection, so
+    /// by its ID alone it fits only itself: ask [`Registry::fits_collection`] for those.
     pub fn fits(&self, schema: &str, target: &str) -> bool {
         if super::own::is_own(schema) {
             return schema == target || target == ANY;
         }
         self.schemas.get(schema).is_some_and(|s| s.fits(target))
+    }
+
+    /// Does a collection fit `target`: its schema, or its own structure with the
+    /// interfaces it declares (docs/068)?
+    pub fn fits_collection(&self, c: &Collection, target: &str) -> bool {
+        match &c.own {
+            Some(own) => {
+                c.schema_id == target || target == ANY || own.implements.iter().any(|i| i == target)
+            }
+            None => self.fits(&c.schema_id, target),
+        }
     }
 
     /// Fields that views and forms requiring `target` may name: a schema's own fields, or

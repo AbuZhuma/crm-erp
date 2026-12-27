@@ -11,11 +11,13 @@ title = { ru = "День", en = "Day" }
 [[fields]]
 id = "topic_ref"
 type = "core.ref"
+target = "core.track_item"
 title = { ru = "Пункт потока", en = "Track item" }
 
 [[fields]]
 id = "test"
 type = "core.ref"
+target = "core.check"
 title = { ru = "Проверка", en = "Check" }
 
 [[fields]]

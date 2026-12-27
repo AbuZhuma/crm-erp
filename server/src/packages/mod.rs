@@ -24,6 +24,7 @@ mod widgets;
 mod wiki;
 mod world;
 
+pub use manifest::InterfaceField;
 pub use registry::{Registry, Schema};
 pub use world::World;
 

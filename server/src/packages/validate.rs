@@ -162,6 +162,22 @@ impl Loader {
                 if let Some(m) = interface_options(f) {
                     problems.push((i.id.clone(), format!("field `{}`: {m}", f.id)));
                 }
+                let target_ok = match (&f.target, f.type_id == "core.ref") {
+                    (Some(t), true) => {
+                        self.reg.interfaces.contains_key(t) || self.reg.schemas.contains_key(t)
+                    }
+                    (None, false) => true,
+                    _ => false,
+                };
+                if !target_ok {
+                    problems.push((
+                        i.id.clone(),
+                        format!(
+                            "field `{}`: a reference names a known `target`, others none",
+                            f.id
+                        ),
+                    ));
+                }
             }
         }
         for (id, m) in problems {

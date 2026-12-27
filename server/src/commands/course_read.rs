@@ -101,11 +101,11 @@ pub(super) fn tables(
         if c.archived_at.is_some() {
             continue;
         }
-        if env.reg.fits(&c.schema_id, COUNTDOWN) && !env.reg.fits(&c.schema_id, TEST) {
+        if env.reg.fits_collection(c, COUNTDOWN) && !env.reg.fits_collection(c, TEST) {
             dates.push(c.id.clone());
         }
         for iface in [TOPIC, WEEK, SLOT, TEST, MISTAKE, PRACTICE] {
-            if env.reg.fits(&c.schema_id, iface) {
+            if env.reg.fits_collection(c, iface) {
                 by.entry(iface).or_default().push(c.id.clone());
                 section_of.insert(c.id.clone(), c.section_id.clone());
                 if iface == PRACTICE && reach.create {

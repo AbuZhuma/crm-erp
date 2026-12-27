@@ -90,7 +90,7 @@ pub(super) fn check_targets(
         let c = collections::get(conn, &a.ws.id, id)?
             .filter(|c| c.archived_at.is_none())
             .ok_or_else(|| ApiError::not_found("collection").field(field.clone()))?;
-        if !reg.fits(&c.schema_id, &t.requires) {
+        if !reg.fits_collection(&c, &t.requires) {
             return Err(ApiError::invalid(
                 "target_does_not_fit",
                 format!(

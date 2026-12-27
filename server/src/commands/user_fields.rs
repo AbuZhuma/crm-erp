@@ -55,7 +55,7 @@ pub struct FieldPath<'a> {
     pub field: &'a str,
 }
 
-fn open(
+pub(super) fn open(
     conn: &Connection,
     env: &Env,
     caller: &Caller,

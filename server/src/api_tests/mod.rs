@@ -19,6 +19,7 @@ mod locks;
 mod members;
 mod metrics;
 mod offline;
+mod own_interfaces;
 mod own_pages;
 mod own_processes;
 mod own_retype;

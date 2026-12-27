@@ -141,7 +141,7 @@ pub fn day(
         if c.archived_at.is_some() {
             continue;
         }
-        for (iface, role) in ROLES.iter().filter(|(i, _)| env.reg.fits(&c.schema_id, i)) {
+        for (iface, role) in ROLES.iter().filter(|(i, _)| env.reg.fits_collection(c, i)) {
             out.sources.push(Source {
                 collection: c.id.clone(),
                 role,
@@ -313,7 +313,7 @@ pub fn report(
         ));
     }
     let (t, task) = records::find(conn, &env.reg, &a, &input.task)?;
-    if !env.reg.fits(&t.coll.schema_id, TASK) || task.deleted_at.is_some() {
+    if !env.reg.fits_collection(&t.coll, TASK) || task.deleted_at.is_some() {
         return Err(
             ApiError::invalid("not_a_task", "the record is not a task of «Сегодня»").field("task"),
         );
@@ -388,7 +388,7 @@ fn report_table(
             s.fits(REPORT)
                 && s.field("task")
                     .and_then(|f| f.ty.target())
-                    .is_some_and(|target| env.reg.fits(&tasks.schema_id, target))
+                    .is_some_and(|target| env.reg.fits_collection(tasks, target))
         })
     };
     let mut fit: Vec<Collection> = readable_collections(conn, env, caller, ws)?

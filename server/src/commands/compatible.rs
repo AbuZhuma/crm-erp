@@ -51,7 +51,7 @@ fn needing(
 ) -> Item {
     let lacking: Vec<Missing> = needs
         .iter()
-        .filter(|t| !all.iter().any(|c| reg.fits(&c.schema_id, t)))
+        .filter(|t| !all.iter().any(|c| reg.fits_collection(c, t)))
         .map(|t| missing(reg, t))
         .collect();
     Item {
@@ -73,7 +73,7 @@ fn showing(
 ) -> Item {
     let fit: Vec<String> = here
         .iter()
-        .filter(|c| reg.fits(&c.schema_id, target))
+        .filter(|c| reg.fits_collection(c, target))
         .map(|c| c.id.clone())
         .collect();
     Item {

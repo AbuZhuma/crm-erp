@@ -61,7 +61,7 @@ fn parsed<T: DeserializeOwned>(row: &Row, key: &str, at: &str, p: &mut Problems)
 fn collection(reg: &Registry, m: &Manifest, row: &Row, at: &str, p: &mut Problems) {
     let schema = text(row, "schema_id");
     if own::is_own(schema) {
-        own_table(row, schema, at, p);
+        own_table(reg, row, schema, at, p);
     } else if !m.schemas.contains_key(schema) {
         p.add(at, format!("schema `{schema}` is not in the manifest"));
     }
@@ -95,12 +95,18 @@ fn collection(reg: &Registry, m: &Manifest, row: &Row, at: &str, p: &mut Problem
 }
 
 /// An own table carries its structure in the row; its schema ID must be its own.
-fn own_table(row: &Row, schema: &str, at: &str, p: &mut Problems) {
+/// Its declared interfaces (docs/068) must be of this server and fit the structure.
+fn own_table(reg: &Registry, row: &Row, schema: &str, at: &str, p: &mut Problems) {
     if schema != own::schema_id(text(row, "id")) {
         p.add(at, format!("schema `{schema}` belongs to another table"));
     }
-    if let Err(e) = Own::parse(text(row, "own")) {
-        p.add(format!("{at}.own"), e);
+    match Own::parse(text(row, "own")) {
+        Err(e) => p.add(format!("{at}.own"), e),
+        Ok(o) => {
+            if let Err(e) = crate::commands::own_fields::check_interfaces(reg, &o) {
+                p.add(format!("{at}.own"), e.message);
+            }
+        }
     }
 }
 

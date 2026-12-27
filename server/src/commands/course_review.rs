@@ -57,7 +57,7 @@ pub fn review(
 ) -> Result<Json, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Write)?;
     let (t, rec) = records::find(conn, &env.reg, &a, &input.record)?;
-    if !env.reg.fits(&t.coll.schema_id, MISTAKE) || rec.deleted_at.is_some() {
+    if !env.reg.fits_collection(&t.coll, MISTAKE) || rec.deleted_at.is_some() {
         return Err(
             ApiError::invalid("not_a_mistake", "the record is not a mistake to review")
                 .field("record"),
@@ -113,7 +113,7 @@ pub fn weak(
 ) -> Result<Vec<Weak>, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Write)?;
     let (t, test) = records::find(conn, &env.reg, &a, &input.test)?;
-    if !env.reg.fits(&t.coll.schema_id, TEST) || test.deleted_at.is_some() {
+    if !env.reg.fits_collection(&t.coll, TEST) || test.deleted_at.is_some() {
         return Err(ApiError::invalid("not_a_test", "the record is not a plan test").field("test"));
     }
     // Mistakes of the test by topic, in the order first seen.

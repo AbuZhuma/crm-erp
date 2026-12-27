@@ -67,6 +67,7 @@ mod today_plan;
 pub mod transfer;
 pub use today_plan::plan as today_plan;
 pub mod own_fields;
+pub mod own_interfaces;
 pub mod own_logic;
 pub mod transitions;
 pub mod user_fields;

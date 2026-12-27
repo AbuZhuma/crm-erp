@@ -7,8 +7,9 @@ use axum::{
 };
 
 use super::{
-    access, actions, builder, catalog, discovery, export, files, live, locks, me, members, metrics,
-    org, own_logic, processes, records, rules, stopwatch, structure, today, transfer, workspaces,
+    access, actions, builder, catalog, discovery, export, files, interfaces, live, locks, me,
+    members, metrics, org, own_logic, processes, records, rules, stopwatch, structure, today,
+    transfer, workspaces,
 };
 use crate::error::ApiError;
 use crate::AppState;
@@ -210,6 +211,14 @@ pub fn router() -> Router<AppState> {
         .route(
             &format!("{ws}/collections/{{id}}/fields/{{field}}/type"),
             post(structure::retype_field),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/interfaces"),
+            post(interfaces::declare),
+        )
+        .route(
+            &format!("{ws}/collections/{{id}}/interfaces/{{interface}}"),
+            delete(interfaces::undeclare),
         )
         .route(
             &format!("{ws}/collections/{{id}}/records"),

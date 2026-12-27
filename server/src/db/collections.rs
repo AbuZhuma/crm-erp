@@ -45,6 +45,10 @@ pub struct Own {
     pub removed: Vec<FieldDef>,
     /// The number of the next field ID, `f<n>`: IDs are never used twice.
     pub next: u32,
+    /// Interfaces of the core the table declares (docs/068): their fields carry the
+    /// interface's codes, so the code reading them finds the table like a schema's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub implements: Vec<String>,
 }
 
 impl Own {
@@ -54,12 +58,15 @@ impl Own {
             fields: Json,
             removed: Json,
             next: u32,
+            #[serde(default)]
+            implements: Vec<String>,
         }
         let raw: Raw = serde_json::from_str(json)?;
         Ok(Own {
             fields: parse_defs(&raw.fields.to_string(), true)?,
             removed: parse_defs(&raw.removed.to_string(), true)?,
             next: raw.next,
+            implements: raw.implements,
         })
     }
 }

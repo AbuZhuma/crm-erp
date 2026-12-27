@@ -14,6 +14,7 @@ import { archivePage, attachProcess, detachProcess, updatePage } from "./ops.js"
 import { processDef } from "../../core/processes.js";
 import { ruleProps } from "./rules.js";
 import { actionsList } from "./actions.js";
+import { interfaceList } from "./interfaces.js";
 
 export function drawProps(b) {
   // On the canvas, nothing chosen is the open page.
@@ -52,6 +53,7 @@ function collectionProps(b, c) {
     propsTitle("table", t("collection"), c.name, { b, rename: (name) => renameCollection(app, c.id, name) }),
     prop(t("kind_schema"), c.own ? t("own_table") : title(schema?.title) || c.schema),
     prop(t("records_fields"), String(store.fieldsOf(c.id).length)),
+    interfaceList(b, c),
     processList(b, c, schema),
     actionsList(b, c),
     el("h4", { class: "props-sub" }, t("forms_own")),

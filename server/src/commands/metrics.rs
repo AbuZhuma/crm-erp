@@ -132,7 +132,7 @@ pub fn count(
     a.find_collection(coll_id)?;
     a.require(RECORDS_READ, &Scope::Collection(coll_id.to_string()))?;
     let t = values::load(conn, &env.reg, &a.ws.id, coll_id)?;
-    if !env.reg.fits(&t.coll.schema_id, &def.requires) {
+    if !env.reg.fits_collection(&t.coll, &def.requires) {
         return Err(ApiError::invalid(
             "metric_does_not_fit",
             format!(

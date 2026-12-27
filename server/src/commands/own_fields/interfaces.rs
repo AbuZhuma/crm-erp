@@ -1,0 +1,206 @@
+//! Interfaces of the core on own tables (docs/068). Declaring one gives the table the
+//! interface's required fields under its codes, so «Сегодня», «День» and the calendar
+//! find the table as they find a package schema. While declared, those fields keep their
+//! type and the choices the code knows; taking it back leaves fields and data.
+
+use rusqlite::Connection;
+use serde_json::json;
+
+use super::{own_of, save};
+use crate::commands::access::Access;
+use crate::commands::{values, Journal};
+use crate::db::collections::{Collection, Own};
+use crate::error::ApiError;
+use crate::fields::{Choice, Field, FieldDef, Options, Title};
+use crate::packages::registry::Interface;
+use crate::packages::InterfaceField;
+use crate::packages::Registry;
+use crate::wiki::core_interface;
+
+fn interface<'a>(reg: &'a Registry, id: &str) -> Result<&'a Interface, ApiError> {
+    reg.interfaces
+        .get(id)
+        .filter(|_| core_interface(id))
+        .ok_or_else(|| {
+            ApiError::invalid(
+                "unknown_interface",
+                format!("`{id}` is no interface of the core"),
+            )
+            .field("interface")
+        })
+}
+
+pub fn declare(
+    conn: &Connection,
+    j: &mut Journal,
+    reg: &Registry,
+    a: &Access,
+    t: &values::Target,
+    id: &str,
+) -> Result<Collection, ApiError> {
+    let iface = interface(reg, id)?;
+    let mut own = own_of(&t.coll)?;
+    if own.implements.iter().any(|i| i == id) {
+        return Ok(t.coll.clone());
+    }
+    let mut made = Vec::new();
+    for need in iface.fields.iter().filter(|f| !f.optional) {
+        if give(&mut own, need)? {
+            made.push(need.id.clone());
+        }
+    }
+    own.implements.push(id.to_string());
+    let after = json!({ "interface": id, "fields": made });
+    save(
+        conn,
+        j,
+        reg,
+        a,
+        &t.coll,
+        &own,
+        "interface_add",
+        None,
+        Some(after),
+    )
+}
+
+pub fn undeclare(
+    conn: &Connection,
+    j: &mut Journal,
+    reg: &Registry,
+    a: &Access,
+    t: &values::Target,
+    id: &str,
+) -> Result<Collection, ApiError> {
+    let mut own = own_of(&t.coll)?;
+    let Some(pos) = own.implements.iter().position(|i| i == id) else {
+        return Err(ApiError::not_found("interface"));
+    };
+    own.implements.remove(pos);
+    let before = json!({ "interface": id });
+    save(
+        conn,
+        j,
+        reg,
+        a,
+        &t.coll,
+        &own,
+        "interface_remove",
+        Some(before),
+        None,
+    )
+}
+
+/// The table gets the field an interface needs: it has it already (missing choices are
+/// added), a removed one of that code and type comes back, or a new one is made. `true`
+/// when the field is new or came back.
+fn give(own: &mut Own, need: &InterfaceField) -> Result<bool, ApiError> {
+    if let Some(f) = own.fields.iter_mut().find(|f| f.id == need.id) {
+        same_type(f, need)?;
+        add_choices(f, &need.options);
+        return Ok(false);
+    }
+    if let Some(pos) = own.removed.iter().position(|f| f.id == need.id) {
+        same_type(&own.removed[pos], need)?;
+        let mut f = own.removed.remove(pos);
+        f.required = false;
+        add_choices(&mut f, &need.options);
+        own.fields.push(f);
+        return Ok(true);
+    }
+    own.fields.push(new_field(need)?);
+    Ok(true)
+}
+
+fn same_type(f: &FieldDef, need: &InterfaceField) -> Result<(), ApiError> {
+    if f.type_id == need.type_id {
+        return Ok(());
+    }
+    Err(ApiError::conflict(
+        "field_type_mismatch",
+        format!(
+            "The field `{}` is of type `{}`; the interface needs `{}`.",
+            f.id, f.type_id, need.type_id
+        ),
+    )
+    .details(json!({ "field": f.id, "type": need.type_id })))
+}
+
+fn add_choices(f: &mut FieldDef, needed: &[Choice]) {
+    if needed.is_empty() {
+        return;
+    }
+    let list = f.options.options.get_or_insert_with(Vec::new);
+    for c in needed {
+        if !list.iter().any(|x| x.id == c.id) {
+            list.push(c.clone());
+        }
+    }
+}
+
+/// A field as the interface describes it. A choice without known options is open: its
+/// values come from people (a track, a phase).
+fn new_field(need: &InterfaceField) -> Result<FieldDef, ApiError> {
+    let choice = matches!(need.type_id.as_str(), "core.choice" | "core.multi");
+    let options = Options {
+        options: (choice && !need.options.is_empty()).then(|| need.options.clone()),
+        open: (choice && need.options.is_empty()).then_some(true),
+        target: need.target.clone(),
+        ..Options::default()
+    };
+    let mut def = FieldDef {
+        id: need.id.clone(),
+        type_id: need.type_id.clone(),
+        title: Title::Both(need.title.clone()),
+        required: false,
+        index: false,
+        options,
+    };
+    let made = Field::new(def.clone()).map_err(anyhow::Error::msg)?;
+    def.index = matches!(made.ty.columns(), [c] if c.suffix.is_empty());
+    Ok(def)
+}
+
+/// Every declared interface still fits the structure: its required fields are there with
+/// their type and the choices the code knows (docs/068).
+pub fn check(reg: &Registry, own: &Own) -> Result<(), ApiError> {
+    for id in &own.implements {
+        let iface = interface(reg, id)?;
+        for need in &iface.fields {
+            let Some(f) = own.fields.iter().find(|f| f.id == need.id) else {
+                if need.optional {
+                    continue;
+                }
+                return Err(needed(id, &need.id, "is needed"));
+            };
+            if f.type_id != need.type_id {
+                return Err(needed(
+                    id,
+                    &need.id,
+                    &format!("must be of type `{}`", need.type_id),
+                ));
+            }
+            let have = f.options.options.as_deref().unwrap_or_default();
+            if let Some(c) = need
+                .options
+                .iter()
+                .find(|c| !have.iter().any(|x| x.id == c.id))
+            {
+                return Err(needed(
+                    id,
+                    &need.id,
+                    &format!("must keep the option `{}`", c.id),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn needed(iface: &str, field: &str, what: &str) -> ApiError {
+    ApiError::conflict(
+        "field_in_interface",
+        format!("The field `{field}` {what}: the table declares `{iface}`. Take the interface off first."),
+    )
+    .details(json!({ "interface": iface, "field": field }))
+}

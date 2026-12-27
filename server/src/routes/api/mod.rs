@@ -11,6 +11,7 @@ mod catalog;
 mod discovery;
 mod export;
 mod files;
+mod interfaces;
 mod live;
 mod locks;
 mod me;

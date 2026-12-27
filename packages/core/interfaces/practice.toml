@@ -6,6 +6,7 @@ title = { ru = "Время на пункт потока", en = "Time on a track 
 [[fields]]
 id = "topic_ref"
 type = "core.ref"
+target = "core.track_item"
 title = { ru = "Пункт потока", en = "Track item" }
 
 [[fields]]
@@ -32,4 +33,5 @@ title = { ru = "Длительность", en = "Duration" }
 [[fields]]
 id = "slot"
 type = "core.ref"
+target = "core.slot"
 title = { ru = "Слот дня", en = "Day slot" }

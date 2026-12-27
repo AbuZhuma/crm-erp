@@ -6,6 +6,7 @@ title = { ru = "Отметка дела за день", en = "Task report of a d
 [[fields]]
 id = "task"
 type = "core.ref"
+target = "core.task"
 title = { ru = "Дело", en = "Task" }
 
 [[fields]]

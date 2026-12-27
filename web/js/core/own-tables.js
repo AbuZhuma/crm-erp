@@ -3,5 +3,5 @@
  * own, named like the collection, implementing nothing.
  */
 export function ownSchema(c) {
-  return { id: c.schema, package: "own", title: { ru: c.name, en: c.name }, implements: [], fields: c.own.fields };
+  return { id: c.schema, package: "own", title: { ru: c.name, en: c.name }, implements: c.own.implements ?? [], fields: c.own.fields };
 }

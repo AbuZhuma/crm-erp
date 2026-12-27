@@ -74,7 +74,7 @@ fn check_view(
     let coll = collections::get(conn, ws_id, &b.collection)?
         .filter(|c| c.section_id == section_id)
         .ok_or_else(|| bad(at("collection"), "no such collection in this section"))?;
-    if !reg.fits(&coll.schema_id, &view.requires) {
+    if !reg.fits_collection(&coll, &view.requires) {
         return Err(bad(
             at("view"),
             format!(
@@ -109,7 +109,7 @@ fn check_form(
     at: String,
 ) -> Result<(), ApiError> {
     if let Some(f) = reg.forms.get(form) {
-        return if reg.fits(&coll.schema_id, &f.requires) {
+        return if reg.fits_collection(coll, &f.requires) {
             Ok(())
         } else {
             Err(bad(at, format!("the form needs `{}`", f.requires)))

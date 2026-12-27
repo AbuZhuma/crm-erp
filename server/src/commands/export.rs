@@ -95,7 +95,7 @@ pub fn plan(
                     .reg
                     .views
                     .get(v)
-                    .filter(|view| env.reg.fits(&t.schema.id, &view.requires))
+                    .filter(|view| t.schema.fits(&view.requires))
                     .and_then(|view| view.export.as_ref())
                     .ok_or_else(|| {
                         bad(

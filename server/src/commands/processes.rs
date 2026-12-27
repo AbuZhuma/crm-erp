@@ -70,7 +70,7 @@ pub fn attach(
         env.reg.processes.get(&input.process).ok_or_else(|| {
             ApiError::invalid("unknown_process", "no such process").field("process")
         })?;
-    if !env.reg.fits(&c.schema_id, &p.requires) {
+    if !env.reg.fits_collection(&c, &p.requires) {
         return Err(ApiError::invalid(
             "process_does_not_fit",
             format!(

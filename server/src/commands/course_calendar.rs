@@ -96,7 +96,7 @@ pub fn month(
             continue;
         }
         let read = |params: &[(&str, String)]| rows(conn, env, caller, ws, &c.id, params, 1);
-        if env.reg.fits(&c.schema_id, WEEK) {
+        if env.reg.fits_collection(c, WEEK) {
             let found = read(&[
                 ("f.start", format!("lte:{t}")),
                 ("f.end", format!("gte:{f}")),
@@ -108,7 +108,7 @@ pub fn month(
             }));
         }
         for (iface, field, kind) in sources {
-            if !env.reg.fits(&c.schema_id, iface) {
+            if !env.reg.fits_collection(c, iface) {
                 continue;
             }
             let found = read(&[

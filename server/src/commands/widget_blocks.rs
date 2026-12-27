@@ -94,7 +94,7 @@ pub fn check(
             let Some(c) = collections::get(conn, &a.ws.id, id)? else {
                 return Err(bad(at("skip"), format!("no table `{id}` in the workspace")));
             };
-            if !ifaces.iter().any(|i| reg.fits(&c.schema_id, i)) {
+            if !ifaces.iter().any(|i| reg.fits_collection(&c, i)) {
                 return Err(bad(
                     at("skip"),
                     format!("the widget does not show table `{id}`"),

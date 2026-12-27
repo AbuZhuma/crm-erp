@@ -263,13 +263,13 @@ fn place(
         .into_iter()
         .filter(|r| r.create && r.coll.archived_at.is_none())
         .map(|r| r.coll)
-        .filter(|c| env.reg.fits(&c.schema_id, SESSION))
+        .filter(|c| env.reg.fits_collection(c, SESSION))
         .collect();
     let mut fields = Map::new();
     let coll = match &input.task {
         Some(id) => {
             let (t, task) = records::find(conn, &env.reg, &a, id)?;
-            if !env.reg.fits(&t.coll.schema_id, TASK) || task.deleted_at.is_some() {
+            if !env.reg.fits_collection(&t.coll, TASK) || task.deleted_at.is_some() {
                 return Err(ApiError::invalid(
                     "not_a_task",
                     "the record is not a task of «Сегодня»",
@@ -280,7 +280,7 @@ fn place(
                 env.reg.schema(&c.schema_id).is_some_and(|s| {
                     s.field("task")
                         .and_then(|f| f.ty.target())
-                        .is_some_and(|target| env.reg.fits(&t.coll.schema_id, target))
+                        .is_some_and(|target| env.reg.fits_collection(&t.coll, target))
                 })
             };
             let mut fit: Vec<&Collection> = tables.iter().filter(takes).collect();

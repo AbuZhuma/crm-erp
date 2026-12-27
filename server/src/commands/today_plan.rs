@@ -161,7 +161,7 @@ pub fn plan(
         if c.archived_at.is_some() {
             continue;
         }
-        if env.reg.fits(&c.schema_id, TASK) {
+        if env.reg.fits_collection(c, TASK) {
             for r in all_rows(
                 conn,
                 env,
@@ -188,7 +188,7 @@ pub fn plan(
                 });
             }
         }
-        if env.reg.fits(&c.schema_id, REPORT) && from <= last {
+        if env.reg.fits_collection(c, REPORT) && from <= last {
             let filter = [
                 ("f.day", format!("gte:{from}")),
                 ("f.day", format!("lte:{last}")),

@@ -97,7 +97,7 @@ pub(super) fn attach_checked(
     targets: BTreeMap<String, String>,
     made_here: bool,
 ) -> Result<Collection, ApiError> {
-    if !env.reg.fits(&c.schema_id, &d.requires) {
+    if !env.reg.fits_collection(c, &d.requires) {
         return Err(ApiError::invalid(
             "action_does_not_fit",
             format!(

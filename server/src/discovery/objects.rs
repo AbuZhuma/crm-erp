@@ -86,6 +86,7 @@ pub fn components() -> Json {
             "FieldUpdate": object(json!({ "revision": int(), "title": title, "required": { "type": "boolean" }, "options": { "type": "array", "items": { "type": "object" } } }), &["revision"]),
             "FieldMove": object(json!({ "revision": int(), "position": int() }), &["revision", "position"]),
             "Revision": object(json!({ "revision": int() }), &["revision"]),
+            "InterfaceDeclare": object(json!({ "interface": json!({ "type": "string", "description": "An interface of the core, `core.task` say" }), "revision": int() }), &["interface", "revision"]),
             "RevisionOptional": object(json!({ "revision": int() }), &[]),
             "Change": object(json!({ "seq": int(), "entity": s(), "entity_id": s(), "collection_id": s_null(), "op": s(), "before": {}, "after": {}, "actor": s(), "via": s(), "command_id": s_null(), "at": time() }), &["seq", "entity", "entity_id", "op", "at"]),
             "Lock": object(json!({ "id": s(), "entity": { "type": "string", "enum": ["record", "section"] }, "entity_id": s(), "holder": s(), "since": s(), "expires_at": s() }), &["id", "entity", "entity_id", "holder", "since", "expires_at"]),
