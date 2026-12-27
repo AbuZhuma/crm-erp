@@ -49,6 +49,8 @@ pub fn add(doc: &mut Json) {
             ws(), path_param("id", "Collection ID"),
             text("columns", "Field IDs and @owner, @created_at, @updated_at, comma-separated; every readable field without it"),
             text("view", "A view whose own CSV format to use, e.g. study.words"),
+            text("header", "false: a CSV without the header line, as a block's own format says"),
+            text("separator", "`,` (by default), `;` or `tab`"),
             text("format", "csv (default) or xlsx"),
         ], None, vec![("200".to_string(), json!({ "description": "CSV in UTF-8, or an Excel file", "content": { "text/csv": { "schema": { "type": "string" } }, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { "schema": { "type": "string", "format": "binary" } } } }))]),
     });

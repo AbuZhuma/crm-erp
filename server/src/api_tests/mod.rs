@@ -13,6 +13,7 @@ mod files;
 mod finance;
 mod funding;
 mod jobs;
+mod kept_blocks;
 mod limits;
 mod live;
 mod locks;
@@ -44,3 +45,19 @@ mod transfer_bad;
 mod transfer_trip;
 mod ui;
 mod workspace_delete;
+
+/// Is the block a copy of the ready widget `id`? A placed widget is kept whole in its
+/// block (docs/070), so it is told by the copy the server makes of that widget.
+pub fn copy_of(app: &crate::testkit::TestApp, block: &serde_json::Value, id: &str) -> bool {
+    let probe = serde_json::json!({ "widget": id, "targets": {} });
+    let Ok(b) = serde_json::from_value(probe) else {
+        return false;
+    };
+    match crate::commands::block_defs::keep(&app.state.registry, b) {
+        crate::views::PageBlock::Widget(w) => w
+            .def
+            .and_then(|d| serde_json::to_value(d).ok())
+            .is_some_and(|d| d == block["def"]),
+        crate::views::PageBlock::View(_) => false,
+    }
+}

@@ -33,11 +33,12 @@ export class CollectionView {
    * `onOpen(record, field)`: a row was opened, at the field of the clicked column if any; `onNew()`: "+ record" was pressed. A block of a
    * page also gives `key` (where the setup is kept), `kind` ("core.table" or
    * "core.cards"), `base` (`{ columns, sort }` to start from), `fixed` filters, `badge`
-   * and `first` (`<page>:<n>`, to use the records the server put into the page).
+   * `exportFormat` (the block's own CSV format) and `first` (`<page>:<n>`, to use the
+   * records the server put into the page).
    */
-  constructor(app, collId, { onOpen, onNew, key = `table:${collId}`, kind = "core.table", base = {}, fixed = [], badge = null, first = null, view = null }) {
+  constructor(app, collId, { onOpen, onNew, key = `table:${collId}`, kind = "core.table", base = {}, fixed = [], badge = null, first = null, exportFormat = null }) {
     this.app = app;
-    this.viewId = view;
+    this.exportFormat = exportFormat;
     this.id = collId;
     this.onNew = onNew;
     this.key = key;

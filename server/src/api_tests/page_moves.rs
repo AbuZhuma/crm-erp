@@ -15,8 +15,8 @@ async fn a_block_moves_between_pages_of_a_section() {
     let u = app.user("AZ-00000001").await;
     let (ws, sec, coll) = u.notes(&[]).await;
     let base = format!("/workspaces/{ws}/sections/{sec}/pages");
-    let table = json!({ "view": "notes.table", "collection": coll });
-    let cards = json!({ "view": "notes.cards", "collection": coll });
+    let table = json!({ "view": "core.any_table", "collection": coll });
+    let cards = json!({ "view": "core.any_cards", "collection": coll });
     let a = u
         .post(&base, json!({ "name": "A", "blocks": [table, cards] }))
         .await

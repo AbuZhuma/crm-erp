@@ -3,7 +3,7 @@
 //! substitution of values here; files are read by `packages/rules.rs`, rules are run by
 //! `rules/`.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 use super::schedule::Schedule;
@@ -23,7 +23,8 @@ pub struct Rule {
     pub actions: Vec<Action>,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct RuleTarget {
     pub key: String,
     /// A schema or an interface.

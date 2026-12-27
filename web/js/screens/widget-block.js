@@ -9,6 +9,7 @@ import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
 import { icon } from "../ui/icon.js";
+import { widgetOf } from "../core/blocks.js";
 
 const MIN_GAP = 1000;
 const kinds = new Map();
@@ -33,7 +34,7 @@ export class WidgetBlock {
     this.page = page;
     this.n = n;
     this.block = block;
-    this.def = app.store.catalog.widgets.find((w) => w.id === block.widget) ?? null;
+    this.def = widgetOf(app.store, block);
     // A widget that finds its tables itself (no targets) looks at every change.
     const bound = Object.values(block.targets ?? {});
     this.colls = bound.length ? new Set(bound) : null;

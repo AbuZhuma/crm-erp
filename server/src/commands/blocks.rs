@@ -8,9 +8,9 @@ use super::access::Access;
 use crate::db::collections::{self, Collection};
 use crate::db::forms;
 use crate::error::ApiError;
-use crate::fields::Field;
+use crate::fields::{Field, Title};
 use crate::packages::Registry;
-use crate::views::{Block, Fields, PageBlock, FORM_KIND, MAX_BLOCKS};
+use crate::views::{Block, ExportFormat, Fields, Group, PageBlock, FORM_KIND, MAX_BLOCKS};
 
 pub(super) fn bad(field: String, message: impl Into<String>) -> ApiError {
     ApiError::invalid("invalid_block", message).field(field)
@@ -87,16 +87,70 @@ fn check_view(
         check_form(conn, reg, ws_id, &coll, form, at("form"))?;
     }
     if view.view_kind == FORM_KIND
-        && (b.columns.is_some() || b.sort.is_some() || b.filters.is_some())
+        && (b.columns.is_some()
+            || b.sort.is_some()
+            || b.filters.is_some()
+            || b.badge.is_some()
+            || b.export.is_some())
     {
         return Err(bad(
             format!("blocks.{n}"),
-            "a form block shows no records: no columns, sort or filters",
+            "a form block shows no records: no columns, sort, filters, badge or export",
         ));
     }
-    collection_fields(reg, &coll)?
+    if b.badge.is_some() && view.view_kind != "core.cards" {
+        return Err(bad(at("badge"), "a badge is for cards"));
+    }
+    let fields = collection_fields(reg, &coll)?;
+    fields
         .check_block(b)
-        .map_err(|m| bad(format!("blocks.{n}"), m))
+        .map_err(|m| bad(format!("blocks.{n}"), m))?;
+    if let Some(badge) = &b.badge {
+        fields.check_badge(badge).map_err(|m| bad(at("badge"), m))?;
+    }
+    if let Some(x) = &b.export {
+        check_export(&fields, x).map_err(|m| bad(at("export"), m))?;
+    }
+    if let Some(groups) = &b.groups {
+        if b.form.is_some() {
+            return Err(bad(at("groups"), "a form of its own or `form`, not both"));
+        }
+        check_groups(&fields, groups).map_err(|m| bad(at("groups"), m))?;
+    }
+    Ok(())
+}
+
+/// A CSV format of a block: a title in words, known columns, a separator.
+fn check_export(fields: &Fields, x: &ExportFormat) -> Result<(), String> {
+    if [&x.title.ru, &x.title.en].iter().any(|t| !short_text(t)) {
+        return Err(format!(
+            "title: 1 to {MAX_TEXT} characters in both languages"
+        ));
+    }
+    fields.check_export(x)
+}
+
+/// Groups of a form a block keeps: titles in words, known fields, each once.
+fn check_groups(fields: &Fields, groups: &[Group]) -> Result<(), String> {
+    for (n, g) in groups.iter().enumerate() {
+        let ok = match &g.title {
+            Title::Plain(t) => short_text(t),
+            Title::Both(t) => short_text(&t.ru) && short_text(&t.en),
+        };
+        if !ok {
+            return Err(format!(
+                "group {}: a title of 1 to {MAX_TEXT} characters",
+                n + 1
+            ));
+        }
+    }
+    fields.check_groups(groups)
+}
+
+const MAX_TEXT: usize = 120;
+
+fn short_text(t: &str) -> bool {
+    !t.trim().is_empty() && t.trim() == t && t.chars().count() <= MAX_TEXT
 }
 
 /// A package form that fits the collection, or an own form of the collection.

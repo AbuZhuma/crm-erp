@@ -15,6 +15,7 @@ import { detailTitle, widgetIcon } from "./names.js";
 import { put, removeBlock } from "./place.js";
 import { defaultTargets, targetChoices } from "../../core/rules.js";
 import { QueryForm } from "../analytics-form.js";
+import { metricOf, widgetOf } from "../../core/blocks.js";
 
 const FIELD_SERIES = "core.field_series";
 const PERIODS = ["day", "week", "month", "quarter", "year"];
@@ -26,14 +27,14 @@ const fieldSeriesTarget = (def) => def.series?.find((s) => s.metric === FIELD_SE
 
 /** Does the widget show a series in time, so a period and a range apply to it? */
 function inTime(store, def) {
-  return (def.series ?? []).some((s) => s.metric === FIELD_SERIES || Boolean(store.catalog.metrics.find((m) => m.id === s.metric)?.by?.period));
+  return (def.series ?? []).some((s) => s.metric === FIELD_SERIES || Boolean(metricOf(store, def, s.metric)?.by?.period));
 }
 
 /** Does a range of days apply to what the widget counts? */
 function ranged(store, def) {
   return (def.series ?? []).some((s) => {
     if (s.metric === FIELD_SERIES) return true;
-    const m = store.catalog.metrics.find((x) => x.id === s.metric);
+    const m = metricOf(store, def, s.metric);
     return Boolean(m?.by?.period || m?.by?.part || m?.date || m?.within);
   });
 }
@@ -97,7 +98,7 @@ function patched(block, patch) {
 export function widgetProps(b, page, n) {
   const { store } = b;
   const block = page.blocks[n];
-  const def = defOf(store, block.widget);
+  const def = widgetOf(store, block);
   const save = (patch) => {
     const now = store.pages.get(page.id);
     return now ? setBlock(store, now, n, patch && patched(now.blocks[n], patch)) : Promise.resolve(null);
@@ -108,7 +109,7 @@ export function widgetProps(b, page, n) {
     "div",
     { class: "props" },
     propsTitle(widgetIcon(def), title(store.catalog.widget_kinds.find((k) => k.id === def?.widget_kind)?.title) || t("kind_widget"), def ? title(def.title) : block.widget),
-    def ? prop(t("kind_widget"), def.id) : null,
+    def?.id ? prop(t("kind_widget"), def.id) : null,
     def ? prop(t("widget_kind"), wikiLink(def.widget_kind, title(store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.title) || def.widget_kind)) : null,
     def ? targetsSetting(b, def, block, save) : el("p", { class: "message message-warning" }, t("widget_unknown")),
     def && ownKind(store, def) ? skipSetting(store, def, block, save) : null,

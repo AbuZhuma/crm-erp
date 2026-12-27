@@ -34,6 +34,8 @@ function settingsFit(block, ids) {
   return named.every((id) => ids.has(id) || id.startsWith("@") || id === "created_at" || id === "updated_at");
 }
 
+const KEPT_FORM = "@block";
+
 export function blockProps(b, page, n) {
   const { store, app } = b;
   const block = page.blocks[n];
@@ -59,15 +61,18 @@ export function blockProps(b, page, n) {
       const next = store.collections.get(id);
       const ids = new Set(store.fieldsOf(id).map((f) => f.id));
       const form = block.form && (store.packageForms.has(block.form) ? store.fits(next.schema, store.packageForms.get(block.form).requires) : false);
+      const groups = block.groups?.every((g) => g.fields.every((f) => ids.has(f)));
       const keep = settingsFit(block, ids);
-      save({ collection: id, form: form ? block.form : undefined, columns: keep ? block.columns : undefined, sort: keep ? block.sort : undefined, filters: keep ? block.filters : undefined });
+      save({ collection: id, form: form ? block.form : undefined, groups: groups ? block.groups : undefined, columns: keep ? block.columns : undefined, sort: keep ? block.sort : undefined, filters: keep ? block.filters : undefined });
     },
   });
   const views = [...store.views.values()].filter((v) => coll && store.fits(coll.schema, v.requires));
   const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: v.id })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save(isForm(store.views.get(id)) ? { view: id, columns: undefined, sort: undefined, filters: undefined } : { view: id }) });
   const packageForms = [...store.packageForms.values()].filter((f) => coll && store.fits(coll.schema, f.requires));
-  const formOptions = [...packageForms.map((f) => ({ id: f.id, label: title(f.title), hint: f.id })), ...(coll ? store.formsOf(coll.id) : []).map((f) => ({ id: f.id, label: f.name, hint: t("form_own_short") }))];
-  const formSelect = new Select({ options: formOptions, value: block.form ?? null, label: t("kind_form"), empty: t("form_all_fields"), onChange: (id) => save({ form: id ?? undefined }) });
+  // The form a block keeps (docs/070) stays chosen until another is picked.
+  const kept = block.groups ? [{ id: KEPT_FORM, label: t("form_block") }] : [];
+  const formOptions = [...kept, ...packageForms.map((f) => ({ id: f.id, label: title(f.title), hint: f.id })), ...(coll ? store.formsOf(coll.id) : []).map((f) => ({ id: f.id, label: f.name, hint: t("form_own_short") }))];
+  const formSelect = new Select({ options: formOptions, value: block.groups ? KEPT_FORM : (block.form ?? null), label: t("kind_form"), empty: t("form_all_fields"), onChange: (id) => id !== KEPT_FORM && save({ form: id ?? undefined, groups: undefined }) });
 
   return el(
     "div",

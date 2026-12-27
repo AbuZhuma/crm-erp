@@ -182,6 +182,66 @@ pub struct MetricDef {
     pub date: Option<String>,
 }
 
+/// A metric kept in a widget block (docs/070): what a metric file says, without the
+/// table it needs, since the block's target names one. `id` is what the block's series
+/// and goals call it; a copied metric keeps the ID of its file.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MetricSpec {
+    pub id: String,
+    pub title: I18n,
+    pub value: ValueSpec,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<By>,
+    #[serde(rename = "where", default, skip_serializing_if = "Vec::is_empty")]
+    pub filters: Vec<Filter>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sign: Option<Sign>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<Within>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<Split>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+}
+
+impl MetricSpec {
+    /// A metric of a file as a block keeps it.
+    pub fn of(m: &MetricDef) -> Self {
+        MetricSpec {
+            id: m.id.clone(),
+            title: m.title.clone(),
+            value: m.value.clone(),
+            by: m.by.clone(),
+            filters: m.filters.clone(),
+            sign: m.sign.clone(),
+            within: m.within.clone(),
+            split: m.split.clone(),
+            date: m.date.clone(),
+        }
+    }
+
+    /// The metric to count: over any table, its fields checked against the one counted.
+    pub fn to_def(&self) -> MetricDef {
+        MetricDef {
+            id: self.id.clone(),
+            package: OWN.to_string(),
+            title: self.title.clone(),
+            requires: ANY.to_string(),
+            value: self.value.clone(),
+            by: self.by.clone(),
+            filters: self.filters.clone(),
+            sign: self.sign.clone(),
+            within: self.within.clone(),
+            split: self.split.clone(),
+            date: self.date.clone(),
+        }
+    }
+}
+
+/// The package of what a block keeps itself.
+pub const OWN: &str = "own";
+
 /// What a block chooses for the field series.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

@@ -31,7 +31,10 @@ async fn block(a: &Client<'_>, ws: &str, section: &str, widget: &str) -> (String
         .find(|p| p["name"] == "Время и цели")
         .unwrap();
     let blocks = page["blocks"].as_array().unwrap();
-    let n = blocks.iter().position(|b| b["widget"] == widget).unwrap();
+    let n = blocks
+        .iter()
+        .position(|b| super::copy_of(a.app, b, widget))
+        .unwrap();
     (id(page).to_string(), n)
 }
 

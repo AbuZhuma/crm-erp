@@ -56,8 +56,11 @@ pub fn schemas() -> Json {
     let sort = json!({ "type": "object", "properties": { "field": s(), "dir": { "enum": ["asc", "desc"] } }, "required": ["field", "dir"] });
     let group = json!({ "type": "object", "properties": { "title": s(), "columns": { "type": "integer", "minimum": 1, "maximum": 3 }, "fields": strings() }, "required": ["title", "fields"] });
     json!({
-        "Block": { "type": "object", "description": "A view over a collection of the section. `columns`, `sort` and `filters` replace the view's own; `form`: a package form or an own form of the collection.",
-            "properties": { "view": s(), "collection": s(), "form": s(), "columns": strings(), "sort": sort, "filters": { "type": "array", "items": filter } }, "required": ["view", "collection"] },
+        "Block": { "type": "object", "description": "A view over a collection of the section. `columns`, `sort` and `filters` replace the view's own; `form`: an own form of the collection, or `groups`: a form the block keeps. A ready view or form of a package placed in a new or changed block is copied into it: the block names a view of the core and keeps the settings.",
+            "properties": { "view": s(), "collection": s(), "form": s(), "columns": strings(), "sort": sort, "filters": { "type": "array", "items": filter },
+                "badge": { "type": "string", "description": "Cards: a choice field shown as the card's status" },
+                "export": { "type": "object", "description": "Its own CSV format: title {ru, en}, columns, header (true), separator (`,`, `;` or a tab)" },
+                "groups": { "type": "array", "description": "Groups of its own form: title, columns (1 to 3), fields", "items": { "type": "object" } } }, "required": ["view", "collection"] },
         "Page": { "type": "object", "properties": { "id": s(), "section_id": s(), "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } }, "revision": int(), "created_at": time(), "archived_at": time_null() }, "required": ["id", "section_id", "name", "blocks", "revision"] },
         "PageInput": { "type": "object", "properties": { "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } } }, "required": ["name"] },
         "PageUpdate": { "type": "object", "properties": { "revision": int(), "name": s(), "position": int(), "blocks": { "type": "array", "items": { "oneOf": [reference("Block"), reference("WidgetBlock")] } } }, "required": ["revision"] },

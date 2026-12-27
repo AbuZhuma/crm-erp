@@ -15,6 +15,7 @@ import { processDef } from "../../core/processes.js";
 import { ruleProps } from "./rules.js";
 import { actionsList } from "./actions.js";
 import { interfaceList } from "./interfaces.js";
+import { isWidget } from "../../core/blocks.js";
 
 export function drawProps(b) {
   // On the canvas, nothing chosen is the open page.
@@ -31,7 +32,7 @@ export function drawProps(b) {
 }
 
 function blockPropsOf(b, page, n) {
-  if (page.blocks[n]?.widget) return later(b, "widgets", () => import("./widgets.js"), (m) => m.widgetProps(b, page, n));
+  if (isWidget(page.blocks[n])) return later(b, "widgets", () => import("./widgets.js"), (m) => m.widgetProps(b, page, n));
   return later(b, "blocks", () => import("./block-props.js"), (m) => m.blockProps(b, page, n));
 }
 

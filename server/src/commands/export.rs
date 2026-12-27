@@ -62,7 +62,8 @@ fn bad(code: &'static str, message: impl Into<String>, param: &str) -> ApiError 
 }
 
 /// Parameters: those of the list API (`f.<field>`, `sort`, `deleted`), `columns=a,b` or
-/// `view=<view ID>` for the view's own format, and `format=csv|xlsx`.
+/// `view=<view ID>` for the view's own format, `header=false` and `separator=;|tab` for a
+/// block's own format (docs/070), and `format=csv|xlsx`.
 pub fn plan(
     conn: &Connection,
     env: &Env,
@@ -107,6 +108,21 @@ pub fn plan(
                 wanted = Some(x.columns.clone());
                 header = x.header;
                 separator = x.separator.chars().next().unwrap_or(',');
+            }
+            "header" => {
+                header = match v.as_str() {
+                    "true" => true,
+                    "false" => false,
+                    _ => return Err(bad("invalid_parameter", "true or false", "header")),
+                }
+            }
+            "separator" => {
+                separator = match v.as_str() {
+                    "," => ',',
+                    ";" => ';',
+                    "tab" | "\t" => '\t',
+                    _ => return Err(bad("invalid_parameter", "`,`, `;` or `tab`", "separator")),
+                }
             }
             "format" => {
                 format = match v.as_str() {

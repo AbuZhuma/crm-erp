@@ -51,7 +51,9 @@ pub struct Filter {
 
 /// A block of a section page: a view over a collection, with settings of this place
 /// over the view's own. In a template, `collection` is the template's key of one.
-/// `form`: a package form or a form of the collection; none means every field in order.
+/// `form`: a package form or a form of the collection; `groups`: a form of the block's
+/// own; neither means every field in order. A ready view placed on a page leaves its
+/// settings here, over a view of the core (docs/070).
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Block {
@@ -65,10 +67,18 @@ pub struct Block {
     pub sort: Option<Sort>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filters: Option<Vec<Filter>>,
+    /// Cards only: a choice field shown as the card's status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub badge: Option<String>,
+    /// Its own CSV format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub export: Option<ExportFormat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groups: Option<Vec<Group>>,
 }
 
 /// A block of a page: a view over a collection, or a widget (docs/023). A widget block
-/// is told by its `widget` key; pages saved before widgets read as views.
+/// is told by its `widget` or `def` key; pages saved before widgets read as views.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(untagged)]
 pub enum PageBlock {
@@ -81,7 +91,7 @@ impl<'de> Deserialize<'de> for PageBlock {
         use serde::de::Error;
         let raw = serde_json::Value::deserialize(d)?;
         // Picked by the key, so an error names what is wrong in the block it is.
-        if raw.get("widget").is_some() {
+        if raw.get("widget").is_some() || raw.get("def").is_some() {
             serde_json::from_value(raw)
                 .map(PageBlock::Widget)
                 .map_err(D::Error::custom)
@@ -235,6 +245,17 @@ impl Fields {
             Some(f) if f.def.type_id == "core.choice" => Ok(()),
             Some(_) => Err(format!("badge `{id}` must be a choice field")),
             None => Err(format!("badge: unknown field `{id}`")),
+        }
+    }
+
+    /// A CSV format of a view: known columns and a separator files take.
+    pub fn check_export(&self, x: &ExportFormat) -> Result<(), String> {
+        self.check_columns(&x.columns)
+            .map_err(|e| format!("export: {e}"))?;
+        if SEPARATORS.contains(&x.separator.as_str()) {
+            Ok(())
+        } else {
+            Err("export: separator is `,`, `;` or a tab".into())
         }
     }
 

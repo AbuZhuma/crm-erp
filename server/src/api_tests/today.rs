@@ -126,7 +126,7 @@ async fn a_workspace_starts_from_its_template() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|b| b["widget"] == "study.mistakes_chart")
+        .find(|b| super::copy_of(&app, b, "study.mistakes_chart"))
         .unwrap();
     assert_eq!(chart["targets"]["ort"], s.coll("ОРТ", "study.mistake"));
     assert_eq!(
@@ -137,7 +137,7 @@ async fn a_workspace_starts_from_its_template() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|b| b["widget"] == "study.ort_chart")
+        .find(|b| super::copy_of(&app, b, "study.ort_chart"))
         .unwrap();
     assert_eq!(ort["targets"]["mocks"], s.coll("ОРТ", "study.ort_mock"));
     let data = a
@@ -187,13 +187,9 @@ async fn a_workspace_starts_from_its_template() {
         .post(&from, json!({ "template": "study.overview" }))
         .await
         .ok();
-    let widgets: Vec<&str> = o["pages"][0]["blocks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|b| b["widget"].as_str().unwrap())
-        .collect();
-    assert_eq!(widgets, ["study.ort_chart"], "only the ORT tables exist");
+    let blocks = o["pages"][0]["blocks"].as_array().unwrap();
+    assert_eq!(blocks.len(), 1, "only the ORT tables exist");
+    assert!(super::copy_of(&app, &blocks[0], "study.ort_chart"));
 }
 
 #[tokio::test]
@@ -216,7 +212,7 @@ async fn a_block_of_today_leaves_out_only_the_tables_it_shows() {
         .as_array()
         .unwrap()
         .iter()
-        .position(|b| b["widget"] == "today.records")
+        .position(|b| super::copy_of(&app, b, "today.records"))
         .unwrap();
     let with_skip = |skip: Json| {
         let mut blocks = page["blocks"].clone();
@@ -413,6 +409,15 @@ async fn csv_has_a_format_for_anki_and_no_hidden_fields() {
         anki.body.as_str().unwrap(),
         "'=cmd;\"a;b\";\"one\ntwo\"\r\nubiquitous;вездесущий;\r\n"
     );
+    // The same format as a block keeps it (docs/070): columns, no header, its separator.
+    let kept = a
+        .get(&format!(
+            "{url}?columns=word,translation,example&header=false&separator=;&sort=word"
+        ))
+        .await;
+    assert_eq!(kept.body, anki.body);
+    let r = a.get(&format!("{url}?separator=|")).await;
+    assert_eq!(r.code(), "invalid_parameter");
     // Compressed, as a browser downloads it: the stream ends once.
     let (status, encoding, size) = a.get_gzip(&format!("{url}?view=study.words")).await;
     assert_eq!((status.as_u16(), encoding.as_deref()), (200, Some("gzip")));

@@ -16,6 +16,7 @@ import { setBlock } from "./ops.js";
 import { PageTabs } from "./page-tabs.js";
 import { viewIcon, widgetIcon } from "./names.js";
 import { BLOCK_KINDS, copyBlock, dropBlock, dropItem, formFits, putForm, removeBlock } from "./place.js";
+import { isWidget, widgetOf } from "../../core/blocks.js";
 
 /** The grid's gap in px, as `.pc-grid` sets it. */
 const GAP = 12;
@@ -65,7 +66,7 @@ export class Canvas {
 
   card(page, n, block) {
     const { b } = this;
-    const widget = Boolean(block.widget);
+    const widget = isWidget(block);
     const look = widget ? this.widgetLook(block) : this.tableLook(block);
     const span = widget ? Math.min(4, Math.max(1, block.width ?? 2)) : 4;
     const tools = el(
@@ -111,7 +112,7 @@ export class Canvas {
     const listed = block.columns ?? view?.columns ?? [];
     const columns = (listed.length ? listed : fields.map((f) => f.id)).map(label);
     const filters = (block.filters ?? view?.filters ?? []).length;
-    const form = block.form ? title(store.packageForms.get(block.form)?.title) || store.forms.get(block.form)?.name : null;
+    const form = block.groups ? t("form_block") : block.form ? title(store.packageForms.get(block.form)?.title) || store.forms.get(block.form)?.name : null;
     const facts = [filters ? t("block_filters_n", { n: filters }) : null, form ? t("block_form", { name: form }) : null].filter(Boolean);
     return {
       icon: viewIcon(view),
@@ -128,7 +129,7 @@ export class Canvas {
 
   widgetLook(block) {
     const { store } = this;
-    const def = store.catalog.widgets.find((w) => w.id === block.widget);
+    const def = widgetOf(store, block);
     const kind = store.catalog.widget_kinds.find((k) => k.id === def?.widget_kind);
     const tables = Object.values(block.targets ?? {}).map((id) => store.collections.get(id)?.name).filter(Boolean);
     return {
@@ -179,7 +180,7 @@ export class Canvas {
   async setWidth(pageId, n, width) {
     const page = this.store.pages.get(pageId);
     const block = page?.blocks[n];
-    if (!block?.widget || (block.width ?? 2) === width) return;
+    if (!isWidget(block) || (block.width ?? 2) === width) return;
     const p = await setBlock(this.store, page, n, { ...block, width });
     if (p) this.b.select({ kind: "block", id: p.id, n });
   }
@@ -196,7 +197,7 @@ export class Canvas {
     const focus = (k) => this.grid.querySelector(`.pc-block[data-n="${k}"]`)?.focus();
     if (e.altKey && e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       const block = page.blocks[n];
-      if (block.widget) this.setWidth(page.id, n, Math.min(4, Math.max(1, (block.width ?? 2) + (e.key === "ArrowRight" ? 1 : -1))));
+      if (isWidget(block)) this.setWidth(page.id, n, Math.min(4, Math.max(1, (block.width ?? 2) + (e.key === "ArrowRight" ? 1 : -1))));
     } else if (e.altKey && back && n > 0) dropBlock(b, page.id, n, page, n - 1);
     else if (e.altKey && on && n < count - 1) dropBlock(b, page.id, n, page, n + 2);
     else if (!e.altKey && back) focus(n - 1);

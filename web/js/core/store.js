@@ -241,9 +241,13 @@ export class Store {
     this.emit("forms", f);
   }
 
-  /** Groups of a form, a package one or an own one; null for "every field in order". */
-  formGroups(formId) {
-    return (this.packageForms.get(formId) ?? this.forms.get(formId))?.groups ?? null;
+  /**
+   * Groups of a form: a package one or an own one by ID, or the groups a block keeps
+   * (docs/070); null for "every field in order".
+   */
+  formGroups(form) {
+    if (Array.isArray(form)) return form;
+    return (this.packageForms.get(form) ?? this.forms.get(form))?.groups ?? null;
   }
 
   /** Own forms of a collection again, as the server has them. */

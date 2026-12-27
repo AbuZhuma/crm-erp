@@ -7,6 +7,7 @@ use rusqlite::Connection;
 use serde_json::{json, Value as Json};
 
 use super::access::{self, Access, Need};
+use super::block_defs::Shown;
 use super::goals;
 use super::metrics::{ask_param, count, or_reason, tz_of, Ask};
 use super::widget_blocks::parse_day;
@@ -49,24 +50,20 @@ pub struct Item {
 }
 
 /// A widget block of a page the member sees, and its widget.
-pub fn find<'a>(
+pub fn find(
     conn: &Connection,
-    env: &'a Env,
+    env: &Env,
     a: &Access,
     page_id: &str,
     n: usize,
-) -> Result<(pages::Page, WidgetBlock, &'a WidgetDef), ApiError> {
+) -> Result<(pages::Page, WidgetBlock, Shown), ApiError> {
     let page = pages::get(conn, &a.ws.id, page_id)?
         .filter(|p| a.sees_section(&p.section_id))
         .ok_or_else(|| ApiError::not_found("page"))?;
     let Some(PageBlock::Widget(b)) = page.blocks.get(n).cloned() else {
         return Err(ApiError::not_found("block"));
     };
-    let w = env
-        .reg
-        .widgets
-        .get(&b.widget)
-        .ok_or_else(|| ApiError::not_found("widget"))?;
+    let w = Shown::of(&env.reg, &b).ok_or_else(|| ApiError::not_found("widget"))?;
     Ok((page, b, w))
 }
 
@@ -82,11 +79,12 @@ pub fn block(
 ) -> Result<Json, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Read)?;
     let (_, b, w) = find(conn, env, &a, page_id, n)?;
-    let series: Vec<Json> = items(conn, env, caller, &a, &b, w, params)?
+    let series: Vec<Json> = items(conn, env, caller, &a, &b, &w, params)?
         .into_iter()
         .map(|i| i.json)
         .collect();
-    Ok(json!({ "widget": w.id, "series": series, "lines": lines(&b, w) }))
+    let id = b.widget.as_deref().unwrap_or(&w.def.id);
+    Ok(json!({ "widget": id, "series": series, "lines": lines(&b, &w.def) }))
 }
 
 /// The goal lines of a block: its own values, else the widget's.
@@ -106,9 +104,10 @@ pub fn items(
     caller: &Caller,
     a: &Access,
     b: &WidgetBlock,
-    w: &WidgetDef,
+    shown: &Shown,
     params: &[(String, String)],
 ) -> Result<Vec<Item>, ApiError> {
+    let w = &shown.def;
     let ask = ask_of(b, w, params)?;
     let tz = tz_of(caller);
     let metric_ids: Vec<&str> = w.series.iter().map(|s| s.metric.as_str()).collect();
@@ -126,8 +125,8 @@ pub fn items(
             };
             MetricDef::field_series(fs, ask.period.unwrap_or(Period::Day))
         } else {
-            match env.reg.metrics.get(&s.metric) {
-                Some(m) => m.clone(),
+            match shown.metric(&env.reg, &s.metric) {
+                Some(m) => m,
                 None => continue,
             }
         };

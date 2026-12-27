@@ -8,7 +8,7 @@ use super::loader::{read_toml, Loader};
 use super::manifest::{FormFile, ViewFile};
 use super::registry::{package_of, Form, View};
 use crate::fields::Title;
-use crate::views::{FORM_KIND, SEPARATORS, VIEW_KINDS};
+use crate::views::{FORM_KIND, VIEW_KINDS};
 
 /// Views and forms serve the records of one collection, so they name one target.
 pub(super) fn one_target(requires: Vec<String>) -> Result<String, String> {
@@ -140,14 +140,7 @@ impl Loader {
                 (None, _) => {}
             }
             if let Some(x) = &v.export {
-                checks.push(
-                    fields
-                        .check_columns(&x.columns)
-                        .map_err(|e| format!("export: {e}")),
-                );
-                if !SEPARATORS.contains(&x.separator.as_str()) {
-                    checks.push(Err("export: separator is `,`, `;` or a tab".into()));
-                }
+                checks.push(fields.check_export(x));
             }
             for e in checks.into_iter().filter_map(Result::err) {
                 fail(e);

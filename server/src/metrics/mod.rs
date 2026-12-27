@@ -10,6 +10,7 @@ pub mod fields;
 pub mod result;
 pub mod transform;
 pub mod widget;
+pub mod widget_check;
 
 /// A target every schema fits: the general field chart works on any table.
 pub const ANY: &str = "*";

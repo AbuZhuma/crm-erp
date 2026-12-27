@@ -6,6 +6,7 @@ import { el } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { styles } from "../ui/styles.js";
 import { decimalSum, errorLine, FIELD_SERIES, labelsOf, readyTitles, seriesOf, valueText } from "./common.js";
+import { metricOf } from "../core/blocks.js";
 
 export async function ready(w, data) {
   await Promise.all([readyTitles(w, data), styles("analytics")]);
@@ -14,7 +15,7 @@ export async function ready(w, data) {
 /** Do the values add up to a total: sums and counts do, averages and scores do not. */
 function additive(w, data) {
   const item = data.series[0];
-  const op = item?.metric === FIELD_SERIES ? w.block?.field?.op : w.app.store.catalog.metrics.find((m) => m.id === item?.metric)?.value?.op;
+  const op = item?.metric === FIELD_SERIES ? w.block?.field?.op : metricOf(w.app.store, w.def, item?.metric)?.value?.op;
   return op === "sum" || op === "count";
 }
 

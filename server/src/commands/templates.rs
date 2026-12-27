@@ -131,6 +131,11 @@ pub fn apply_in(
                 }
             }
         }
+        // What the template names from packages is copied into its blocks (docs/070).
+        let blocks = blocks
+            .into_iter()
+            .map(|b| super::block_defs::keep(reg, b))
+            .collect();
         let name = clean_name(p.name.get(lang), "name")?;
         made_pages.push(pages::insert(conn, j, &a, &section.id, name, None, blocks)?);
     }

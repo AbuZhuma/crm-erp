@@ -28,9 +28,16 @@ async fn a_template_makes_a_whole_section() {
     let pages = made["pages"].as_array().unwrap();
     assert_eq!(pages.len(), 2);
     assert_eq!(pages[0]["name"], "Все");
-    assert_eq!(pages[1]["blocks"][0]["view"], "notes.cards");
-    assert_eq!(pages[1]["blocks"][0]["collection"], coll.as_str());
-    assert_eq!(pages[1]["blocks"][0]["filters"][0]["field"], "pinned");
+    // The ready view and form are copied into the block (docs/070); its own filters stay.
+    let cards = &pages[1]["blocks"][0];
+    assert_eq!(cards["view"], "core.any_cards");
+    assert_eq!(cards["collection"], coll.as_str());
+    assert_eq!(cards["filters"][0]["field"], "pinned");
+    assert_eq!(cards["columns"], json!(["title", "day", "body"]));
+    assert_eq!(cards["badge"], "status");
+    assert_eq!(cards["sort"]["field"], "updated_at");
+    assert_eq!(cards.get("form"), None);
+    assert!(cards["groups"][0]["fields"].is_array(), "{cards}");
     // The dataset came with it.
     let records = u
         .get(&format!("/workspaces/{ws}/collections/{coll}/records"))

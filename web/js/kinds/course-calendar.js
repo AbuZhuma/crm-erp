@@ -12,6 +12,7 @@ import { icon } from "../ui/icon.js";
 import { sectionItems } from "../screens/shell.js";
 import { hoursText, optionLabel } from "./common.js";
 import { addDays, roleValue, value } from "./today-data.js";
+import { isWidget, widgetOf } from "../core/blocks.js";
 
 const LOCALES = { ru: "ru-RU", en: "en-US" };
 const SHOWN = 3;
@@ -44,7 +45,7 @@ function weekdays() {
 /** The page of «День», to open a day on it. */
 function dayHref(store, day) {
   for (const p of store.pages.values()) {
-    const has = p.blocks.some((b) => store.catalog.widgets.find((x) => x.id === b.widget)?.widget_kind === "core.day_plan");
+    const has = p.blocks.some((b) => isWidget(b) && widgetOf(store, b)?.widget_kind === "core.day_plan");
     if (has) return `/w/${store.ws.id}/s/${p.section_id}?page=${p.id}&day=${day}`;
   }
   return null;

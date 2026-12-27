@@ -66,6 +66,7 @@ pub mod today;
 mod today_plan;
 pub mod transfer;
 pub use today_plan::plan as today_plan;
+pub mod block_defs;
 pub mod own_fields;
 pub mod own_interfaces;
 pub mod own_logic;
@@ -74,6 +75,7 @@ pub mod user_fields;
 mod values;
 mod widget_blocks;
 pub mod widget_data;
+mod widget_specs;
 pub mod workspaces;
 
 use axum::http::{header, HeaderValue, StatusCode};

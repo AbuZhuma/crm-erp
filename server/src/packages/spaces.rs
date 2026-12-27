@@ -92,8 +92,11 @@ impl Loader {
     /// A widget block of a template: the widget exists, every target is bound to a table
     /// that fits it, its own settings make sense.
     pub(super) fn template_widget_problems(&self, t: &Template, b: &WidgetBlock) -> Vec<String> {
-        let w = self.reg.widgets.get(&b.widget);
-        match self.uses(&t.package, &b.widget, w.is_some(), "widget") {
+        let Some(id) = b.widget.as_deref().filter(|_| b.def.is_none()) else {
+            return vec!["a template names a widget: `widget`, no `def`".into()];
+        };
+        let w = self.reg.widgets.get(id);
+        match self.uses(&t.package, id, w.is_some(), "widget") {
             Err(Some(m)) => return vec![m],
             Err(None) => return Vec::new(),
             Ok(()) => {}

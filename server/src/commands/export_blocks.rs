@@ -6,6 +6,7 @@ use rusqlite::Connection;
 use serde_json::json;
 
 use super::access::{self, Access, Need};
+use super::block_defs::Shown;
 use super::export_items;
 use super::export_labels as labels;
 use super::export_plan::plan_table;
@@ -53,9 +54,10 @@ fn block_table(
     caller: &Caller,
     a: &Access,
     b: &WidgetBlock,
-    w: &WidgetDef,
+    shown: &Shown,
     params: &[(String, String)],
 ) -> Result<Option<Table>, ApiError> {
+    let w = &shown.def;
     let (lang, s) = lang_of(caller);
     let title = b
         .title
@@ -67,10 +69,10 @@ fn block_table(
     if !shows_metrics(&w.kind) {
         return Ok(None);
     }
-    let items = widget_data::items(conn, env, caller, a, b, w, params)?;
+    let items = widget_data::items(conn, env, caller, a, b, shown, params)?;
     let named: Vec<(String, &Item)> = items
         .iter()
-        .map(|i| (series_name(env, w, i, &title, lang), i))
+        .map(|i| (series_name(w, i, &title, lang), i))
         .collect();
     let lines: Vec<(String, String)> = w
         .lines
@@ -85,7 +87,7 @@ fn block_table(
 }
 
 /// The series' own title, else its metric's; a field series or a ratio is the block.
-fn series_name(env: &Env, w: &WidgetDef, item: &Item, block: &str, lang: &str) -> String {
+fn series_name(w: &WidgetDef, item: &Item, block: &str, lang: &str) -> String {
     let metric = item.json["metric"].as_str().unwrap_or_default();
     let target = item.json["target"].as_str().unwrap_or_default();
     let own = w
@@ -99,9 +101,8 @@ fn series_name(env: &Env, w: &WidgetDef, item: &Item, block: &str, lang: &str) -
     if w.ratio.is_some() || metric == FIELD_SERIES {
         return block.to_string();
     }
-    env.reg
-        .metrics
-        .get(metric)
+    item.def
+        .as_ref()
         .map_or_else(|| metric.to_string(), |m| m.title.get(lang).to_string())
 }
 
@@ -117,7 +118,7 @@ pub fn block_csv(
 ) -> Result<File, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Read)?;
     let (_, b, w) = widget_data::find(conn, env, &a, page_id, n)?;
-    let t = block_table(conn, env, caller, &a, &b, w, params)?.ok_or_else(not_exportable)?;
+    let t = block_table(conn, env, caller, &a, &b, &w, params)?.ok_or_else(not_exportable)?;
     Ok(csv_file(&t))
 }
 
@@ -186,14 +187,14 @@ pub fn page_xlsx(
         let PageBlock::Widget(b) = block else {
             continue;
         };
-        let Some(w) = env.reg.widgets.get(&b.widget) else {
+        let Some(w) = Shown::of(&env.reg, b) else {
             continue;
         };
         let title = b
             .title
             .clone()
-            .unwrap_or_else(|| w.title.get(lang).to_string());
-        let table = block_table(conn, env, caller, &a, b, w, params)?;
+            .unwrap_or_else(|| w.def.title.get(lang).to_string());
+        let table = block_table(conn, env, caller, &a, b, &w, params)?;
         blocks.push(Block { title, table });
     }
     let about = about(caller, &a, &section, &page.name, params, s);

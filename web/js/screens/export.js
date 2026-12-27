@@ -24,7 +24,12 @@ export function exportItems(cv) {
     { label: t("export_csv"), run: () => download(path, shown) },
     { label: t("export_xlsx"), run: () => download(path, [...shown, ["format", "xlsx"]]) },
   ];
-  const format = cv.viewId ? store.views.get(cv.viewId)?.export : null;
-  if (format) items.push({ label: t("export_as", { name: title(format.title) }), run: () => download(path, [...cv.params(), ["view", cv.viewId]]) });
+  // The block's own format, sent as it is (docs/070): its columns, header and separator.
+  const format = cv.exportFormat;
+  if (format) {
+    const separator = format.separator === "\t" ? "tab" : (format.separator ?? ",");
+    const own = [["columns", format.columns.join(",")], ["header", String(format.header ?? true)], ["separator", separator]];
+    items.push({ label: t("export_as", { name: title(format.title) }), run: () => download(path, [...cv.params(), ...own]) });
+  }
   return items;
 }

@@ -6,6 +6,7 @@ use chrono::NaiveDate;
 use rusqlite::Connection;
 
 use super::access::Access;
+use super::block_defs::Shown;
 use super::blocks::bad;
 use super::rules::check_targets;
 use crate::db::collections;
@@ -13,37 +14,47 @@ use crate::error::ApiError;
 use crate::metrics::buckets;
 use crate::metrics::def::{MetricDef, Period, FIELD_SERIES};
 use crate::metrics::fields::problems;
-use crate::metrics::widget::{reads, WidgetBlock, WidgetDef, MAX_TITLE, MAX_WIDTH};
+use crate::metrics::widget::{reads, WidgetBlock, MAX_TITLE, MAX_WIDTH};
 
 const MAX_SKIP: usize = 100;
 use crate::fields::Field;
 use crate::packages::{own, Registry};
 use crate::views::Fields;
 
+/// The fields metrics may read in a table of the workspace: its schema's columns, an own
+/// table's too; extra fields of a table live elsewhere.
+pub fn metric_fields(
+    conn: &Connection,
+    reg: &Registry,
+    ws_id: &str,
+    coll_id: &str,
+) -> Result<Fields, ApiError> {
+    let coll =
+        collections::get(conn, ws_id, coll_id)?.ok_or_else(|| ApiError::not_found("collection"))?;
+    let schema = own::schema_of(reg, &coll)
+        .ok_or_else(|| anyhow::anyhow!("unknown schema {}", coll.schema_id))?;
+    Ok(Fields {
+        list: schema
+            .fields
+            .iter()
+            .filter_map(|f| Field::new(f.def.clone()).ok())
+            .collect(),
+        exact: true,
+    })
+}
+
 pub fn parse_day(s: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
 }
 
 /// Does the widget show a series in time, so a period applies to it?
-pub fn in_time(reg: &Registry, w: &WidgetDef) -> bool {
-    w.series.iter().any(|s| {
-        s.metric == FIELD_SERIES
-            || reg
-                .metrics
-                .get(&s.metric)
-                .is_some_and(|m| m.period().is_some())
-    })
+pub fn in_time(reg: &Registry, w: &Shown) -> bool {
+    w.def.uses_field_series() || w.metrics(reg).iter().any(|m| m.period().is_some())
 }
 
 /// Does a range of days apply to what the widget counts?
-pub fn ranged(reg: &Registry, w: &WidgetDef) -> bool {
-    w.series.iter().any(|s| {
-        s.metric == FIELD_SERIES
-            || reg
-                .metrics
-                .get(&s.metric)
-                .is_some_and(|m| m.range_field().is_some())
-    })
+pub fn ranged(reg: &Registry, w: &Shown) -> bool {
+    w.def.uses_field_series() || w.metrics(reg).iter().any(|m| m.range_field().is_some())
 }
 
 pub fn check(
@@ -54,11 +65,23 @@ pub fn check(
     b: &WidgetBlock,
 ) -> Result<(), ApiError> {
     let at = |what: &str| format!("blocks.{n}.{what}");
-    let w = reg
-        .widgets
-        .get(&b.widget)
-        .ok_or_else(|| bad(at("widget"), format!("no widget `{}`", b.widget)))?;
+    let shown = match (&b.widget, &b.def) {
+        (Some(_), Some(_)) | (None, None) => {
+            return Err(bad(at("widget"), "name a widget or keep one in `def`"))
+        }
+        (Some(id), None) => {
+            Shown::of(reg, b).ok_or_else(|| bad(at("widget"), format!("no widget `{id}`")))?
+        }
+        (None, Some(_)) => Shown::of(reg, b).ok_or_else(|| anyhow::anyhow!("a kept widget"))?,
+    };
+    let w = &shown.def;
+    if let Some(spec) = &b.def {
+        super::widget_specs::check_shape(spec, w).map_err(|m| bad(at("def"), m))?;
+    }
     check_targets(conn, reg, a, &w.targets, &b.targets, false)?;
+    if let Some(spec) = &b.def {
+        super::widget_specs::check_fields(conn, reg, a, b, spec)?.map_err(|m| bad(at("def"), m))?;
+    }
     if let Some(t) = &b.title {
         if t.trim().is_empty() || t.chars().count() > MAX_TITLE || t.trim() != t {
             return Err(bad(
@@ -102,16 +125,16 @@ pub fn check(
             }
         }
     }
-    if !in_time(reg, w) && b.period.is_some() {
+    if !in_time(reg, &shown) && b.period.is_some() {
         return Err(bad(at("period"), "the widget shows no series in time"));
     }
-    if !ranged(reg, w) && b.pinned() {
+    if !ranged(reg, &shown) && b.pinned() {
         return Err(bad(at("from"), "the widget counts no dates"));
     }
     if b.chart.is_some() && w.kind != "core.chart" {
         return Err(bad(at("chart"), "a style is for charts"));
     }
-    if b.transform.is_some() && (w.kind != "core.chart" || !in_time(reg, w)) {
+    if b.transform.is_some() && (w.kind != "core.chart" || !in_time(reg, &shown)) {
         return Err(bad(at("transform"), "for charts of a series in time"));
     }
     let day = |s: &Option<String>, what: &str| -> Result<Option<NaiveDate>, ApiError> {
@@ -139,20 +162,7 @@ pub fn check(
                 .and_then(|k| b.targets.get(k))
                 .cloned()
                 .unwrap_or_default();
-            let coll = collections::get(conn, &a.ws.id, &coll_id)?
-                .ok_or_else(|| ApiError::not_found("collection"))?;
-            // Metrics read the schema's columns, an own table's too; extra fields of a
-            // table live elsewhere.
-            let schema = own::schema_of(reg, &coll)
-                .ok_or_else(|| anyhow::anyhow!("unknown schema {}", coll.schema_id))?;
-            let fields = Fields {
-                list: schema
-                    .fields
-                    .iter()
-                    .filter_map(|f| Field::new(f.def.clone()).ok())
-                    .collect(),
-                exact: true,
-            };
+            let fields = metric_fields(conn, reg, &a.ws.id, &coll_id)?;
             let m = MetricDef::field_series(fs, b.period.unwrap_or(Period::Day));
             match problems(&m, &fields).into_iter().next() {
                 Some(e) => Err(bad(at("field"), e)),

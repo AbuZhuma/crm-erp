@@ -116,9 +116,18 @@ fn page(reg: &Registry, row: &Row, at: &str, p: &mut Problems) {
             PageBlock::View(v) if !reg.views.contains_key(&v.view) => {
                 p.add(at, format!("view `{}` is not on this server", v.view));
             }
-            PageBlock::Widget(w) if !reg.widgets.contains_key(&w.widget) => {
-                p.add(at, format!("widget `{}` is not on this server", w.widget));
-            }
+            PageBlock::Widget(w) => match (&w.widget, &w.def) {
+                (Some(id), _) if !reg.widgets.contains_key(id) => {
+                    p.add(at, format!("widget `{id}` is not on this server"));
+                }
+                (None, Some(d)) if crate::metrics::widget::data_of(&d.kind).is_none() => {
+                    p.add(
+                        at,
+                        format!("widget kind `{}` is not on this server", d.kind),
+                    );
+                }
+                _ => {}
+            },
             _ => {}
         }
     }

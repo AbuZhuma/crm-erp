@@ -111,8 +111,27 @@ pub fn create(
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
     live_section(conn, env, &a, section_id)?;
     let name = clean_name(&input.name, "name")?;
-    blocks::check(conn, &env.reg, &a, section_id, &input.blocks, &[])?;
-    insert(conn, j, &a, section_id, name, input.position, input.blocks)
+    let list = kept(&env.reg, input.blocks, &[]);
+    blocks::check(conn, &env.reg, &a, section_id, &list, &[])?;
+    insert(conn, j, &a, section_id, name, input.position, list)
+}
+
+/// New and changed blocks with what they name from packages copied into them; blocks
+/// already on the page stay as they are (docs/070).
+fn kept(
+    reg: &crate::packages::Registry,
+    list: Vec<PageBlock>,
+    old: &[PageBlock],
+) -> Vec<PageBlock> {
+    list.into_iter()
+        .map(|b| {
+            if old.contains(&b) {
+                b
+            } else {
+                super::block_defs::keep(reg, b)
+            }
+        })
+        .collect()
 }
 
 /// A new page without checks of rights and blocks: the caller checked. Also used by
@@ -189,6 +208,7 @@ pub fn update(
     };
     let blocks = match input.blocks {
         Some(b) => {
+            let b = kept(&env.reg, b, &old.blocks);
             blocks::check(conn, &env.reg, &a, &old.section_id, &b, &old.blocks)?;
             b
         }

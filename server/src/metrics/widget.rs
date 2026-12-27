@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::def::{FieldSeries, Period, Transform};
+use super::def::{FieldSeries, MetricSpec, Period, Transform, OWN};
 use crate::fields::I18n;
 use crate::process::rule::RuleTarget;
 use crate::views::{Filter, Sort};
@@ -207,11 +207,76 @@ fn two() -> u8 {
     2
 }
 
-/// A widget on a page.
+/// A widget kept whole in its block (docs/070): what a widget file says, with the metrics
+/// of its series. A series names one of `metrics`, or the field series the block chooses.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WidgetSpec {
+    pub kind: String,
+    pub title: I18n,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<RuleTarget>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub series: Vec<SeriesDef>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<Line>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
+    #[serde(default)]
+    pub chart: ChartStyle,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ratio: Option<Ratio>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Transform>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metrics: Vec<MetricSpec>,
+}
+
+/// What a block keeps in place of a widget's file and the metrics it names.
+pub const BLOCK_WIDGET: &str = "own.block";
+
+impl WidgetSpec {
+    /// A widget of a file as a block keeps it, with the metrics its series name.
+    pub fn of(w: &WidgetDef, metrics: Vec<MetricSpec>) -> Self {
+        WidgetSpec {
+            kind: w.kind.clone(),
+            title: w.title.clone(),
+            targets: w.targets.clone(),
+            series: w.series.clone(),
+            lines: w.lines.clone(),
+            source: w.source.clone(),
+            chart: w.chart,
+            ratio: w.ratio,
+            transform: w.transform,
+            metrics,
+        }
+    }
+
+    pub fn to_def(&self) -> WidgetDef {
+        WidgetDef {
+            id: BLOCK_WIDGET.to_string(),
+            package: OWN.to_string(),
+            title: self.title.clone(),
+            kind: self.kind.clone(),
+            targets: self.targets.clone(),
+            series: self.series.clone(),
+            lines: self.lines.clone(),
+            source: self.source.clone(),
+            chart: self.chart,
+            ratio: self.ratio,
+            transform: self.transform,
+        }
+    }
+}
+
+/// A widget on a page: a widget of the catalog by ID, or one kept whole (`def`).
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct WidgetBlock {
-    pub widget: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub widget: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub def: Option<Box<WidgetSpec>>,
     /// Its own title instead of the widget's: what a chosen field counts, in words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,

@@ -287,6 +287,7 @@ pub const UI: &[(&str, &str)] = &[
     ("form_main", "Главное"),
     ("form_all_fields", "Все поля по порядку"),
     ("form_own_short", "своя"),
+    ("form_block", "Форма блока"),
     ("form_group", "группа"),
     ("form_group_new", "Новая группа"),
     ("form_group_title", "Название группы"),

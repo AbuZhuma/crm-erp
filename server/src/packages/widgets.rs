@@ -8,16 +8,10 @@ use super::loader::{read_toml, Loader};
 use super::manifest::WidgetFile;
 use super::processes::unique;
 use crate::metrics::def::FIELD_SERIES;
-use crate::metrics::fields::date_kind;
-use crate::metrics::widget::{
-    data_of, shows_metrics, Data, Source, WidgetDef, MAX_LINES, MAX_SERIES, WIDGET_KINDS,
-};
+use crate::metrics::widget::{data_of, shows_metrics, Data, Source, WidgetDef};
+use crate::metrics::widget_check::{shape_problems, source_problems, MAX_TARGETS};
 use crate::metrics::ANY;
 use crate::process::rule::RuleTarget;
-
-const MAX_TARGETS: usize = 4;
-const MAX_LIST: u32 = 20;
-const MAX_LIST_COLUMNS: usize = 6;
 
 /// A goal line's value: a plain decimal.
 pub fn decimal_ok(s: &str) -> bool {
@@ -101,15 +95,11 @@ impl Loader {
     }
 
     fn widget_problems(&self, w: &WidgetDef) -> Vec<String> {
-        if !WIDGET_KINDS.iter().any(|(k, ..)| *k == w.kind) {
-            let known: Vec<&str> = WIDGET_KINDS.iter().map(|(k, ..)| *k).collect();
-            return vec![format!(
-                "unknown kind `{}`; known: {}",
-                w.kind,
-                known.join(", ")
-            )];
+        let mut out = shape_problems(w);
+        if out.iter().any(|e| e.starts_with("unknown kind")) {
+            return out;
         }
-        let mut out: Vec<String> = w
+        let targets: Vec<String> = w
             .targets
             .iter()
             .filter(|t| t.requires != ANY)
@@ -118,8 +108,8 @@ impl Loader {
                     .map(|m| format!("target `{}`: {m}", t.key))
             })
             .collect();
-        if !out.is_empty() {
-            return out;
+        if !targets.is_empty() {
+            return targets;
         }
         if !self.visible(&w.package, &w.kind) {
             out.push(format!(
@@ -129,54 +119,19 @@ impl Loader {
             ));
         }
         if shows_metrics(&w.kind) {
-            out.extend(self.series_problems(w));
-        } else if data_of(&w.kind) == Some(Data::Records) {
-            match &w.source {
-                Some(s) => out.extend(self.source_problems(w, s)),
-                None => out.push(format!("`{}` shows records: give [source]", w.kind)),
-            }
+            out.extend(self.metric_problems(w));
+        } else if let Some(s) = &w.source {
+            out.extend(self.source_fields(w, s));
         }
-        if w.transform.is_some() && w.kind != "core.chart" {
-            out.push("transform: for charts".into());
-        }
-        if w.lines.len() > MAX_LINES || (!w.lines.is_empty() && w.kind != "core.chart") {
-            out.push(format!("lines: up to {MAX_LINES}, on charts only"));
-        }
-        out.extend(
-            w.lines
-                .iter()
-                .filter(|l| !decimal_ok(&l.value))
-                .map(|l| format!("lines: `{}` is not a number", l.value)),
-        );
         out
     }
 
-    fn series_problems(&self, w: &WidgetDef) -> Vec<String> {
+    /// The metrics of the series exist, may be used and count the target's tables.
+    fn metric_problems(&self, w: &WidgetDef) -> Vec<String> {
         let mut out = Vec::new();
-        let want = match (w.kind.as_str(), w.ratio) {
-            (_, Some(_)) => 2..=2,
-            ("core.number" | "core.calendar" | "core.share" | "core.pivot", _) => 1..=1,
-            ("core.progress", _) => 2..=2,
-            _ => 1..=MAX_SERIES,
-        };
-        if w.ratio.is_some() && !matches!(w.kind.as_str(), "core.number" | "core.chart") {
-            out.push("ratio: for numbers and charts".into());
-        }
-        if !want.contains(&w.series.len()) {
-            out.push(format!(
-                "series: {} to {} for `{}`",
-                want.start(),
-                want.end(),
-                w.kind
-            ));
-        }
-        if w.source.is_some() {
-            out.push("source is for countdowns and lists".into());
-        }
         for (n, s) in w.series.iter().enumerate() {
             let at = format!("series #{}", n + 1);
             let Some(t) = w.target(&s.target) else {
-                out.push(format!("{at}: no target `{}`", s.target));
                 continue;
             };
             if s.metric == FIELD_SERIES {
@@ -206,38 +161,13 @@ impl Loader {
         out
     }
 
-    fn source_problems(&self, w: &WidgetDef, s: &Source) -> Vec<String> {
-        let mut out = Vec::new();
-        if !w.series.is_empty() {
-            out.push("series are for numbers, charts and progress".into());
-        }
+    fn source_fields(&self, w: &WidgetDef, s: &Source) -> Vec<String> {
         let Some(t) = w.target(&s.target) else {
-            return vec![format!("source: no target `{}`", s.target)];
+            return Vec::new();
         };
-        let Some(fields) = self.reg.fields_of(&t.requires) else {
-            return vec![format!("source: `{}` has no known fields", t.requires)];
-        };
-        if !(1..=MAX_LIST).contains(&s.limit) {
-            out.push(format!("source: limit 1 to {MAX_LIST}"));
+        match self.reg.fields_of(&t.requires) {
+            Some(fields) => source_problems(&w.kind, s, &fields),
+            None => vec![format!("source: `{}` has no known fields", t.requires)],
         }
-        if let Err(e) = fields.check_filters(&s.filters) {
-            out.push(format!("source: where: {e}"));
-        }
-        if let Some(sort) = &s.sort {
-            if let Err(e) = fields.check_sort(sort) {
-                out.push(format!("source: {e}"));
-            }
-        }
-        if w.kind == "core.countdown" {
-            match &s.date {
-                Some(d) if date_kind(&fields, d).is_some() => {}
-                _ => out.push("source: a countdown needs `date`, a date field".into()),
-            }
-        } else if s.columns.is_empty() || s.columns.len() > MAX_LIST_COLUMNS {
-            out.push(format!("source: columns 1 to {MAX_LIST_COLUMNS}"));
-        } else if let Err(e) = fields.check_columns(&s.columns) {
-            out.push(format!("source: {e}"));
-        }
-        out
     }
 }

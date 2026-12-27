@@ -7,6 +7,7 @@ import { t, title } from "../../core/i18n.js";
 import { toast } from "../../ui/toast.js";
 import { createCollection } from "../collection-dialogs.js";
 import { createPage, insertBlock, moveBlockTo, reorderBlocks, setBlock } from "./ops.js";
+import { isWidget, widgetOf } from "../../core/blocks.js";
 
 /** Palette cards that become blocks of a page. */
 export const BLOCK_KINDS = new Set(["view", "schema", "widget"]);
@@ -57,11 +58,11 @@ export function tableView(store, c) {
 
 /** A package form onto a table block whose table it fits; null when it does not. */
 export function formFits(store, item, block) {
-  return Boolean(block && !block.widget && item.kind === "form" && item.collections.includes(block.collection));
+  return Boolean(block && !isWidget(block) && item.kind === "form" && item.collections.includes(block.collection));
 }
 
 export async function putForm(b, item, page, n) {
-  const p = await setBlock(b.store, page, n, { ...page.blocks[n], form: item.id });
+  const p = await setBlock(b.store, page, n, { ...page.blocks[n], form: item.id, groups: undefined });
   if (p) b.select({ kind: "block", id: p.id, n });
 }
 
@@ -98,6 +99,6 @@ export async function removeBlock(b, page, n) {
   const p = await setBlock(store, now, n, null);
   if (!p) return;
   b.select({ kind: "page", id: p.id });
-  const name = block.widget ? title(store.catalog.widgets.find((w) => w.id === block.widget)?.title) || block.widget : store.collections.get(block.collection)?.name ?? "";
+  const name = isWidget(block) ? title(widgetOf(store, block)?.title) || block.widget || "" : store.collections.get(block.collection)?.name ?? "";
   toast(t("block_removed", { name }), { ms: 10000, action: { label: t("block_back"), run: () => put(b, store.pages.get(page.id), n, block) } });
 }

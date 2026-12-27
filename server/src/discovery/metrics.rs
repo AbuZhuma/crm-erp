@@ -103,8 +103,11 @@ pub fn schemas() -> Json {
             "series": { "type": "array", "items": { "type": "object", "properties": {
                 "metric": s(), "target": s(), "collection": s(), "result": reference("Metric"), "goal": s(), "error": s() } } },
             "lines": { "type": "array", "items": { "type": "object", "properties": { "value": s(), "title": { "type": "object" } } } } } },
-        "WidgetBlock": { "type": "object", "additionalProperties": false, "required": ["widget", "targets"], "properties": {
-            "widget": s(), "title": { "type": "string", "maxLength": 120, "description": "Its own title instead of the widget's" },
+        "WidgetBlock": { "type": "object", "additionalProperties": false, "required": ["targets"], "description": "A widget of the core named by `widget`, or one kept whole in `def`. A ready widget of a package placed in a new or changed block is copied into `def` with its metrics.", "properties": {
+            "widget": s(),
+            "def": { "type": "object", "description": "A widget as a widget file says it: kind, title {ru, en}, targets [{key, requires}], series [{metric, target, title}], lines, source, chart, ratio, transform; and metrics [{id, title, value, by, where, sign, within, split, date}] its series name. Goals of a metric find it by its id", "properties": {
+                "kind": s(), "title": { "type": "object" }, "targets": { "type": "array" }, "series": { "type": "array" }, "metrics": { "type": "array" } } },
+            "title": { "type": "string", "maxLength": 120, "description": "Its own title instead of the widget's" },
             "targets": { "type": "object", "additionalProperties": s(), "description": "Target key → collection ID, anywhere in the workspace" },
             "width": { "type": "integer", "minimum": 1, "maximum": 4 }, "lines": { "type": "array", "items": s(), "description": "Own values of the goal lines" },
             "period": { "enum": ["day", "week", "month", "quarter", "year"] }, "from": s(), "to": s(),

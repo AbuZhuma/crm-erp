@@ -226,7 +226,7 @@ async fn a_widget_shows_its_goal_and_the_change() {
         .as_array()
         .unwrap()
         .iter()
-        .position(|b| b["widget"] == "study.time_number")
+        .position(|b| super::copy_of(&app, b, "study.time_number"))
         .unwrap();
     let url = format!("/workspaces/{ws}/pages/{}/blocks/{n}/data", id(page));
     let d = a
@@ -266,7 +266,7 @@ async fn a_widget_shows_its_goal_and_the_change() {
         .as_array()
         .unwrap()
         .iter()
-        .position(|b| b["widget"] == "study.mistakes_per_mock")
+        .position(|b| super::copy_of(&app, b, "study.mistakes_per_mock"))
         .unwrap();
     let url = format!("/workspaces/{ws}/pages/{}/blocks/{n}/data", id(page));
     let d = a

@@ -11,6 +11,7 @@ import { CollectionView } from "./collection-view.js";
 import { sortParam } from "./table-state.js";
 import { WidgetBlock } from "./widget-block.js";
 import { FormBlock } from "./form-block.js";
+import { formOf, isWidget, viewOf, widgetOf } from "../core/blocks.js";
 
 /** The block's heading: the table, and the view's name only when it says more than the table's: not «Темы Темы». */
 function blockHead(view, coll) {
@@ -30,9 +31,9 @@ export class PageView {
     this.active = null;
     this.node = el("div", { class: "page-blocks" });
     this.range = null;
-    const counts = page.blocks.some((b) => b.widget && countsDays(app.store, b.widget));
+    const counts = page.blocks.some((b) => isWidget(b) && countsDays(widgetOf(app.store, b)));
     this.ranged = counts ? this.rangeBar() : null;
-    page.blocks.forEach((b, n) => (b.widget ? this.addWidget(b, n, onOpen, onNew) : this.add(b, n, onOpen, onNew)));
+    page.blocks.forEach((b, n) => (isWidget(b) ? this.addWidget(b, n, onOpen, onNew) : this.add(b, n, onOpen, onNew)));
     this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length && !this.forms.length);
     if (!this.blocks.length && !this.widgets.length && !this.forms.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
   }
@@ -40,19 +41,19 @@ export class PageView {
   /** A block whose view or collection the person cannot see is left out quietly. */
   add(b, n, onOpen, onNew) {
     const { store } = this.app;
-    const view = store.views.get(b.view);
+    const view = viewOf(store, b);
     const coll = store.collections.get(b.collection);
     if (!view || !coll || !store.canCollection("records.read", coll.id)) return;
     if (view.view_kind === "core.form") return this.addForm(b, view, coll);
-    const block = { n, collId: coll.id, form: b.form ?? null };
+    const block = { n, collId: coll.id, form: formOf(b) };
     const use = () => (this.active = block);
     block.view = new CollectionView(this.app, coll.id, {
       key: `block:${this.id}:${n}`,
       kind: view.view_kind,
-      view: view.id,
       base: { columns: b.columns ?? view.columns, sort: sortParam(b.sort ?? view.sort) },
       fixed: b.filters ?? view.filters,
       badge: view.badge,
+      exportFormat: view.export,
       first: `${this.id}:${n}`,
       onOpen: (row, field) => (use(), onOpen(row, block, field)),
       onNew: () => (use(), onNew(block)),
@@ -64,7 +65,7 @@ export class PageView {
   /** A form for new records (docs/056), for those who may make them. */
   addForm(b, view, coll) {
     if (this.app.store.archived || !this.app.store.canCollection("records.create", coll.id)) return;
-    const form = new FormBlock(this.app, coll.id, b.form ?? null);
+    const form = new FormBlock(this.app, coll.id, formOf(b));
     this.node.append(el("section", { class: "page-block page-block-form" }, blockHead(view, coll), form.node));
     this.forms.push(form);
   }
@@ -135,7 +136,6 @@ export class PageView {
 }
 
 /** Does a widget count over days, so the page's range applies: metrics, or plan and fact. */
-function countsDays(store, id) {
-  const def = store.catalog.widgets.find((w) => w.id === id);
+function countsDays(def) {
   return Boolean(def?.series?.length) || def?.widget_kind === "core.task_plan";
 }

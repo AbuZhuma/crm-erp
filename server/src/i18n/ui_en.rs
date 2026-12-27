@@ -287,6 +287,7 @@ pub const UI: &[(&str, &str)] = &[
     ("form_main", "Main"),
     ("form_all_fields", "Every field in order"),
     ("form_own_short", "own"),
+    ("form_block", "The block's form"),
     ("form_group", "group"),
     ("form_group_new", "New group"),
     ("form_group_title", "Group title"),

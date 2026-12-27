@@ -8,6 +8,7 @@ import { errorText } from "../core/errors.js";
 import { formatDecimal } from "../core/format.js";
 import { refTitle } from "../fields/ref.js";
 import { isRef, optionIndex, optionLabel, partLabel, periodLabel } from "./labels.js";
+import { metricOf } from "../core/blocks.js";
 
 export { periodLabel, optionLabel } from "./labels.js";
 
@@ -36,7 +37,7 @@ export function seriesOf(w, data) {
   const out = [];
   data.series.forEach((item, i) => {
     const own = w.def.series?.[i];
-    const metric = store.catalog.metrics.find((m) => m.id === item.metric);
+    const metric = metricOf(store, w.def, item.metric);
     const base = title(own?.title) || title(metric?.title) || (item.metric === FIELD_SERIES ? title(w.def.title) : item.metric);
     if (item.error) return out.push({ name: base, error: item.error });
     const r = item.result;
@@ -63,7 +64,7 @@ export async function readyTitles(w, data) {
   const ids = new Set();
   data.series.forEach((item) => {
     if (item.error || !item.result) return;
-    const metric = store.catalog.metrics.find((m) => m.id === item.metric);
+    const metric = metricOf(store, w.def, item.metric);
     const { by, split } = splitsOf(w, item, metric);
     for (const s of item.result.series) {
       if (by && !by.period && !by.part && isRef(store, item.collection, by.field)) for (const p of s.points) ids.add(p.x);

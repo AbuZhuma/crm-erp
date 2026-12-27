@@ -170,8 +170,16 @@ fn block_shows(b: &PageBlock, coll_id: &str, field: &str) -> bool {
                     || v.sort.as_ref().is_some_and(|s| s.field == field)
                     || v.filters
                         .as_ref()
-                        .is_some_and(|fs| fs.iter().any(|f| f.field == field)))
+                        .is_some_and(|fs| fs.iter().any(|f| f.field == field))
+                    || v.badge.as_deref() == Some(field)
+                    || v.export
+                        .as_ref()
+                        .is_some_and(|x| x.columns.iter().any(|c| c == field))
+                    || v.groups
+                        .as_ref()
+                        .is_some_and(|gs| gs.iter().any(|g| g.fields.iter().any(|f| f == field))))
         }
+        PageBlock::Widget(w) if crate::commands::block_defs::kept_reads(w, coll_id, field) => true,
         PageBlock::Widget(w) => {
             w.targets.values().any(|c| c == coll_id)
                 && w.field.as_ref().is_some_and(|s| {
