@@ -9,6 +9,7 @@ use serde_json::{json, Map, Value as Json};
 
 pub(crate) mod checks;
 mod interfaces;
+mod notebook;
 mod retype;
 
 pub(super) use checks::check_target;
@@ -58,6 +59,10 @@ pub fn add(
     let mut def = FieldDef::from_json(field, false)
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
     crate::commands::user_fields::check_title(&def.title)?;
+    notebook::normal(&mut def);
+    if def.options.notebook.is_some() {
+        notebook::only(&mut own, &id);
+    }
     if let Some(target) = &def.options.target {
         check_target(conn, reg, &a.ws.id, target)?;
     }
@@ -100,11 +105,12 @@ fn find<'a>(own: &'a mut Own, id: &str) -> Result<&'a mut FieldDef, ApiError> {
         .ok_or_else(|| ApiError::not_found("field"))
 }
 
-/// Title, required, and the options of a choice field.
+/// Title, required, the options of a choice field, the notebook of a long text.
 pub struct Change {
     pub title: Option<Title>,
     pub required: Option<bool>,
     pub options: Option<Vec<ChoiceInput>>,
+    pub notebook: Option<bool>,
 }
 
 pub fn update(
@@ -118,8 +124,11 @@ pub fn update(
 ) -> Result<Collection, ApiError> {
     let mut own = own_of(&t.coll)?;
     let table = t.schema.table.clone();
-    let def = find(&mut own, field_id)?;
     let (mut before, mut after) = (Map::new(), Map::new());
+    if let Some(on) = change.notebook {
+        notebook::set(&mut own, field_id, on, &mut before, &mut after)?;
+    }
+    let def = find(&mut own, field_id)?;
     if let Some(title) = change.title.filter(|x| *x != def.title) {
         crate::commands::user_fields::check_title(&title)?;
         before.insert("title".into(), serde_json::to_value(&def.title)?);

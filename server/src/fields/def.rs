@@ -95,6 +95,10 @@ pub struct Options {
     /// (docs/068), such as `https://www.youtube.com/results?search_query={}`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
+    /// Long text: the notebook of the record's page, shown large and saved as one types
+    /// (docs/081). One field of a table at most.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notebook: Option<bool>,
     /// Schema fields: the optional field of an implemented interface this field plays
     /// under another code (docs/068). Any type may have it, so it is not a type option.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -122,6 +126,7 @@ impl Options {
         add("multiple", self.multiple.is_some());
         add("accept", self.accept.is_some());
         add("link", self.link.is_some());
+        add("notebook", self.notebook.is_some());
         set
     }
 

@@ -30,6 +30,8 @@ export class Router {
     this.prefix = prefix;
     this.onMiss = onMiss;
     this.leaving = null;
+    /** An address was opened here: "Back" stays in the app. */
+    this.moved = false;
     addEventListener("popstate", () => this.run());
     document.addEventListener("click", (e) => this.click(e));
   }
@@ -48,6 +50,7 @@ export class Router {
   go(url, { replace = false } = {}) {
     if (url === location.pathname + location.search) return this.run();
     history[replace ? "replaceState" : "pushState"](null, "", url);
+    if (!replace) this.moved = true;
     return this.run();
   }
 

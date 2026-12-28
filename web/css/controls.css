@@ -221,6 +221,8 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .btn-small .icon { width: 14px; height: 14px; }
 .btn-link { height: auto; padding: 0; border: 0; background: none; color: var(--c-accent); }
 .btn-link:hover { background: none; text-decoration: underline; }
+/* An icon button that is a switch: pressed, it shows as on. */
+.btn-icon[aria-pressed="true"] { background: var(--c-selected); color: var(--c-accent); }
 
 /* A filter of the view or block: shown, not removable here. */
 

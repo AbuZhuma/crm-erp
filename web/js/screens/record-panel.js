@@ -17,6 +17,7 @@ import { PanelLock } from "./record-lock.js";
 import { processBar } from "./process-bar.js";
 import { recordActions } from "./actions.js";
 import { icon } from "../ui/icon.js";
+import { pageButton } from "./record-link.js";
 
 export class RecordPanel {
   constructor(app, node) {
@@ -153,6 +154,7 @@ export class RecordPanel {
       { class: "detail-head" },
       el("h2", { class: "detail-title", id: "detail-title" }, text),
       play,
+      pageButton(this),
       menu,
       el("button", { type: "button", class: "btn btn-ghost btn-icon", "aria-label": t("close"), title: `${t("close")} (Esc)`, onclick: () => this.close() }, icon("close")),
     );

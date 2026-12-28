@@ -12,6 +12,7 @@ import { createRecord, deleteRecords, saveRecord } from "../screens/record-actio
 import { linkOf } from "../fields/text.js";
 import { hoursText } from "./common.js";
 import { forget, value } from "./today-data.js";
+import { recordPath } from "../screens/record-link.js";
 
 /** The least a session may last. */
 const MIN_SECS = 60;
@@ -23,6 +24,13 @@ export function topicName(r) {
 }
 
 const link = (w, item, text, cls = "btn-link") => el("button", { type: "button", class: cls, onclick: () => w.open(item.record, item.collection) }, text);
+
+/** A lesson's topic opens on its own page, its notebook ready (docs/081). */
+function topicLink(w, item) {
+  const href = recordPath(w.app.store, item.collection, item.record.id);
+  if (!href) return link(w, item, topicName(item.record), "btn-link course-topic");
+  return el("a", { class: "btn-link course-topic", href }, topicName(item.record));
+}
 
 /** Only the fields the sessions table has. */
 function known(store, coll, fields) {
@@ -162,7 +170,7 @@ export function slotRow(w, p, g, s) {
       "div",
       { class: "today-task-main" },
       el("span", { class: "today-task-title" }, name),
-      s.topic ? el("div", { class: "course-topic-line" }, link(w, s.topic, topicName(s.topic.record), "btn-link course-topic")) : null,
+      s.topic ? el("div", { class: "course-topic-line" }, topicLink(w, s.topic)) : null,
       note ? el("p", { class: "today-plan text-muted" }, note) : null,
       more(w, p, s),
     ),

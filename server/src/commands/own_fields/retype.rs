@@ -47,6 +47,7 @@ pub fn retype(
     field.remove("role");
     let mut def = FieldDef::from_json(field, false)
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
+    super::notebook::keep(&mut own, &before, &mut def);
     if let Some(target) = &def.options.target {
         check_target(conn, reg, &a.ws.id, target)?;
     }

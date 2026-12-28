@@ -122,10 +122,19 @@ function actionsOf(app, collId, f, n, count) {
     ghost(t("move_up"), "arrow-up", () => send(app, collId, `${f.id}/move`, { position: n - 1 }), { disabled: n === 0 }),
     ghost(t("move_down"), "arrow-down", () => send(app, collId, `${f.id}/move`, { position: n + 1 }), { disabled: n === count - 1 }),
     CHOICES.has(f.type) ? ghost(t("field_options"), "list", () => optionsDialog(app, collId, f)) : null,
+    f.type === "core.long_text" ? notebookButton(app, collId, f) : null,
     ghost(t("rename"), "edit", () => nameDialog(t("rename"), title(f.title), (name) => change(app, collId, f.id, { title: name }))),
     ghost(t("field_retype"), "settings", () => retypeDialog(app, collId, f)),
     ghost(t("field_remove"), "trash", () => remove(app, collId, f), { class: "btn btn-ghost btn-icon btn-danger" }),
   );
+}
+
+/** A long text becomes the notebook of the record's page (docs/081); pressed, it is one. */
+function notebookButton(app, collId, f) {
+  const on = Boolean(f.notebook);
+  const label = on ? t("field_notebook_off") : t("field_notebook");
+  const run = () => change(app, collId, f.id, { notebook: !on }).catch((e) => toast(errorText(e), { kind: "error" }));
+  return el("button", { type: "button", class: `btn btn-ghost btn-icon${on ? " is-on" : ""}`, title: label, "aria-label": label, "aria-pressed": String(on), onclick: run }, icon("book"));
 }
 
 function requiredBox(app, collId, f) {

@@ -26,6 +26,7 @@ mod market_rights;
 mod market_system;
 mod members;
 mod metrics;
+mod notebook;
 mod offline;
 mod own_interfaces;
 mod own_pages;
