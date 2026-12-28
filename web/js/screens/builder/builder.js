@@ -77,7 +77,8 @@ export class BuilderScreen {
       return;
     }
     this.app.setTitle(t("builder_of", { name: section.name }));
-    fill(this.app.actions, this.lock?.note(), el("a", { class: "btn", href: `/w/${store.ws.id}/s/${this.id}` }, icon("external"), t("builder_open")));
+    const base = `/w/${store.ws.id}/s/${this.id}`;
+    fill(this.app.actions, this.lock?.note(), el("a", { class: "btn", href: `${base}/links` }, icon("link"), t("links")), el("a", { class: "btn", href: base }, icon("external"), t("builder_open")));
     if (!this.palette.isConnected) fill(this.app.body, el("div", { class: "builder" }, this.palette, this.main, this.props));
     if (!this.exists(this.sel)) this.sel = null;
     this.draw();

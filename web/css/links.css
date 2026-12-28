@@ -1,0 +1,64 @@
+/* The links of a section (docs/085): the scheme in the middle, the settings on the right.
+   Tables are cards with their fields, rules are smaller cards; lines run under them. */
+
+.builder.is-links { grid-template-columns: minmax(0, 1fr) 380px; }
+@media (min-width: 1920px) {
+  .builder.is-links { grid-template-columns: minmax(0, 1fr) 420px; }
+}
+
+.lk { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.lk-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--c-page); cursor: grab; }
+.lk-view.is-panning { cursor: grabbing; }
+.lk-view:focus-visible { outline: none; box-shadow: inset var(--focus); }
+.lk-inner { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.lk-lines { position: absolute; top: 0; left: 0; overflow: visible; }
+
+/* Over the field: what the lines mean, the zoom, and what to do next */
+.lk-legend { position: absolute; z-index: 2; top: var(--s3); left: var(--s3); display: flex; gap: var(--s4); margin: 0; padding: var(--s2) var(--s3); list-style: none; background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); font-size: var(--fs-sm); }
+.lk-legend li { display: flex; align-items: center; gap: var(--s2); }
+.lk-key { display: inline-block; width: 28px; height: 0; border-top: 2px solid var(--c-accent); }
+.lk-key-watch { border-top: 2px dashed var(--c-series-2); }
+.lk-key-write { border-top: 2px solid var(--c-series-2); }
+.lk-tools { position: absolute; z-index: 2; top: var(--s3); right: var(--s3); display: flex; gap: var(--s1); }
+.lk-hint { position: absolute; z-index: 2; left: 50%; bottom: var(--s4); transform: translateX(-50%); max-width: 640px; margin: 0; padding: var(--s2) var(--s3); background: var(--c-info-bg); border: 1px solid var(--c-border); border-radius: var(--radius); color: var(--c-info); font-size: var(--fs-sm); text-align: center; }
+.lk-hint:empty { display: none; }
+
+/* Cards */
+.lk-card { position: absolute; width: max-content; min-width: 200px; max-width: 280px; background: var(--c-panel); border: 1px solid var(--c-border-strong); border-radius: var(--radius); cursor: pointer; }
+.lk-card:hover { border-color: var(--c-accent); }
+.lk-card:focus-visible { outline: none; box-shadow: var(--focus); }
+.lk-card.is-selected { border-color: var(--c-accent); box-shadow: 0 0 0 2px var(--c-accent); }
+.lk-card.is-target { border-color: var(--c-accent); background: var(--c-selected); box-shadow: 0 0 0 2px var(--c-accent); }
+.lk-card.is-other { border-style: dashed; background: var(--c-page); }
+.lk-card.is-rule { min-width: 160px; border-color: var(--c-series-2); }
+.lk-card-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--c-border); font-weight: 600; }
+.lk-card.is-rule .lk-card-head, .lk-card.is-other .lk-card-head { border-bottom: 0; }
+.lk-icon { flex: none; color: var(--c-accent); }
+.lk-card.is-rule .lk-icon { color: var(--c-series-2); }
+.lk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-sub { margin: 0; padding: 0 var(--s3) var(--s2); color: var(--c-text-muted); font-size: 12px; }
+.lk-card:not(.is-rule):not(.is-other) > .lk-sub { padding-top: var(--s2); }
+.lk-fields { margin: 0; padding: var(--s1) 0; list-style: none; }
+.lk-field { display: flex; align-items: center; gap: var(--s3); padding: 2px var(--s3); font-size: var(--fs-sm); }
+.lk-field-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-field-type { color: var(--c-text-muted); font-size: 12px; white-space: nowrap; }
+.lk-field.is-ref .lk-field-name { color: var(--c-accent); font-weight: 600; }
+.lk-proc { display: flex; align-items: center; gap: var(--s1); padding: var(--s1) var(--s3) var(--s2); border-top: 1px solid var(--c-border); color: var(--c-text-muted); font-size: 12px; }
+.lk-proc .icon { width: 13px; height: 13px; }
+
+/* The handle that starts a link */
+.lk-port { flex: none; width: 16px; height: 16px; padding: 0; border: 2px solid var(--c-accent); border-radius: 50%; background: var(--c-panel); cursor: crosshair; }
+.lk-port:hover, .lk-port:focus-visible { background: var(--c-accent); }
+
+/* Lines */
+.lk-path { fill: none; stroke: var(--c-accent); stroke-width: 2; }
+.lk-edge-watch .lk-path { stroke: var(--c-series-2); stroke-dasharray: 6 4; }
+.lk-edge-write .lk-path { stroke: var(--c-series-2); }
+.lk-edge.is-selected .lk-path { stroke-width: 4; }
+.lk-arrow-ref { fill: var(--c-accent); }
+.lk-arrow-watch, .lk-arrow-write { fill: var(--c-series-2); }
+.lk-dot { fill: var(--c-accent); }
+.lk-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.lk-edge-ref:hover .lk-path { stroke-width: 3; }
+.lk-temp { fill: none; stroke: var(--c-accent); stroke-width: 2; stroke-dasharray: 4 4; pointer-events: none; }
+.lk-label { display: inline-block; padding: 0 4px; background: var(--c-panel); border-radius: 3px; color: var(--c-text-muted); font-size: 12px; line-height: 18px; white-space: nowrap; }

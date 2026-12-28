@@ -201,6 +201,7 @@ export function sectionMenu(app, id) {
   if (s.kind === "category") return categoryMenu(app, s);
   return [
     { label: t("builder"), run: () => app.router.go(`/w/${store.ws.id}/s/${id}/build`) },
+    { label: t("links"), run: () => app.router.go(`/w/${store.ws.id}/s/${id}/links`) },
     { label: t("collection_new"), run: () => createCollection(app, id) },
     { label: t("section_new_sub"), run: () => createSection(app, id) },
     "-",

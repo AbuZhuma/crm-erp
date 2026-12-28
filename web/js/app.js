@@ -101,6 +101,7 @@ app.router = new Router(
     ["/w/:ws/s/:section", (p, q) => show(SectionScreen, p, q)],
     ["/w/:ws/s/:section/r/:record", lazy(() => import("./screens/record-page.js"), "RecordPage", ["record-page"])],
     ["/w/:ws/s/:section/build", lazy(() => import("./screens/builder/builder.js"), "BuilderScreen", ["builder", "builder-canvas"])],
+    ["/w/:ws/s/:section/links", lazy(() => import("./screens/links/links.js"), "LinksScreen", ["builder", "links"])],
     ["/w/:ws/structure", lazy(() => import("./screens/structure.js"), "StructureScreen", ["structure"])],
     ["/w/:ws/trash", lazy(() => import("./screens/trash.js"), "trashScreen")],
     // The analytics screen is gone (docs/036): its old address opens the workspace.

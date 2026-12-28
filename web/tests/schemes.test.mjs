@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { use } from "../js/core/i18n.js";
 import { useCatalog } from "../js/core/processes.js";
 import { afterText, processGraph } from "../js/screens/process-scheme.js";
-import { sectionGraph } from "../js/screens/builder/scheme.js";
+import { linksGraph } from "../js/screens/links/links-graph.js";
 
 use("ru", { after_d: "{n} дн.", graph_creates: "создаёт", graph_step: "шаг «{step}»", graph_on_created: "новая запись", graph_kind_process: "процесс", graph_kind_rule: "правило" });
 
@@ -30,7 +30,7 @@ test("a process: states as boxes, a step from two states as two arrows", () => {
   assert.equal(afterText("weird"), "weird");
 });
 
-test("a section: tables, the process on one, a rule tied to a table of another section", () => {
+test("a section's links: tables with fields and processes, a reference line from its field, a rule tied to a table of another section", () => {
   useCatalog({ processes: [approval] });
   const collections = new Map([
     ["req", { id: "req", section_id: "s1", name: "Заявки", schema: "req.request", position: 0, fields: [], processes: [{ process: "req.approval" }] }],
@@ -58,18 +58,20 @@ test("a section: tables, the process on one, a rule tied to a table of another s
     fits: (schema, target) => schema === target,
     rulesIn: (s) => rules.filter((r) => r.section_id === s),
   };
-  const g = sectionGraph({ id: "s1", store });
+  const g = linksGraph(store, "s1");
   const node = (id) => g.nodes.find((n) => n.id === id);
-  assert.equal(node("c:far").muted, true);
-  assert.equal(node("c:far").sub, "Склад");
-  assert.equal(node("p:req.approval").kind, "process");
-  const lines = g.edges.map((e) => `${e.from}>${e.to}:${e.label ?? ""}`);
+  assert.equal(node("c:far").here, false);
+  assert.equal(node("c:far").section, "Склад");
+  assert.deepEqual(node("c:req").processes, ["Согласование"]);
+  assert.deepEqual(node("c:pay").fields.map((f) => [f.id, f.locked]), [["request", true]]);
+  const lines = g.edges.map((e) => `${e.kind} ${e.from}>${e.to}:${e.label ?? ""}`);
   assert.deepEqual(lines.sort(), [
-    "c:pay>c:req:Заявка",
-    "c:pay>r:r1:новая запись",
-    "c:pay>r:r2:новая запись",
-    "p:req.approval>c:req:",
-    "r:r1>c:req:шаг «Оплатить»",
-    "r:r2>c:far:создаёт",
+    "ref c:pay>c:req:Заявка",
+    "watch c:pay>r:r1:новая запись",
+    "watch c:pay>r:r2:новая запись",
+    "write r:r1>c:req:шаг «Оплатить»",
+    "write r:r2>c:far:создаёт",
   ]);
+  const ref = g.edges.find((e) => e.kind === "ref");
+  assert.deepEqual([ref.coll, ref.field], ["pay", "request"]);
 });

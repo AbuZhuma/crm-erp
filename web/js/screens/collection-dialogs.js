@@ -79,9 +79,11 @@ export async function createCollection(app, sectionId, { schema: preset = null, 
             const c = await api.post(store.path("/collections"), body);
             store.putCollection(c);
             await store.refreshRights();
+            if (onMade) return void onMade(c);
             if (c.own) (await import("./own-fields.js")).ownFieldsDialog(app, c.id);
-            if (onMade) onMade(c);
-            else app.router.go(`/w/${store.ws.id}/s/${sectionId}?c=${c.id}`);
+            // A section with pages shows only them: the table goes onto the open one (docs/085).
+            const page = await placeOnPage(store, sectionId, c);
+            app.router.go(`/w/${store.ws.id}/s/${sectionId}${page ? `?page=${page.id}` : `?c=${c.id}`}`);
           } catch (e) {
             error.textContent = errorText(e);
             return false;
@@ -90,6 +92,17 @@ export async function createCollection(app, sectionId, { schema: preset = null, 
       },
     ],
   });
+}
+
+/** A new table as a block at the end of the section's open page (by the address) or first page; null without pages. */
+async function placeOnPage(store, sectionId, c) {
+  const pages = store.pagesIn(sectionId);
+  if (!pages.length) return null;
+  const asked = new URLSearchParams(location.search).get("page");
+  const page = pages.find((p) => p.id === asked) ?? pages[0];
+  const [{ tableView }, { insertBlock }] = await Promise.all([import("./builder/place.js"), import("./builder/ops.js")]);
+  const view = tableView(store, c);
+  return view ? insertBlock(store, page, page.blocks.length, { view: view.id, collection: c.id }) : null;
 }
 
 function rename(app, id) {
