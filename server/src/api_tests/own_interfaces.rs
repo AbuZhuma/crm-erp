@@ -119,42 +119,33 @@ async fn an_own_table_declares_an_interface_of_the_core() {
 async fn the_choices_the_code_knows_stay() {
     let app = TestApp::new("own-iface-choices").await;
     let (u, ws, sec) = start(&app).await;
-    let t = table(&u, &ws, &sec, "Проверки").await;
-    let base = format!("/workspaces/{ws}/collections/{}", id(&t));
-    let t = u
-        .post(
-            &format!("{base}/interfaces"),
-            json!({ "interface": "core.check", "revision": rev(&t) }),
-        )
-        .await
-        .ok();
-    // The optional title is not made; the status starts with the known options.
-    assert_eq!(
-        codes(&t["own"]["fields"]),
-        ["code", "date", "minutes", "status"]
-    );
-    let status = &t["own"]["fields"][3];
-    assert_eq!(
-        codes(&status["options"]),
-        ["todo", "done", "skipped", "replaced"]
-    );
-    let r = u
-        .patch(
-            &format!("{base}/fields/status"),
-            json!({ "revision": rev(&t), "options": [{ "id": "todo", "title": "Ждёт" }] }),
-        )
-        .await;
-    assert_eq!(r.status, 409, "{}", r.body);
-    assert_eq!(r.code(), "field_in_interface");
-    // A choice without known options is open; a reference points to its interface.
+    // The optional fields are not made; the kind starts with the known options.
     let s = table(&u, &ws, &sec, "Время").await;
+    let base = format!("/workspaces/{ws}/collections/{}", id(&s));
     let s = u
         .post(
-            &format!("/workspaces/{ws}/collections/{}/interfaces", id(&s)),
+            &format!("{base}/interfaces"),
             json!({ "interface": "core.practice", "revision": rev(&s) }),
         )
         .await
         .ok();
+    assert_eq!(
+        codes(&s["own"]["fields"]),
+        ["topic_ref", "kind", "start", "duration"]
+    );
+    assert_eq!(
+        codes(&s["own"]["fields"][1]["options"]),
+        ["video", "practice"]
+    );
+    let r = u
+        .patch(
+            &format!("{base}/fields/kind"),
+            json!({ "revision": rev(&s), "options": [{ "id": "video", "title": "Ролик" }] }),
+        )
+        .await;
+    assert_eq!(r.status, 409, "{}", r.body);
+    assert_eq!(r.code(), "field_in_interface");
+    // A reference points to its interface.
     let fields = s["own"]["fields"].as_array().unwrap();
     let topic = fields.iter().find(|f| f["id"] == "topic_ref").unwrap();
     assert_eq!(topic["target"], "core.track_item");

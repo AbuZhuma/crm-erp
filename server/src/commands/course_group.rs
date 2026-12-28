@@ -125,7 +125,12 @@ pub(super) fn group(t: &Tables, rd: &Read, sec: &str, d: &str, today: bool) -> G
             l.done.min(l.planned)
         };
     }
-    for tst in &g.tests {
+    // A test counts in the day's time only where its table says when it is done.
+    for tst in g
+        .tests
+        .iter()
+        .filter(|x| x.record["fields"].get("status").is_some())
+    {
         let planned = int(&tst.record, "minutes").unwrap_or(0) * 60;
         g.planned += planned;
         if text(&tst.record, "status") == Some(DONE) {

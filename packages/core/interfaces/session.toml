@@ -29,3 +29,5 @@ title = { ru = "Длительность", en = "Duration" }
 id = "note"
 type = "core.long_text"
 title = { ru = "Заметка", en = "Note" }
+# A lesson's notes live in its topic's notebook (docs/083).
+optional = true

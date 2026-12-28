@@ -28,6 +28,8 @@ title = { ru = "Минут", en = "Minutes" }
 id = "status"
 type = "core.choice"
 title = { ru = "Статус", en = "Status" }
+# A check without a status is done by what follows it, a mock's result (docs/083).
+optional = true
 options = [
   { id = "todo", title = { ru = "Не начата", en = "Not started" } },
   { id = "done", title = { ru = "Сделана", en = "Done" } },
