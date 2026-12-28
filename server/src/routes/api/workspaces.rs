@@ -138,6 +138,23 @@ pub async fn changes(
 }
 
 /// A workspace template into a workspace without sections (docs/023).
+/// The workspace leaves the packages (docs/076): `dry` only tells what would change.
+pub async fn convert(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<crate::commands::convert::ConvertInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| crate::commands::convert::convert(tx, j, env, c, &ws, body.body),
+    )
+    .await
+}
+
 pub async fn apply_template(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,

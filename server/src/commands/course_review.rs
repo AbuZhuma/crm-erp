@@ -120,7 +120,7 @@ pub fn weak(
     let mut counts: Vec<(String, u32)> = Vec::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     for reach in readable_collections(conn, env, caller, ws)? {
-        if !env.reg.fits(&reach.coll.schema_id, MISTAKE) {
+        if !env.reg.fits_collection(&reach.coll, MISTAKE) {
             continue;
         }
         let found = rows(
@@ -159,7 +159,7 @@ pub fn weak(
         let Ok((tt, rec)) = records::find(conn, &env.reg, &a, &topic) else {
             continue;
         };
-        if !env.reg.fits(&tt.coll.schema_id, TOPIC) || rec.deleted_at.is_some() {
+        if !env.reg.fits_collection(&tt.coll, TOPIC) || rec.deleted_at.is_some() {
             continue;
         }
         let status = rec.fields.get("status").and_then(Json::as_str);

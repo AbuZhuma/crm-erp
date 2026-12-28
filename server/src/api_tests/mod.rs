@@ -5,6 +5,8 @@ mod actions;
 mod analytics;
 mod builder;
 mod categories;
+mod convert;
+mod convert_logic;
 mod course;
 mod export;
 mod field_types;

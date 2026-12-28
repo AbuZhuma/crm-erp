@@ -39,6 +39,11 @@ pub struct InterfaceField {
     /// Choices the code knows, and those a field made from the interface starts with.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<Choice>,
+    /// The choices are only where a field made from the interface starts: the code reads
+    /// what they mean (`closed`), not their IDs, so a table may have choices of its own
+    /// (docs/076).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub starting_options: bool,
     /// A reference: what a field made from the interface points to, an interface
     /// usually. Schemas implementing it may point to a narrower table.
     #[serde(default, skip_serializing_if = "Option::is_none")]

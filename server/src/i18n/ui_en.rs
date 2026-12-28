@@ -652,6 +652,7 @@ pub const UI: &[(&str, &str)] = &[
     ("jop_rule_update", "Rule changed"),
     ("jop_rule_disable", "Rule turned off"),
     ("jop_rule_create", "Own rule made"),
+    ("jop_convert", "Moved to own structures"),
     ("jop_rule_delete", "Own rule deleted"),
     ("rules", "Rules"),
     ("rules_none", "No rules in the section. Turn one on from the catalog."),

@@ -53,6 +53,11 @@ pub(super) fn read_toml<T: DeserializeOwned>(path: &Path) -> Result<T, String> {
     toml::from_str(&text).map_err(|e| e.to_string())
 }
 
+/// A file as JSON, as an own detail keeps it (docs/076).
+pub(super) fn read_json(path: &Path) -> Result<Json, String> {
+    toml_to_json(read_toml::<toml::Value>(path)?)
+}
+
 pub(super) fn version_ok(v: &str) -> bool {
     let parts: Vec<&str> = v.split('.').collect();
     parts.len() == 3

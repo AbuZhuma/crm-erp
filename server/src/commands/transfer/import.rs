@@ -169,6 +169,15 @@ fn records(
             ))
         })
         .collect();
+    let implements: HashMap<String, Vec<String>> = collections
+        .iter()
+        .filter_map(|c| {
+            let own: serde_json::Value = serde_json::from_str(c["own"].as_str()?).ok()?;
+            let list = own["implements"].as_array()?;
+            let list = list.iter().filter_map(|i| Some(i.as_str()?.to_string()));
+            Some((c["id"].as_str()?.to_string(), list.collect()))
+        })
+        .collect();
     let files: HashSet<String> = o
         .structure
         .tables
@@ -182,6 +191,7 @@ fn records(
         ids: &o.ids,
         records: &o.records,
         schemas: &schemas,
+        implements: &implements,
         files: &files,
     };
     let mut counts = Counts {

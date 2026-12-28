@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::display::one_target;
-use super::loader::{read_toml, table_to_json, toml_to_json, Loader};
+use super::loader::{read_json, read_toml, table_to_json, toml_to_json, Loader};
 use super::manifest::{OnFile, RuleFile, ScheduleFile};
 use super::processes::unique;
 use crate::process::rule::Value;
@@ -178,6 +178,7 @@ impl Loader {
         self.check_i18n(path, "title", &f.title);
         let r = from_file(package, f)?;
         self.reg.rules.insert(id.to_string(), r);
+        self.reg.files.insert(id.to_string(), read_json(path)?);
         Ok(())
     }
 }

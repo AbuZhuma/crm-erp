@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::display::one_target;
-use super::loader::{read_toml, table_to_json, Loader};
+use super::loader::{read_json, read_toml, table_to_json, Loader};
 use super::manifest::{ProcessFile, StateFile, TransitionFile};
 use crate::fields::name_ok;
 use crate::process::{parse_after, Comment, Edit, Process, State, Transition};
@@ -123,6 +123,7 @@ impl Loader {
         }
         let p = from_file(package, f)?;
         self.reg.processes.insert(id.to_string(), p);
+        self.reg.files.insert(id.to_string(), read_json(path)?);
         Ok(())
     }
 }

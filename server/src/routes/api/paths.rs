@@ -70,6 +70,7 @@ pub fn router() -> Router<AppState> {
         .route(&format!("{ws}/restore"), post(workspaces::restore))
         .route(&format!("{ws}/transfer"), post(workspaces::transfer))
         .route(&format!("{ws}/template"), post(workspaces::apply_template))
+        .route(&format!("{ws}/convert"), post(workspaces::convert))
         .route(&format!("{ws}/leave"), post(members::leave))
         .route(
             &format!("{ws}/members"),

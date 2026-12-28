@@ -1,7 +1,8 @@
 id = "core.deadline"
 title = { ru = "Срок", en = "Deadline" }
 
-# A state option marked `closed` means the deadline no longer burns.
+# A state option marked `closed` means the deadline no longer burns. A new table starts
+# with these two options; a table may have options of its own.
 
 [[fields]]
 id = "title"
@@ -17,6 +18,7 @@ title = { ru = "Срок", en = "Due" }
 id = "state"
 type = "core.choice"
 title = { ru = "Состояние", en = "State" }
+starting_options = true
 options = [
   { id = "open", title = { ru = "Открыт", en = "Open" } },
   { id = "done", title = { ru = "Сделано", en = "Done" }, closed = true },

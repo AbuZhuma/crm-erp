@@ -34,6 +34,9 @@ pub struct Registry {
     pub spaces: BTreeMap<String, Space>,
     /// Wiki text by detail ID; a package's own text is under the package ID.
     pub wiki: BTreeMap<String, I18n>,
+    /// Each process, action and rule file as JSON, by ID: what a workspace keeps as its
+    /// own detail when it leaves the packages (docs/076).
+    pub files: BTreeMap<String, Json>,
 }
 
 pub struct Package {

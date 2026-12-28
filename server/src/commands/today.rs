@@ -260,7 +260,7 @@ pub fn day(
 }
 
 /// States in which a deadline is done: the final states of the process kept in `state`,
-/// and the options of `state` the schema marks `closed` (docs/034).
+/// and the options of `state` the table marks `closed` (docs/034).
 fn final_states(env: &Env, c: &Collection) -> Vec<String> {
     let from_process = c
         .processes
@@ -268,16 +268,16 @@ fn final_states(env: &Env, c: &Collection) -> Vec<String> {
         .filter_map(|a| crate::packages::own_logic::process_of(&env.reg, a))
         .filter(|p| p.field == "state")
         .flat_map(|p| p.states.iter().filter(|s| s.is_final).map(|s| s.id.clone()));
-    let from_schema = env
-        .reg
-        .schemas
-        .get(&c.schema_id)
+    // The table's structure, a package schema or its own (docs/076).
+    let schema = crate::packages::own::schema_of(&env.reg, c);
+    let from_schema = schema
+        .as_ref()
         .and_then(|s| s.fields.iter().find(|f| f.id() == "state"))
-        .and_then(|f| f.def.options.options.as_ref())
+        .and_then(|f| f.def.options.options.clone())
         .into_iter()
         .flatten()
         .filter(|o| o.closed)
-        .map(|o| o.id.clone());
+        .map(|o| o.id);
     let mut all: Vec<String> = from_process.chain(from_schema).collect();
     all.sort_unstable();
     all.dedup();
@@ -384,12 +384,12 @@ fn report_table(
     tasks: &Collection,
 ) -> Result<String, ApiError> {
     let takes = |c: &Collection| {
-        env.reg.schema(&c.schema_id).is_some_and(|s| {
-            s.fits(REPORT)
-                && s.field("task")
+        env.reg.fits_collection(c, REPORT)
+            && crate::packages::own::schema_of(&env.reg, c).is_some_and(|s| {
+                s.field("task")
                     .and_then(|f| f.ty.target())
                     .is_some_and(|target| env.reg.fits_collection(tasks, target))
-        })
+            })
     };
     let mut fit: Vec<Collection> = readable_collections(conn, env, caller, ws)?
         .into_iter()
@@ -411,9 +411,7 @@ fn coll_schema(
 ) -> Result<std::sync::Arc<Schema>, ApiError> {
     let c = crate::db::collections::get(conn, ws, coll)?
         .ok_or_else(|| ApiError::not_found("collection"))?;
-    env.reg
-        .schema(&c.schema_id)
-        .cloned()
+    crate::packages::own::schema_of(&env.reg, &c)
         .ok_or_else(|| anyhow::anyhow!("unknown schema {}", c.schema_id).into())
 }
 

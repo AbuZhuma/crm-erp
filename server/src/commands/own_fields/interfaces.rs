@@ -95,21 +95,27 @@ pub fn undeclare(
 /// added), a removed one of that code and type comes back, or a new one is made. `true`
 /// when the field is new or came back.
 fn give(own: &mut Own, need: &InterfaceField) -> Result<bool, ApiError> {
-    if let Some(f) = own.fields.iter_mut().find(|f| f.id == need.id) {
+    if let Some(f) = own.fields.iter_mut().find(|f| answers(f, need)) {
         same_type(f, need)?;
-        add_choices(f, &need.options);
+        add_choices(f, need);
         return Ok(false);
     }
     if let Some(pos) = own.removed.iter().position(|f| f.id == need.id) {
         same_type(&own.removed[pos], need)?;
         let mut f = own.removed.remove(pos);
         f.required = false;
-        add_choices(&mut f, &need.options);
+        add_choices(&mut f, need);
         own.fields.push(f);
         return Ok(true);
     }
     own.fields.push(new_field(need)?);
     Ok(true)
+}
+
+/// The field answering an interface field: the one with its code, or one that takes it
+/// as its role, as a table moved from a package schema has (docs/076).
+fn answers(f: &FieldDef, need: &InterfaceField) -> bool {
+    f.id == need.id || f.options.role.as_deref() == Some(need.id.as_str())
 }
 
 fn same_type(f: &FieldDef, need: &InterfaceField) -> Result<(), ApiError> {
@@ -126,8 +132,10 @@ fn same_type(f: &FieldDef, need: &InterfaceField) -> Result<(), ApiError> {
     .details(json!({ "field": f.id, "type": need.type_id })))
 }
 
-fn add_choices(f: &mut FieldDef, needed: &[Choice]) {
-    if needed.is_empty() {
+/// Choices the code knows go into a field it reads; starting ones only into a new field.
+fn add_choices(f: &mut FieldDef, need: &InterfaceField) {
+    let needed: &[Choice] = &need.options;
+    if needed.is_empty() || need.starting_options {
         return;
     }
     let list = f.options.options.get_or_insert_with(Vec::new);
@@ -167,7 +175,7 @@ pub fn check(reg: &Registry, own: &Own) -> Result<(), ApiError> {
     for id in &own.implements {
         let iface = interface(reg, id)?;
         for need in &iface.fields {
-            let Some(f) = own.fields.iter().find(|f| f.id == need.id) else {
+            let Some(f) = own.fields.iter().find(|f| answers(f, need)) else {
                 if need.optional {
                     continue;
                 }
@@ -179,6 +187,9 @@ pub fn check(reg: &Registry, own: &Own) -> Result<(), ApiError> {
                     &need.id,
                     &format!("must be of type `{}`", need.type_id),
                 ));
+            }
+            if need.starting_options {
+                continue;
             }
             let have = f.options.options.as_deref().unwrap_or_default();
             if let Some(c) = need

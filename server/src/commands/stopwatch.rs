@@ -277,7 +277,7 @@ fn place(
                 .field("task"));
             }
             let takes = |c: &&Collection| {
-                env.reg.schema(&c.schema_id).is_some_and(|s| {
+                crate::packages::own::schema_of(&env.reg, c).is_some_and(|s| {
                     s.field("task")
                         .and_then(|f| f.ty.target())
                         .is_some_and(|target| env.reg.fits_collection(&t.coll, target))
@@ -286,8 +286,8 @@ fn place(
             let mut fit: Vec<&Collection> = tables.iter().filter(takes).collect();
             fit.sort_by_key(|c| c.section_id != t.coll.section_id);
             let coll = fit.first().map(|c| (*c).clone()).ok_or_else(no_table)?;
-            if let Some(s) = env.reg.schema(&coll.schema_id) {
-                fields.extend(today::shared_values(&t.schema, s, &task.fields, OWN));
+            if let Some(s) = crate::packages::own::schema_of(&env.reg, &coll) {
+                fields.extend(today::shared_values(&t.schema, &s, &task.fields, OWN));
             }
             coll
         }
@@ -312,7 +312,7 @@ fn no_table() -> ApiError {
 
 fn view(conn: &Connection, env: &Env, sw: Stopwatch) -> Result<View, ApiError> {
     let schema = crate::db::collections::get(conn, &sw.workspace_id, &sw.collection_id)?
-        .and_then(|c| env.reg.schema(&c.schema_id).cloned());
+        .and_then(|c| crate::packages::own::schema_of(&env.reg, &c));
     let task = match &sw.task_id {
         Some(id) => records::find_any(conn, &env.reg, &sw.workspace_id, id)
             .ok()

@@ -30,6 +30,18 @@ pub fn add(doc: &mut Json) {
         "file": { "type": "string", "format": "binary" }, "name": { "type": "string", "description": "Name of the new workspace; as in the file by default" },
     } } } } });
     doc["paths"]["/workspaces/import"] = json!({ "post": import });
+    doc["paths"]["/workspaces/{ws}/convert"] = json!({
+        "post": op("workspaces.convert", TAG, "The workspace leaves the packages: every table made from a package schema becomes an own table with the same fields (IDs and roles), records, processes, actions and rules; page blocks keep what they named from packages; sections forget their templates. One transaction; nothing left to move changes nothing. `dry` does it all and rolls back, telling what would change (workspace.configure)", vec![ws()],
+            Some(json!({ "type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+                "name": { "type": "string", "description": "The workspace's name, to confirm" },
+                "dry": { "type": "boolean", "default": false, "description": "Only tell what would change" },
+            } })),
+            vec![ok("200", "What moved, or would move", json!({ "type": "object", "properties": {
+                "dry": { "type": "boolean" }, "tables": { "type": "integer" }, "records": { "type": "integer", "description": "Records copied, the trash included" },
+                "pages": { "type": "integer" }, "processes": { "type": "integer" }, "actions": { "type": "integer" }, "rules": { "type": "integer" },
+                "roles": { "type": "integer", "description": "Package roles given in the workspace, now its own roles" }, "sections": { "type": "integer", "description": "Sections that named a template" },
+            } }))]),
+    });
     doc["paths"]["/workspaces/{ws}/copy"] = json!({
         "post": op("workspaces.copy", TAG, "A copy of the workspace made on the server, as an export loaded back (workspace.export)", vec![ws()],
             Some(json!({ "type": "object", "properties": { "name": { "type": "string" }, "files": { "type": "boolean", "default": true } } })),

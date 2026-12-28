@@ -9,6 +9,7 @@ pub mod access;
 pub mod changes;
 pub mod collections;
 pub mod commands;
+pub mod convert;
 pub mod extra;
 pub mod field_values;
 pub mod files;

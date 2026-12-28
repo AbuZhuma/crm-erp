@@ -21,6 +21,8 @@ pub struct Known<'a> {
     pub records: &'a HashMap<String, String>,
     /// Old collection ID → schema.
     pub schemas: &'a HashMap<String, String>,
+    /// Old collection ID → interfaces of the core an own table declares (docs/068).
+    pub implements: &'a HashMap<String, Vec<String>>,
     /// Old IDs of the files the file brought.
     pub files: &'a HashSet<String>,
 }
@@ -37,7 +39,11 @@ impl Known<'_> {
     fn reference(&self, target: &str, old: &str) -> Option<String> {
         let coll = self.records.get(old)?;
         let schema = self.schemas.get(coll)?;
-        if !self.reg.fits(schema, target) {
+        let declared = self
+            .implements
+            .get(coll)
+            .is_some_and(|l| l.iter().any(|i| i == target));
+        if !self.reg.fits(schema, target) && !declared {
             return None;
         }
         self.ids.get(old).map(str::to_string)

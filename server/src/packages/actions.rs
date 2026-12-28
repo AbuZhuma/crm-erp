@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::display::one_target;
-use super::loader::{read_toml, table_to_json, Loader};
+use super::loader::{read_json, read_toml, table_to_json, Loader};
 use super::manifest::ActionFile;
 use super::processes::unique;
 use super::rule_checks::{steps_problems, target_problems, StepScope};
@@ -117,6 +117,7 @@ impl Loader {
         }
         let a = from_file(package, f)?;
         self.reg.actions.insert(id.to_string(), a);
+        self.reg.files.insert(id.to_string(), read_json(path)?);
         Ok(())
     }
 
