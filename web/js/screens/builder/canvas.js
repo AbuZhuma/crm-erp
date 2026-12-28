@@ -1,5 +1,6 @@
-// The page canvas of the builder (docs/025): the section's pages as tabs and the open page
-// as the grid it is shown in — four columns, a table across all of them, a widget as wide
+// The page canvas of the builder (docs/025, docs/085): the section's pages as tabs (a
+// section without pages as the draft page it would be) and the open page as the grid it is
+// shown in — four columns, a table across all of them, a widget as wide
 // as its block says. Blocks show what they are, not their data, so the canvas opens at
 // once and shows how the page is made. Palette cards are dragged onto it, blocks within it
 // or onto another page's tab, a widget's right edge sets its width; the keyboard does the
@@ -15,7 +16,7 @@ import { META } from "../table-state.js";
 import { setBlock } from "./ops.js";
 import { PageTabs } from "./page-tabs.js";
 import { viewIcon, widgetIcon } from "./names.js";
-import { BLOCK_KINDS, copyBlock, dropBlock, dropItem, formFits, putForm, removeBlock } from "./place.js";
+import { BLOCK_KINDS, copyBlock, dropBlock, dropItem, removeBlock } from "./place.js";
 import { isWidget, widgetOf } from "../../core/blocks.js";
 
 /** The grid's gap in px, as `.pc-grid` sets it. */
@@ -31,7 +32,8 @@ export class Canvas {
     this.mark = el("div", { class: "pc-mark", hidden: true });
     this.body = el("div", { class: "pc-body" }, this.grid, this.mark);
     this.keys = el("p", { class: "pc-keys text-muted" }, t("canvas_keys"));
-    this.node = el("div", { class: "pc" }, this.tabs.node, this.body, this.keys);
+    this.note = el("p", { class: "pc-note message", hidden: true }, t("draft_note"));
+    this.node = el("div", { class: "pc" }, this.tabs.node, this.note, this.body, this.keys);
     this.grid.addEventListener("keydown", (e) => this.key(e));
     this.body.addEventListener("click", (e) => (e.target === this.body || e.target === this.grid) && this.b.currentPage() && this.b.showPage(this.b.currentPage().id));
     dropZone(this.body, { over: (p, x, y) => this.over(p, x, y), leave: () => this.clear(), drop: (p, hint) => this.drop(p, hint) });
@@ -43,14 +45,15 @@ export class Canvas {
 
   draw() {
     const { b } = this;
-    const pages = this.store.pagesIn(b.id);
     const page = b.currentPage();
+    const pages = page?.draft ? [page] : this.store.pagesIn(b.id);
     // Focus stays on the chosen block or tab through a redraw.
     const hadFocus = this.node.contains(document.activeElement);
     this.tabs.draw(pages, page);
+    this.note.hidden = !page?.draft;
     this.keys.hidden = !page?.blocks.length;
     this.grid.classList.toggle("is-empty", !page?.blocks.length);
-    if (!page) fill(this.grid, emptyState({ icon: "page", title: t("canvas_no_pages"), text: t("canvas_no_pages_text") }));
+    if (!page) fill(this.grid, emptyState({ icon: "table", title: t("canvas_no_pages"), text: t("canvas_no_pages_text") }));
     else if (!page.blocks.length) fill(this.grid, el("div", { class: "pc-drop-here" }, icon("plus"), el("span", {}, t("canvas_drop"))));
     else fill(this.grid, page.blocks.map((blk, n) => this.card(page, n, blk)));
     const focusTab = b.focusTab && this.tabs.list.querySelector(`.pc-tab[data-id="${CSS.escape(b.focusTab)}"]`);
@@ -213,7 +216,6 @@ export class Canvas {
   over(p, x, y) {
     this.clear();
     const page = this.b.currentPage();
-    if (p.type === "palette" && p.item.kind === "form") return this.formOver(p.item, page, x, y);
     if (p.type === "palette" && !BLOCK_KINDS.has(p.item.kind)) return null;
     if (p.type === "block" && p.page !== page?.id) return null;
     if (p.type !== "palette" && p.type !== "block") return null;
@@ -231,16 +233,6 @@ export class Canvas {
     return { at };
   }
 
-  /** A package form goes onto the table block under the pointer, if it fits it. */
-  formOver(item, page, x, y) {
-    const card = document.elementFromPoint(x, y)?.closest(".pc-block");
-    if (!card || !page || !this.grid.contains(card)) return null;
-    const n = Number(card.dataset.n);
-    if (!formFits(this.store, item, page.blocks[n])) return null;
-    card.classList.add("is-target");
-    return { form: true, n };
-  }
-
   clear() {
     this.mark.hidden = true;
     this.grid.classList.remove("is-over");
@@ -250,7 +242,6 @@ export class Canvas {
   drop(p, hint) {
     const page = this.b.currentPage();
     if (p.type === "block") return dropBlock(this.b, p.page, p.n, page, hint.at);
-    if (hint.form) return putForm(this.b, p.item, page, hint.n);
     return dropItem(this.b, p.item, page, hint.at);
   }
 }

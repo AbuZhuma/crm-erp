@@ -16,7 +16,7 @@ import { addField, change, optionsFor } from "./user-fields.js";
 const CHOICES = new Set(["core.choice", "core.multi"]);
 
 /** A change of the table's structure, saved; the error is said in a notice. */
-async function send(app, collId, path, body = {}, method = "post") {
+export async function send(app, collId, path, body = {}, method = "post") {
   const { store } = app;
   const c = store.collections.get(collId);
   try {
@@ -30,13 +30,13 @@ async function send(app, collId, path, body = {}, method = "post") {
   }
 }
 
-async function remove(app, collId, f) {
+export async function remove(app, collId, f) {
   const ok = await confirmDialog(t("field_remove"), t("own_field_remove_text", { name: title(f.title) }), { confirm: t("field_remove"), danger: true });
   if (ok) await send(app, collId, f.id, {}, "delete");
 }
 
 /** The options of a choice field: titles change, new ones are added, unused ones go. */
-function optionsDialog(app, collId, f) {
+export function optionsDialog(app, collId, f) {
   const rows = [];
   const list = el("div", { class: "edit-rows" });
   const error = el("div", { class: "field-error", role: "alert" });
@@ -81,7 +81,7 @@ function optionsDialog(app, collId, f) {
 }
 
 /** A new type: every value is converted on the server, or none is and it says why. */
-function retypeDialog(app, collId, f) {
+export function retypeDialog(app, collId, f) {
   const { store } = app;
   const types = store.catalog.field_types.map((ft) => ({ id: ft.id, label: title(ft.title) || ft.id, hint: ft.id }));
   const extra = el("div", {});

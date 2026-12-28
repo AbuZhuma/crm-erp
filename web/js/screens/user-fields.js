@@ -56,10 +56,13 @@ export function optionsFor(app, typeId) {
     return { node: label(t("field_options"), list), get };
   }
   if (typeId === "core.ref") {
+    // The tables of the workspace by name (one per schema: a link goes to a schema's records),
+    // then the interfaces, which any table playing them fits.
+    const seen = new Set();
+    const tables = [...store.collections.values()].filter((c) => !seen.has(c.schema) && seen.add(c.schema));
     const targets = [
-      ...[...store.collections.values()].filter((c) => c.own).map((c) => ({ id: c.schema, label: c.name, hint: t("own_table") })),
-      ...store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id })),
-      ...store.catalog.interfaces.map((i) => ({ id: i.id, label: title(i.title), hint: i.id })),
+      ...tables.map((c) => ({ id: c.schema, label: c.name, hint: store.sections.get(c.section_id)?.name ?? "" })),
+      ...store.catalog.interfaces.map((i) => ({ id: i.id, label: title(i.title), hint: t("ref_any_with_role") })),
     ];
     const target = new Select({ options: targets, label: t("field_target"), allowClear: false });
     return { node: label(t("field_target"), target.node), get: () => (target.value ? { target: target.value } : {}) };
@@ -134,7 +137,7 @@ export async function change(app, collId, fieldId, body) {
   store.putCollection(await api.patch(store.path(`/collections/${collId}/fields/${fieldId}`), { revision: c.revision, ...body }));
 }
 
-async function remove(app, collId, f) {
+export async function remove(app, collId, f) {
   const { store } = app;
   const ok = await confirmDialog(t("field_delete"), t("field_delete_text", { name: title(f.title) }), { confirm: t("delete"), danger: true });
   if (!ok) return;

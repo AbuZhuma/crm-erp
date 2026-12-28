@@ -35,11 +35,11 @@ export class PageTabs {
     const { b } = this;
     const node = el(
       "div",
-      { class: `pc-tab${active ? " is-active" : ""}`, role: "tab", tabindex: active ? "0" : "-1", "aria-selected": String(active), dataset: { id: p.id }, onclick: () => !active && b.showPage(p.id), ondblclick: () => this.rename(p.id) },
+      { class: `pc-tab${active ? " is-active" : ""}${p.draft ? " is-draft" : ""}`, role: "tab", tabindex: active ? "0" : "-1", "aria-selected": String(active), dataset: { id: p.id }, onclick: () => !active && b.showPage(p.id), ondblclick: () => this.rename(p.id) },
       el("span", { class: "pc-tab-name" }, p.name),
-      active ? menuButton(t("actions"), () => this.menu(p), "btn btn-ghost btn-icon btn-small pc-tab-menu") : null,
+      active && !p.draft ? menuButton(t("actions"), () => this.menu(p), "btn btn-ghost btn-icon btn-small pc-tab-menu") : null,
     );
-    draggable(node, { start: () => ({ type: "page", id: p.id }), label: () => p.name, onEnd: () => b.dragEnded() });
+    if (!p.draft) draggable(node, { start: () => ({ type: "page", id: p.id }), label: () => p.name, onEnd: () => b.dragEnded() });
     return node;
   }
 
@@ -70,6 +70,8 @@ export class PageTabs {
   /** A new page, open and with its name ready to be typed. */
   async add() {
     const { b } = this;
+    // The draft page is saved first: a second page would hide the tables it shows.
+    if (b.currentPage()?.draft && !(await b.ensurePage())) return;
     const p = await createPage(b.store, b.id, t("page_new_n", { n: b.store.pagesIn(b.id).length + 1 }));
     if (!p) return;
     b.showPage(p.id);
@@ -77,8 +79,14 @@ export class PageTabs {
   }
 
   /** The tab's name becomes a field: Enter or leaving it saves, Esc keeps the old one. */
-  rename(id) {
+  async rename(id) {
     const { b } = this;
+    if (id === "draft") {
+      const made = await b.ensurePage();
+      if (!made) return;
+      b.draw();
+      id = made.id;
+    }
     const tab = this.list.querySelector(`.pc-tab[data-id="${CSS.escape(id)}"]`);
     const page = b.store.pages.get(id);
     if (!tab || !page) return;
@@ -169,7 +177,7 @@ export class PageTabs {
   drop(p, hint) {
     const { b } = this;
     if (p.type === "page") return this.move(p.id, hint.at);
-    const page = b.store.pages.get(hint.page);
+    const page = b.pageById(hint.page);
     if (!page) return null;
     if (p.type === "block") return dropBlock(b, p.page, p.n, page, null);
     return dropItem(b, p.item, page, null);

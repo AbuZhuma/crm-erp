@@ -1,6 +1,6 @@
-// Settings of a block: which collection, which view, which form shows its records, and
-// the block's own columns, sort and filters over the view's. A setting the block does
-// not set comes from the view; "as in the view" drops the block's own.
+// Settings of a table block: which view, which form shows its records, and the block's
+// own columns, sort and filters over the view's. A setting the block does not set comes
+// from the view; "as in the view" drops the block's own.
 
 import { el, debounce } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
@@ -8,10 +8,7 @@ import { Select } from "../../ui/select.js";
 import { META } from "../table-state.js";
 import { openColumns } from "../columns.js";
 import { askFilter, rawChips, rawFilter } from "../filters.js";
-import { actionList, prop, propsTitle, wikiLink } from "./props.js";
 import { setBlock } from "./ops.js";
-import { removeBlock } from "./place.js";
-import { viewIcon } from "./names.js";
 import { icon } from "../../ui/icon.js";
 
 const DIRS = [
@@ -28,66 +25,42 @@ function patched(block, patch) {
 
 const isForm = (view) => view?.view_kind === "core.form";
 
-/** Does every field a block's settings name exist in `fields`? */
-function settingsFit(block, ids) {
-  const named = [...(block.columns ?? []), block.sort?.field, ...(block.filters ?? []).map((f) => f.field)].filter(Boolean);
-  return named.every((id) => ids.has(id) || id.startsWith("@") || id === "created_at" || id === "updated_at");
-}
-
 const KEPT_FORM = "@block";
 
-export function blockProps(b, page, n) {
+/**
+ * How a table block shows its table: the view (a table, cards, a form…), the form of its
+ * records, and its own columns, sort and filters over the view's. A draft page is saved
+ * at the first change.
+ */
+export function viewSettings(b, page, n) {
   const { store, app } = b;
   const block = page.blocks[n];
   const view = store.views.get(block.view);
   const coll = store.collections.get(block.collection);
   const fields = coll ? store.fieldsOf(coll.id) : [];
   // Always the page as the store has it now: an earlier save changed its revision.
-  // `null` removes the block.
-  const save = (patch) => {
-    const now = store.pages.get(page.id);
-    return now ? setBlock(store, now, n, patch && patched(now.blocks[n], patch)) : Promise.resolve(null);
+  const save = async (patch) => {
+    const now = await b.ensurePage(b.pageById(page.id) ?? page);
+    return now ? setBlock(store, now, n, patched(now.blocks[n], patch)) : null;
   };
   const field = (label, control, extra = null) => el("div", { class: "field" }, el("span", { class: "field-label" }, label), control, extra);
   const own = (key) => (block[key] !== undefined ? el("button", { type: "button", class: "btn btn-link", onclick: () => save({ [key]: undefined }) }, t("as_in_view")) : el("span", { class: "text-muted props-note" }, t("from_view")));
 
-  const collections = store.collectionsIn(b.id).filter((c) => view && store.fits(c.schema, view.requires));
-  const collSelect = new Select({
-    options: collections.map((c) => ({ id: c.id, label: c.name })),
-    value: block.collection,
-    label: t("collection"),
-    allowClear: false,
-    onChange: (id) => {
-      const next = store.collections.get(id);
-      const ids = new Set(store.fieldsOf(id).map((f) => f.id));
-      const form = block.form && (store.packageForms.has(block.form) ? store.fits(next.schema, store.packageForms.get(block.form).requires) : false);
-      const groups = block.groups?.every((g) => g.fields.every((f) => ids.has(f)));
-      const keep = settingsFit(block, ids);
-      save({ collection: id, form: form ? block.form : undefined, groups: groups ? block.groups : undefined, columns: keep ? block.columns : undefined, sort: keep ? block.sort : undefined, filters: keep ? block.filters : undefined });
-    },
-  });
   const views = [...store.views.values()].filter((v) => coll && store.fits(coll.schema, v.requires));
-  const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: v.id })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save(isForm(store.views.get(id)) ? { view: id, columns: undefined, sort: undefined, filters: undefined } : { view: id }) });
+  const kindName = (v) => t(`kind_${v.view_kind.replace("core.", "")}`);
+  const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: kindName(v) })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save(isForm(store.views.get(id)) ? { view: id, columns: undefined, sort: undefined, filters: undefined } : { view: id }) });
   const packageForms = [...store.packageForms.values()].filter((f) => coll && store.fits(coll.schema, f.requires));
   // The form a block keeps (docs/070) stays chosen until another is picked.
   const kept = block.groups ? [{ id: KEPT_FORM, label: t("form_block") }] : [];
-  const formOptions = [...kept, ...packageForms.map((f) => ({ id: f.id, label: title(f.title), hint: f.id })), ...(coll ? store.formsOf(coll.id) : []).map((f) => ({ id: f.id, label: f.name, hint: t("form_own_short") }))];
+  const formOptions = [...kept, ...packageForms.map((f) => ({ id: f.id, label: title(f.title), hint: t("form_ready_short") })), ...(coll ? store.formsOf(coll.id) : []).map((f) => ({ id: f.id, label: f.name, hint: t("form_own_short") }))];
   const formSelect = new Select({ options: formOptions, value: block.groups ? KEPT_FORM : (block.form ?? null), label: t("kind_form"), empty: t("form_all_fields"), onChange: (id) => id !== KEPT_FORM && save({ form: id ?? undefined, groups: undefined }) });
 
-  return el(
-    "div",
-    { class: "props" },
-    propsTitle(viewIcon(view), view ? title(view.title) : t("kind_view"), coll?.name ?? block.collection),
-    view ? prop(t("view_kind"), wikiLink(view.view_kind, t(`kind_${view.view_kind.replace("core.", "")}`))) : null,
-    field(t("collection"), collSelect.node),
+  return [
     field(t("kind_view"), viewSelect.node),
     field(t("kind_form"), formSelect.node),
     // A form shows no records, so it has nothing to sort or filter (docs/056).
-    ...(view && coll && !isForm(view)
-      ? [el("h4", { class: "props-sub" }, t("block_own")), columnsSetting(block, view, fields, save, own), sortSetting(block, view, fields, save, own), filtersSetting(block, view, fields, save, own, app.ctx)]
-      : []),
-    actionList([{ label: t("block_remove"), danger: true, run: () => removeBlock(b, page, n) }]),
-  );
+    ...(view && coll && !isForm(view) ? [columnsSetting(block, view, fields, save, own), sortSetting(block, view, fields, save, own), filtersSetting(block, view, fields, save, own, app.ctx)] : []),
+  ];
 }
 
 const labelOf = (fields) => (id) => {

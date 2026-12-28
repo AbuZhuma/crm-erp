@@ -1,160 +1,123 @@
-// The builder's palette (docs/025): the details of the packages that fit the section, by
-// package, with a search and a filter of kinds. A card is dragged onto the page canvas,
-// or clicked to go where the builder points now: the open page, the chosen table or
-// block. "Show all" adds what does not fit, with what it lacks.
+// What can be added to the page (docs/085), by what it is, not by package: tables first —
+// a new empty one, the section's tables no page shows, ready tables of the packages — then
+// widgets, the core's first. A card is dragged onto the page or clicked to go to the end
+// of the open page. Only what fits the section is offered.
 
-import { el, fill } from "../../core/dom.js";
+import { el } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
 import { draggable } from "../../ui/drag.js";
 import { icon } from "../../ui/icon.js";
-import { toast } from "../../ui/toast.js";
-import { attachProcess } from "./ops.js";
-import { enableRule } from "./rules.js";
-import { attachAction } from "./actions.js";
 import { detailTitle, itemIcon } from "./names.js";
-import { BLOCK_KINDS, dropItem, formFits, putForm } from "./place.js";
+import { dropItem } from "./place.js";
 
-const KINDS = ["schema", "view", "widget", "form", "process", "action", "rule"];
-/** Cards that are dragged: blocks and forms onto the canvas, processes, actions, rules and schemas onto the tables. */
-const DRAGGED = new Set([...BLOCK_KINDS, "form", "process", "action", "rule"]);
 const OPEN_KEY = "builder-palette-open";
+const CORE = "core";
 
 const packageOf = (id) => id.split(".")[0];
 
 export function drawPalette(b) {
   const state = b.paletteState;
   const list = el("div", { class: "pal-list" });
-  const kinds = el("div", { class: "pal-kinds", role: "group", "aria-label": t("pal_kinds") });
-  const redraw = () => (fill(kinds, kindChips(b, redraw)), fill(list, groups(b)));
-  const search = el("input", { class: "input", type: "search", value: state.q, placeholder: t("search"), "aria-label": t("search"), oninput: () => ((state.q = search.value), redraw()) });
-  const all = el("input", { type: "checkbox", class: "checkbox", checked: state.all, onchange: () => ((state.all = all.checked), redraw()) });
-  redraw();
-  return [
-    el("h2", { class: "builder-head" }, t("palette")),
-    el("div", { class: "pal-tools" }, el("div", { class: "pal-search" }, icon("search"), search), kinds, el("label", { class: "check-row pal-all" }, all, el("span", {}, t("cat_show_all")))),
-    list,
-  ];
+  const search = el("input", { class: "input", type: "search", value: state.q, placeholder: t("search"), "aria-label": t("search"), oninput: () => ((state.q = search.value), list.replaceChildren(...content(b))) });
+  list.append(...content(b));
+  return [el("h2", { class: "builder-head" }, t("pal_add")), el("div", { class: "pal-tools" }, el("div", { class: "pal-search" }, icon("search"), search)), list];
 }
 
-/** What the search and "show all" let through, before the kind filter. */
-function matching(b) {
-  const { store } = b;
+/** Does `text` match what is searched for? */
+function matches(b, text) {
   const q = b.paletteState.q.trim().toLowerCase();
-  // Section templates of the packages are no longer offered: sections come from the collection (docs/074).
-  return b.items.filter((i) => KINDS.includes(i.kind) && (b.paletteState.all || i.fits) && (!q || i.id.includes(q) || detailTitle(store, i.id).toLowerCase().includes(q)));
+  return !q || text.toLowerCase().includes(q);
 }
 
-function kindChips(b, redraw) {
-  if (!Array.isArray(b.items)) return null;
-  const present = new Set(matching(b).map((i) => i.kind));
-  const state = b.paletteState;
-  const chip = (kind, label) =>
-    el("button", { type: "button", class: `chip pal-chip${state.kind === kind ? " is-on" : ""}`, "aria-pressed": String(state.kind === kind), onclick: () => ((state.kind = kind), redraw()) }, kind ? icon(itemIcon(b.store, { kind, id: "" })) : null, label);
-  return [chip(null, t("pal_all")), ...KINDS.filter((k) => present.has(k)).map((k) => chip(k, t(`cat_${k}`)))];
+function content(b) {
+  if (!b.items) return [el("p", { class: "text-muted" }, t("loading"))];
+  if (b.items.error) return [el("p", { class: "message message-error" }, b.items.error)];
+  const parts = [tables(b), widgets(b)].filter(Boolean);
+  return parts.length ? parts : [el("p", { class: "text-muted" }, t("nothing_found"))];
 }
 
-function groups(b) {
-  if (!b.items) return el("p", { class: "text-muted" }, t("loading"));
-  if (b.items.error) return el("p", { class: "message message-error" }, b.items.error);
+function tables(b) {
   const { store } = b;
-  const state = b.paletteState;
-  const shown = matching(b).filter((i) => !state.kind || i.kind === state.kind);
-  if (!shown.length) return el("p", { class: "text-muted" }, t("nothing_found"));
-  const byPackage = new Map();
-  for (const i of shown.sort((x, y) => KINDS.indexOf(x.kind) - KINDS.indexOf(y.kind))) {
-    const pkg = packageOf(i.id);
-    if (!byPackage.has(pkg)) byPackage.set(pkg, []);
-    byPackage.get(pkg).push(i);
-  }
-  const used = new Set(store.collectionsIn(b.id).map((c) => packageOf(c.schema)));
-  const remembered = JSON.parse(localStorage.getItem(OPEN_KEY) || "{}");
-  const searching = Boolean(state.q.trim());
-  return [...byPackage].map(([pkg, items]) => {
-    const name = title(store.catalog.packages.find((p) => p.id === pkg)?.title) || pkg;
-    // Open: while searching, as last left, or the packages the section's tables come from.
-    const open = searching || (remembered[pkg] ?? (used.size === 0 || used.has(pkg)));
-    const head = el("summary", { class: "pal-group-head", onclick: () => remember(pkg, !group.open) }, icon("chevron-down", "pal-group-mark"), el("span", {}, name), el("span", { class: "pal-count text-muted" }, String(items.length)));
-    const group = el("details", { class: "pal-group", open }, head, el("ul", { class: "pal-items" }, items.map((i) => card(b, i))));
-    return group;
-  });
-}
-
-function remember(pkg, open) {
-  const all = JSON.parse(localStorage.getItem(OPEN_KEY) || "{}");
-  all[pkg] = open;
-  localStorage.setItem(OPEN_KEY, JSON.stringify(all));
-}
-
-/** The core detail a palette item is built on, for its «?»: the wiki holds details only. */
-function wikiKind(store, i) {
-  if (i.kind === "view") return store.views.get(i.id)?.view_kind ?? null;
-  if (i.kind === "widget") return store.catalog.widgets.find((w) => w.id === i.id)?.widget_kind ?? null;
-  return null;
-}
-
-function card(b, i) {
-  const { store } = b;
-  const name = detailTitle(store, i.id);
-  const go = () => use(b, i);
-  const main = el(
-    "div",
-    { class: "pal-main", role: "button", tabindex: "0", title: i.fits ? hint(i) : null, onclick: go, onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go()) },
-    icon(itemIcon(store, i), "pal-icon"),
-    el("span", { class: "pal-title" }, name),
+  const fresh = matches(b, t("collection_new")) ? [card(b, { kind: "new-table", id: "new" }, t("collection_new"), "plus", t("target_new_hint"))] : [];
+  const off = b
+    .offPage()
+    .filter((c) => matches(b, c.name))
+    .map((c) => card(b, { kind: "table", id: c.id }, c.name, "table", t("pal_off_page")));
+  const ready = byPackage(
+    b,
+    b.items.filter((i) => i.kind === "schema" && i.fits),
   );
-  const kind = wikiKind(store, i);
-  const wiki = kind ? el("a", { class: "btn btn-ghost btn-icon btn-small pal-help", href: `/wiki/${kind}`, target: "_blank", rel: "noopener", title: t("wiki_open"), "aria-label": `${t("wiki_open")}: ${name}` }, icon("help")) : null;
-  const node = el("li", { class: `pal-item${i.fits ? "" : " is-off"}` }, main, wiki, i.fits ? null : missing(store, i));
-  if (i.fits && DRAGGED.has(i.kind)) draggable(node, { start: () => b.dragStarted({ type: "palette", item: i }), label: () => name, onEnd: () => b.dragEnded() });
+  const readyGroup = ready.length ? group(b, "ready", t("pal_ready_tables"), ready.reduce((n, g) => n + g.items.length, 0), ready.map((g) => subgroup(b, g))) : null;
+  if (!fresh.length && !off.length && !readyGroup) return null;
+  return el("section", { class: "pal-part" }, el("h3", { class: "pal-part-head" }, t("collections")), el("ul", { class: "pal-items" }, fresh, off), readyGroup);
+}
+
+function widgets(b) {
+  const all = byPackage(
+    b,
+    b.items.filter((i) => i.kind === "widget" && i.fits),
+  );
+  if (!all.length) return null;
+  const core = all.find((g) => g.pkg === CORE);
+  const rest = all.filter((g) => g.pkg !== CORE);
+  return el(
+    "section",
+    { class: "pal-part" },
+    el("h3", { class: "pal-part-head" }, t("pal_widgets")),
+    core ? el("ul", { class: "pal-items" }, core.items.map((i) => card(b, i, detailTitle(b.store, i.id), itemIcon(b.store, i)))) : null,
+    rest.map((g) => group(b, `w:${g.pkg}`, g.name, g.items.length, [el("ul", { class: "pal-items" }, g.items.map((i) => card(b, i, detailTitle(b.store, i.id), itemIcon(b.store, i))))])),
+  );
+}
+
+/** Items by package, the search applied: `[{ pkg, name, items }]`. */
+function byPackage(b, items) {
+  const { store } = b;
+  const groups = new Map();
+  for (const i of items) {
+    if (!matches(b, detailTitle(store, i.id))) continue;
+    const pkg = packageOf(i.id);
+    if (!groups.has(pkg)) groups.set(pkg, { pkg, name: title(store.catalog.packages.find((p) => p.id === pkg)?.title) || pkg, items: [] });
+    groups.get(pkg).items.push(i);
+  }
+  return [...groups.values()];
+}
+
+function subgroup(b, g) {
+  return el("div", { class: "pal-sub" }, el("p", { class: "pal-sub-head text-muted" }, g.name), el("ul", { class: "pal-items" }, g.items.map((i) => card(b, i, detailTitle(b.store, i.id), "table"))));
+}
+
+/** A folded group: open while searching, else as last left (closed at first). */
+function group(b, key, name, count, body) {
+  const remembered = JSON.parse(localStorage.getItem(OPEN_KEY) || "{}");
+  const open = Boolean(b.paletteState.q.trim()) || Boolean(remembered[key]);
+  const node = el("details", { class: "pal-group", open });
+  const head = el("summary", { class: "pal-group-head", onclick: () => remember(key, !node.open) }, icon("chevron-down", "pal-group-mark"), el("span", {}, name), el("span", { class: "pal-count text-muted" }, String(count)));
+  node.append(head, ...body);
   return node;
 }
 
-/** What a click on the card does, said in its tooltip. */
-function hint(i) {
-  if (BLOCK_KINDS.has(i.kind)) return t("pal_hint_block");
-  if (i.kind === "form") return t("pal_hint_form");
-  if (i.kind === "process" || i.kind === "action") return t("pal_hint_table");
-  if (i.kind === "rule") return t("pal_hint_rule");
-  return null;
+function remember(key, open) {
+  const all = JSON.parse(localStorage.getItem(OPEN_KEY) || "{}");
+  all[key] = open;
+  localStorage.setItem(OPEN_KEY, JSON.stringify(all));
 }
 
-function missing(store, i) {
-  return el(
-    "ul",
-    { class: "pal-missing" },
-    i.missing.map((m) => {
-      const by = m.given_by.map((id) => detailTitle(store, id)).join(", ");
-      return el("li", {}, t("cat_needs", { what: detailTitle(store, m.needs) }), by ? el("span", { class: "text-muted" }, ` · ${t("cat_given_by", { list: by })}`) : null);
-    }),
+/** The core detail a widget is built on, for its «?»: the wiki holds details only. */
+function wikiKind(store, i) {
+  return i.kind === "widget" ? (store.catalog.widgets.find((w) => w.id === i.id)?.widget_kind ?? null) : null;
+}
+
+function card(b, i, name, mark, sub = null) {
+  const go = () => dropItem(b, i, b.currentPage(), null);
+  const main = el(
+    "div",
+    { class: "pal-main", role: "button", tabindex: "0", title: t("pal_hint_block"), onclick: go, onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go()) },
+    icon(mark, "pal-icon"),
+    el("span", { class: "pal-names" }, el("span", { class: "pal-title" }, name), sub ? el("span", { class: "pal-note text-muted" }, sub) : null),
   );
-}
-
-/** A click: the card goes where the builder points now, or says what to choose first. */
-async function use(b, i) {
-  const { app, store } = b;
-  if (!i.fits) return toast(t("pal_not_fit"));
-  if (BLOCK_KINDS.has(i.kind)) {
-    b.setMode("pages");
-    return dropItem(b, i, b.currentPage(), null);
-  }
-  if (i.kind === "rule") {
-    const row = store.rulesIn(b.id).find((r) => r.rule === i.id);
-    return row ? b.select({ kind: "rule", id: row.id }) : enableRule(b, i.id);
-  }
-  if (i.kind === "form") {
-    const page = b.page();
-    const block = b.sel?.kind === "block" && page ? page.blocks[b.sel.n] : null;
-    return formFits(store, i, block) ? putForm(b, i, page, b.sel.n) : toast(t("cat_use_form_hint"));
-  }
-  const c = b.sel?.kind === "collection" ? store.collections.get(b.sel.id) : null;
-  const fits = Boolean(c) && i.collections.includes(c.id);
-  if (i.kind === "process") {
-    if (!fits || c.processes.some((a) => a.process === i.id)) return toast(t("cat_attach_hint"));
-    return attachProcess(store, c, i.id);
-  }
-  if (i.kind === "action") {
-    if (!fits || (c.actions ?? []).some((a) => a.action === i.id)) return toast(t("pal_action_hint"));
-    return attachAction(b, c, i.id);
-  }
-  return null;
+  const kind = wikiKind(b.store, i);
+  const wiki = kind ? el("a", { class: "btn btn-ghost btn-icon btn-small pal-help", href: `/wiki/${kind}`, target: "_blank", rel: "noopener", title: t("wiki_open"), "aria-label": `${t("wiki_open")}: ${name}` }, icon("help")) : null;
+  const node = el("li", { class: `pal-item${i.kind === "new-table" ? " is-new" : ""}` }, main, wiki);
+  draggable(node, { start: () => b.dragStarted({ type: "palette", item: i }), label: () => name, onEnd: () => b.dragEnded() });
+  return node;
 }

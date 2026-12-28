@@ -34,7 +34,7 @@ function datasetBoxes(store, schemaId) {
 /** `schema`: chosen beforehand (the builder's catalog); `onMade(c)`: instead of opening it. */
 export async function createCollection(app, sectionId, { schema: preset = null, onMade = null } = {}) {
   const { store } = app;
-  const schemas = [{ id: EMPTY, label: t("collection_empty"), hint: t("collection_empty_hint") }, ...store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: s.id }))];
+  const schemas = [{ id: EMPTY, label: t("collection_empty"), hint: t("collection_empty_hint") }, ...store.catalog.schemas.map((s) => ({ id: s.id, label: title(s.title), hint: title(store.catalog.packages.find((p) => p.id === s.id.split(".")[0])?.title) }))];
   const placeholder = (id) => (id === EMPTY ? "" : (schemas.find((s) => s.id === id)?.label ?? ""));
   const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name"), placeholder: t("collection_name_hint") });
   const error = el("div", { class: "field-error", role: "alert" });

@@ -131,7 +131,7 @@ export function actionsList(b, c) {
   };
   const small = (label, run, ghost) => el("button", { type: "button", class: `btn btn-small${ghost ? " btn-ghost" : ""}`, disabled: !run, onclick: run }, label);
   return [
-    el("h4", { class: "props-sub" }, t("actions")),
+    el("h4", { class: "props-sub" }, t("buttons")),
     attached.size
       ? el("ul", { class: "props-links" }, [...attached].map((id) => line(id, (def) => small(t("action_detach"), def && (() => detachAction(b, c, def)), true))))
       : el("p", { class: "text-muted" }, fitting.length ? t("actions_none") : t("actions_none_fit")),

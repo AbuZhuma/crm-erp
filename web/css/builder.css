@@ -1,5 +1,5 @@
-/* The section builder (docs/025): the palette, the middle (canvas, tables or scheme) and
-   the settings side by side, each scrolling on its own, over the whole work area. The
+/* The section builder (docs/025, docs/085): what can be added, the page and the settings
+   side by side, each scrolling on its own, over the whole work area. The
    canvas itself is in builder-canvas.css. */
 
 .builder {
@@ -17,14 +17,9 @@
 .builder-head { margin-bottom: var(--s3); font-size: var(--fs-md); }
 .builder-col[inert] { opacity: 0.7; }
 
-/* The middle: the modes over what they show ------------------------------------------- */
+/* The middle: the page canvas ---------------------------------------------------------- */
 
 .builder-main { display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--c-page); }
-.builder-modes { flex: none; padding: 0 var(--s4); background: var(--c-panel); border-bottom: 1px solid var(--c-border); }
-.builder-modes .tabs { margin-bottom: -1px; }
-.builder-tables { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4); background: var(--c-panel); }
-.builder-main > .graph { flex: 1; min-height: 0; background: var(--c-panel); }
-.builder-main > .text-muted { padding: var(--s4); }
 
 /* Palette ---------------------------------------------------------------------------- */
 
@@ -34,13 +29,6 @@
 .pal-search { position: relative; }
 .pal-search .icon { position: absolute; top: 50%; left: var(--s2); margin-top: -8px; color: var(--c-text-muted); pointer-events: none; }
 .pal-search .input { width: 100%; max-width: none; padding-left: 30px; }
-.pal-kinds { display: flex; flex-wrap: wrap; gap: var(--s1); }
-.pal-chip { gap: var(--s1); height: 24px; padding: 0 var(--s2); border: 1px solid transparent; background: var(--c-hover); color: var(--c-text); font-size: 12px; cursor: pointer; }
-.pal-chip .icon { width: 13px; height: 13px; color: var(--c-text-muted); }
-.pal-chip:hover { border-color: var(--c-border-strong); }
-.pal-chip.is-on { background: var(--c-accent); color: var(--c-accent-text); }
-.pal-chip.is-on .icon { color: inherit; }
-.pal-all { font-size: var(--fs-sm); color: var(--c-text-muted); }
 
 .pal-group + .pal-group { border-top: 1px solid var(--c-border); }
 .pal-group-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; font-weight: 600; list-style: none; cursor: pointer; }
@@ -60,44 +48,16 @@
 .pal-help { width: 26px; height: 26px; margin-right: 2px; visibility: hidden; }
 .pal-item:hover .pal-help, .pal-help:focus-visible { visibility: visible; }
 .pal-item.is-off .pal-title, .pal-item.is-off .pal-icon { color: var(--c-text-muted); }
-.pal-missing { grid-column: 1 / -1; margin: 0; padding: 0 var(--s2) var(--s2) 32px; list-style: none; color: var(--c-warning); font-size: var(--fs-sm); }
 
 /* Tables mode: the section's tables as cards, the rules as a strip under them ------------ */
 
-.builder-tables { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); background: var(--c-page); }
-.builder-tables.is-fit { outline: 2px dashed var(--c-border-strong); outline-offset: -8px; }
-.builder-tables.is-over { outline-color: var(--c-accent); background: var(--c-selected); }
-.bt-head { display: flex; align-items: center; justify-content: space-between; }
-.bt-title { margin: 0; color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
-.bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.bt-card { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; padding: 10px var(--s3) var(--s3); background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); cursor: pointer; }
-.bt-card:hover { border-color: var(--c-border-strong); }
-.bt-card:focus-visible { outline: none; box-shadow: var(--focus); }
-.bt-card.is-selected { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent); }
-.bt-card.is-fit { border: 1px dashed var(--c-accent); }
-.bt-card.is-dim { opacity: 0.45; }
-.bt-card.is-target { border: 1px solid var(--c-accent); background: var(--c-selected); }
-.bt-card-head { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
-.bt-icon { flex: none; color: var(--c-accent); }
-.bt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.bt-sub { padding-left: 24px; font-size: var(--fs-sm); }
-.bt-chips { display: flex; flex-wrap: wrap; gap: var(--s1); margin: var(--s1) 0 0; padding: 0; list-style: none; }
-.bt-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 220px; padding: 0 6px; background: var(--c-page); border: 1px solid var(--c-border); border-radius: 3px; color: var(--c-text); font: inherit; font-size: 12px; line-height: 20px; }
-.bt-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bt-chip .icon { width: 12px; height: 12px; color: var(--c-text-muted); }
-.bt-chip-button { cursor: pointer; }
-.bt-chip-button:hover, .bt-chip-button.is-selected { border-color: var(--c-accent); color: var(--c-accent); }
-.bt-hint { margin: 0; font-size: var(--fs-sm); }
-.bt-rules { display: flex; flex-direction: column; gap: var(--s2); margin-top: auto; padding: var(--s3); background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); }
-.bt-rules.is-fit { border: 1px dashed var(--c-accent); }
-.bt-rules.is-target { border: 1px solid var(--c-accent); background: var(--c-selected); }
-.bt-rule-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
-.bt-rule-list:empty { display: none; }
-.bt-rule { display: inline-flex; align-items: center; gap: var(--s2); padding: 4px var(--s2); background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); color: var(--c-text); font: inherit; cursor: pointer; }
-.bt-rule:hover { border-color: var(--c-border-strong); }
-.bt-rule.is-selected { border-color: var(--c-accent); background: var(--c-selected); }
-.bt-drop { margin: 0; font-size: var(--fs-sm); }
-.builder-tables > .empty-state { background: var(--c-panel); border: 1px solid var(--c-border); border-radius: var(--radius); }
+.pal-part + .pal-part { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--c-border); }
+.pal-part-head { margin: 0 0 var(--s2); color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; }
+.pal-names { display: flex; flex-direction: column; min-width: 0; }
+.pal-note { font-size: 12px; line-height: 1.3; }
+.pal-item.is-new { border-style: dashed; border-color: var(--c-accent); }
+.pal-item.is-new .pal-title { color: var(--c-accent); font-weight: 600; }
+.pal-sub-head { margin: var(--s1) 0; font-size: 12px; }
 
 /* Settings: the head with what is chosen; the shared rules are in components.css ------ */
 
@@ -126,3 +86,35 @@
 
 /* Someone else sets the section up: their name in the header, the columns read only */
 .page-actions .lock-note { display: flex; align-items: center; gap: var(--s3); margin: 0; padding: var(--s1) var(--s3); }
+
+/* Settings of a table: folding parts (docs/085) -------------------------------------- */
+
+.props-part { border-top: 1px solid var(--c-border); }
+.props-part-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) 0; font-weight: 600; list-style: none; cursor: pointer; }
+.props-part-head::-webkit-details-marker { display: none; }
+.props-part-head::before { content: ""; width: 6px; height: 6px; margin: 0 2px; border-right: 1.5px solid var(--c-text-muted); border-bottom: 1.5px solid var(--c-text-muted); transform: rotate(-45deg); }
+.props-part[open] > .props-part-head::before { transform: rotate(45deg); }
+.props-part-head > span:first-child { flex: 1; }
+.props-part-body { display: flex; flex-direction: column; gap: var(--s3); padding: 0 0 var(--s3); }
+.props-add { align-self: flex-start; }
+
+/* Fields of a table, set up in place */
+.tf { display: flex; flex-direction: column; gap: var(--s2); }
+.tf-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--c-border); border-radius: var(--radius); }
+.tf-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto 28px; align-items: center; gap: var(--s2); min-height: 34px; padding: 0 var(--s1) 0 var(--s2); background: var(--c-panel); }
+.tf-row + .tf-row, .tf-mark + .tf-row { border-top: 1px solid var(--c-border); }
+.tf-row.is-locked { grid-template-columns: 16px minmax(0, 1fr) auto 16px; background: var(--c-page); color: var(--c-text-muted); }
+.tf-grip { width: 14px; height: 14px; color: var(--c-text-muted); }
+.tf-row.is-draggable { cursor: grab; }
+.tf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-name-edit { padding: 2px 0; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: text; }
+.tf-name-edit:hover { text-decoration: underline dotted; }
+.tf-name-input { width: 100%; height: 26px; }
+.tf-type { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.tf-mark { height: 2px; margin: -1px 0; background: var(--c-accent); }
+.tf-empty { padding: var(--s2); font-size: var(--fs-sm); }
+.tf-removed { margin: 0; font-size: var(--fs-sm); }
+.tf-add { display: flex; flex-direction: column; gap: var(--s2); }
+.tf-add-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: var(--s1); }
+.tf-add-row .input, .tf-add-row .select { width: 100%; min-width: 0; max-width: none; }
+.tf-extra:empty { display: none; }

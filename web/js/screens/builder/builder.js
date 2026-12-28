@@ -1,30 +1,24 @@
-// The builder of a section (`/w/{ws}/s/{section}/build`, docs/025): the palette of what
-// fits on the left, the settings of what is chosen on the right, and in the middle one of
-// three modes — the pages as the canvas they are shown in, the section's tables with
-// their forms and rules, or the scheme of how it all connects. Every change is a command
-// and is saved at once.
+// The builder of a section (`/w/{ws}/s/{section}/build`, docs/025, docs/085): what can be
+// added on the left, the section's page as it is shown in the middle, and the settings of
+// what is chosen on the right. There is one place to build in — the page: a table made
+// here stands on it at once. Every change is a command and is saved at once.
 
 import * as api from "../../core/api.js";
 import { el, fill } from "../../core/dom.js";
-import { t, title } from "../../core/i18n.js";
+import { t } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
-import { openDialog } from "../../ui/dialog.js";
 import { dragging } from "../../ui/drag.js";
 import { icon } from "../../ui/icon.js";
-import { Select } from "../../ui/select.js";
-import { tabs } from "../../ui/tabs.js";
 import { toast } from "../../ui/toast.js";
 import { Canvas } from "./canvas.js";
 import { drawPalette } from "./palette.js";
-import { TablesMode } from "./tables.js";
 import { drawProps } from "./props.js";
-import { later } from "./later.js";
 import { BuilderLock } from "./lock.js";
+import { createPage } from "./ops.js";
+import { tableView } from "./place.js";
 
-const MODES = ["pages", "tables", "scheme"];
-const MODE_KEY = "builder-mode";
-/** Palette kinds that go only onto the tables mode. */
-const TABLE_KINDS = new Set(["process", "action", "rule"]);
+/** The id of the page a section without pages is shown as, until it is changed. */
+export const DRAFT = "draft";
 
 export class BuilderScreen {
   constructor(app, params) {
@@ -35,19 +29,16 @@ export class BuilderScreen {
     /** The page open on the canvas. */
     this.pageId = null;
     this.items = null;
-    this.paletteState = { q: "", all: false, kind: null };
-    const mode = localStorage.getItem(MODE_KEY);
-    this.mode = MODES.includes(mode) ? mode : "pages";
+    this.paletteState = { q: "" };
     // Redrawing waits while something is dragged or typed in place (`holdDraw`).
     this.holds = 0;
     this.pending = false;
     // Records the server put into the page were picked for the section, not for here.
     app.store.first = null;
-    this.palette = el("aside", { class: "builder-col builder-palette", "aria-label": t("palette") });
-    this.main = el("section", { class: "builder-col builder-main", "aria-label": t("structure") });
+    this.palette = el("aside", { class: "builder-col builder-palette", "aria-label": t("pal_add") });
+    this.main = el("section", { class: "builder-col builder-main", "aria-label": t("page") });
     this.props = el("aside", { class: "builder-col builder-props", "aria-label": t("properties") });
     this.canvas = new Canvas(this);
-    this.tables = new TablesMode(this);
     const { store } = app;
     const redraw = () => this.update();
     this.off = [
@@ -99,45 +90,9 @@ export class BuilderScreen {
     const busy = Boolean(this.lock?.other);
     for (const col of [this.palette, this.main, this.props]) col.inert = busy;
     fill(this.palette, drawPalette(this));
-    this.drawMain();
+    this.canvas.draw();
+    if (this.main.firstChild !== this.canvas.node) fill(this.main, this.canvas.node);
     fill(this.props, drawProps(this));
-  }
-
-  /** The mode tabs and the mode's body; a body that stays (the canvas, the scheme) is left in place, since moving a node takes the focus from what is inside it. */
-  drawMain() {
-    const modeTabs = this.modeTabs();
-    const body = this.modeBody();
-    if (this.main.childElementCount === 2 && this.main.lastElementChild === body) this.main.firstElementChild.replaceWith(modeTabs);
-    else fill(this.main, modeTabs, body);
-  }
-
-  modeTabs() {
-    const labels = { pages: t("pages"), tables: t("collections"), scheme: t("graph_scheme") };
-    return el("div", { class: "builder-modes" }, tabs(MODES.map((id) => ({ id, label: labels[id] })), this.mode, { label: t("structure"), onPick: (id) => this.setMode(id) }));
-  }
-
-  modeBody() {
-    if (this.mode === "pages") {
-      this.canvas.draw();
-      return this.canvas.node;
-    }
-    if (this.mode === "scheme") return later(this, "scheme", () => import("./scheme.js"), (m) => m.drawScheme(this));
-    this.tables.draw();
-    return this.tables.node;
-  }
-
-  setMode(mode) {
-    if (mode === this.mode) return;
-    this.mode = mode;
-    localStorage.setItem(MODE_KEY, mode);
-    const s = this.sel;
-    if (mode === "pages" && s && s.kind !== "page" && s.kind !== "block") this.sel = null;
-    // A table block chosen on the canvas stands for its table among the tables.
-    if (mode !== "pages" && s && (s.kind === "page" || s.kind === "block")) {
-      const block = s.kind === "block" ? this.store.pages.get(s.id)?.blocks[s.n] : null;
-      this.sel = block?.collection ? { kind: "collection", id: block.collection } : null;
-    }
-    this.draw();
   }
 
   /** Hold redrawing; the returned function lets go, and the last one draws what came meanwhile. */
@@ -152,24 +107,13 @@ export class BuilderScreen {
     };
   }
 
-  /**
-   * A palette card starts to be dragged: a process, an action or a rule can go only onto
-   * the tables, so they are shown; there, what it fits is lit. Returns the payload.
-   */
+  /** A palette card starts to be dragged; returns the payload. */
   dragStarted(p) {
-    if (TABLE_KINDS.has(p.item?.kind) && this.mode !== "tables") {
-      this.mode = "tables";
-      localStorage.setItem(MODE_KEY, this.mode);
-      this.pending = true;
-      this.drawMain();
-    }
-    if (this.mode === "tables") this.tables.mark(p);
     return p;
   }
 
   /** A drag ended: what changed while it went on is drawn now. */
   dragEnded() {
-    this.tables.unmark();
     if (this.pending) this.draw();
   }
 
@@ -180,8 +124,8 @@ export class BuilderScreen {
     if (sel.kind === "collection") return store.collections.get(sel.id)?.section_id === this.id;
     if (sel.kind === "form") return store.forms.has(sel.id);
     if (sel.kind === "rule") return store.rules?.get(sel.id)?.section_id === this.id;
-    const page = store.pages.get(sel.id);
-    if (page?.section_id !== this.id || page.archived_at) return false;
+    const page = this.pageById(sel.id);
+    if (!page || (page.id !== DRAFT && (page.section_id !== this.id || page.archived_at))) return false;
     return sel.kind === "page" || sel.n < page.blocks.length;
   }
 
@@ -191,10 +135,31 @@ export class BuilderScreen {
     this.draw();
   }
 
-  /** The page open on the canvas: the one last opened, or the section's first. */
+  /** A page of the section by id; the draft one too. */
+  pageById(id) {
+    return id === DRAFT ? this.draft() : this.store.pages.get(id);
+  }
+
+  /**
+   * A section without pages but with tables is shown as the page it would be: each table a
+   * block. Nothing is saved until it is changed (`ensurePage`). Null when there are pages
+   * or no tables.
+   */
+  draft() {
+    const { store } = this;
+    if (store.pagesIn(this.id).length) return null;
+    const blocks = store
+      .collectionsIn(this.id)
+      .map((c) => ({ c, view: tableView(store, c) }))
+      .filter((x) => x.view)
+      .map((x) => ({ view: x.view.id, collection: x.c.id }));
+    return blocks.length ? { id: DRAFT, name: t("page_main"), blocks, draft: true } : null;
+  }
+
+  /** The page open on the canvas: the one last opened, or the section's first, or the draft one. */
   currentPage() {
     const pages = this.store.pagesIn(this.id);
-    const page = pages.find((p) => p.id === this.pageId) ?? pages[0] ?? null;
+    const page = pages.find((p) => p.id === this.pageId) ?? pages[0] ?? this.draft();
     this.pageId = page?.id ?? null;
     return page;
   }
@@ -203,10 +168,34 @@ export class BuilderScreen {
     this.select({ kind: "page", id });
   }
 
+  /**
+   * The page a change goes to, saved: `page` itself, or the draft one made real — «Главная»
+   * with every table of the section, so none of them drops out of sight. With no page and
+   * no tables, a new empty «Главная». Null when it could not be made.
+   */
+  async ensurePage(page = this.currentPage()) {
+    if (page && page.id !== DRAFT) return this.store.pages.get(page.id) ?? page;
+    const draft = this.draft();
+    const made = await createPage(this.store, this.id, t("page_main"), draft?.blocks ?? []);
+    if (!made) return null;
+    this.pageId = made.id;
+    if (this.sel?.id === DRAFT) this.sel = { ...this.sel, id: made.id };
+    return made;
+  }
+
   /** The page of the chosen page or block. */
   page() {
     const s = this.sel;
-    return s && (s.kind === "page" || s.kind === "block") ? this.store.pages.get(s.id) : null;
+    return s && (s.kind === "page" || s.kind === "block") ? this.pageById(s.id) : null;
+  }
+
+  /** Tables of the section that no page shows: offered on the left to be put back. */
+  offPage() {
+    const { store } = this;
+    const pages = store.pagesIn(this.id);
+    if (!pages.length) return [];
+    const shown = new Set(pages.flatMap((p) => p.blocks.map((blk) => blk.collection).filter(Boolean)));
+    return store.collectionsIn(this.id).filter((c) => !shown.has(c.id));
   }
 
   /** What fits, again: it changes with every collection made or archived. */
@@ -219,17 +208,6 @@ export class BuilderScreen {
     if (!this.section) return;
     if (this.holds || dragging()) this.pending = true;
     else fill(this.palette, drawPalette(this));
-  }
-
-  async pickCollection(ids) {
-    const options = ids.map((id) => this.store.collections.get(id)).filter(Boolean).map((c) => ({ id: c.id, label: c.name, hint: title(this.store.schemaOf(c)?.title) }));
-    const choice = new Select({ options, value: options[0]?.id ?? null, label: t("collection"), allowClear: false });
-    const ok = await openDialog({
-      title: t("block_collection"),
-      body: el("label", { class: "field" }, el("span", { class: "field-label" }, t("collection")), choice.node),
-      actions: [{ label: t("cancel") }, { label: t("apply"), primary: true, run: () => true }],
-    });
-    return ok ? choice.value : null;
   }
 
   destroy() {

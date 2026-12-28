@@ -98,3 +98,7 @@
 .pc-block:hover .pc-resize::after, .pc-block.is-selected .pc-resize::after { visibility: visible; }
 .pc-block.is-resizing { border-color: var(--c-accent); }
 .pc-block.is-resizing::after { content: attr(data-width); position: absolute; right: var(--s2); bottom: 6px; padding: 0 6px; background: var(--c-accent); color: var(--c-accent-text); border-radius: var(--radius); font-size: 12px; }
+
+/* A section without pages, shown as the page it would be (docs/085) */
+.pc-note { flex: none; margin: var(--s3) var(--s4) 0; }
+.pc-tab.is-draft .pc-tab-name { font-style: italic; }
