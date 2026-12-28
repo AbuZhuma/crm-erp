@@ -89,3 +89,17 @@
 .mk-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--s4); align-items: start; }
 .mk-admin-form { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .mk-admin-form .input { flex: 1 1 120px; }
+
+/* Data packages (docs/079): their form, what the answers make and the first rows */
+.mk-data-preview { padding: var(--s2) var(--s3); background: var(--c-page); border: 1px solid var(--c-border); border-radius: var(--radius); }
+.mk-data-preview:empty { display: none; }
+.mk-data-lines { margin: 0; padding-left: var(--s4); }
+.mk-data-lines li { margin: 2px 0; }
+.mk-data-preview .message { margin: 0; }
+.mk-data-lines + .message { margin-top: var(--s2); }
+.mk-data-form .input-number { max-width: 160px; }
+.mk-data-preview .message p { margin: 0; }
+.mk-data-rows { margin-bottom: var(--s2); }
+.mk-data-pick { display: flex; flex-direction: column; gap: var(--s2); }
+.mk-data-more { padding-left: var(--s4); border-left: 2px solid var(--c-border); }
+.mk-plan { min-height: 320px; }

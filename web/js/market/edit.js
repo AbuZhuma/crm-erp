@@ -8,6 +8,7 @@ import { openDialog, confirmDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import * as api from "./api.js";
+import { nextMonday } from "./data-form.js";
 
 const field = (label, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, label), control);
 
@@ -48,6 +49,35 @@ export function aboutDialog(build, directions) {
   return openDialog({ title: t("mk_edit"), body, wide: true, actions: [{ label: t("cancel") }, { label: t("save"), primary: true, run: save }] });
 }
 
+/** A new package's plan to start from: the sample begins this week, nothing asked yet. */
+const blankPlan = () => ({ start: nextMonday(new Date(Date.now() - 6 * 86400000)), segments: [{ from: 1, to: 1, mode: "start" }], form: [] });
+
+/** The plan of a data package as JSON (docs/079), checked by the server when saved. */
+function planDialog(build) {
+  const area = el("textarea", { class: "input input-wide input-mono mk-area mk-plan", rows: "24", spellcheck: "false" }, JSON.stringify(build.data?.plan ?? blankPlan(), null, 2));
+  const error = el("p", { class: "message message-error", hidden: true });
+  const save = async () => {
+    error.hidden = true;
+    let body;
+    try {
+      body = JSON.parse(area.value);
+    } catch {
+      error.textContent = t("mk_plan_json");
+      error.hidden = false;
+      return false;
+    }
+    try {
+      return await api.plan(build.id, body);
+    } catch (e) {
+      error.textContent = e.field ? `${errorText(e)} (${e.field})` : errorText(e);
+      error.hidden = false;
+      return false;
+    }
+  };
+  const body = el("div", { class: "dialog-stack" }, el("p", { class: "text-muted mk-hint" }, t("mk_plan_hint")), area, error);
+  return openDialog({ title: t("mk_plan"), body, wide: true, actions: [{ label: t("cancel") }, { label: t("save"), primary: true, run: save }] });
+}
+
 /** The author's panel on the build's page; `reload` draws the page again. */
 export function authorPanel(build, directions, reload) {
   const act = (fn, done) => async () => {
@@ -62,6 +92,7 @@ export function authorPanel(build, directions, reload) {
   const next = build.version + 1;
   const actions = [
     el("button", { type: "button", class: "btn", onclick: async () => { if (await aboutDialog(build, directions)) reload(); } }, t("mk_edit")),
+    build.kind === "data" ? el("button", { type: "button", class: "btn", onclick: async () => { if (await planDialog(build)) reload(); } }, t("mk_plan")) : null,
     build.draft_is_new ? el("button", { type: "button", class: "btn btn-primary", onclick: act(() => api.publish(build.id), t("mk_published", { n: next })) }, t("mk_publish", { n: next })) : null,
     build.status === "published" ? el("button", { type: "button", class: "btn", onclick: act(() => api.hide(build.id, true)) }, t("mk_hide")) : null,
     build.status === "hidden" ? el("button", { type: "button", class: "btn", onclick: act(() => api.hide(build.id, false)) }, t("mk_show")) : null,

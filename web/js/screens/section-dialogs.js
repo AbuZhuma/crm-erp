@@ -15,6 +15,7 @@ import * as market from "../market/api.js";
 import { knownRights } from "../market/api.js";
 import { author } from "../market/card.js";
 import { makeBuild } from "../market/make.js";
+import { addDataDialog } from "../market/data-install.js";
 
 const label = (text, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, text), control);
 
@@ -207,7 +208,9 @@ export function sectionMenu(app, id) {
     { label: t("move_up"), run: () => step(app, id, -1) },
     { label: t("move_down"), run: () => step(app, id, 1) },
     { label: t("section_move"), run: () => moveDialog(app, id) },
+    { label: t("mk_add_data"), run: () => addDataDialog(store.ws.id, id) },
     knownRights()?.publisher ? { label: t("mk_make"), run: () => makeBuild({ from: { workspace: store.ws.id, section: id }, name: s.name }) } : null,
+    knownRights()?.publisher ? { label: t("mk_make_data"), run: () => makeBuild({ from: { workspace: store.ws.id, section: id, data: true }, name: s.name, store }) } : null,
     "-",
     { label: t("section_archive"), danger: true, run: () => archiveSection(app, id) },
   ];

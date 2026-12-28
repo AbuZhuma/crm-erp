@@ -7,7 +7,7 @@ import { errorText } from "../core/errors.js";
 import * as api from "./api.js";
 import { grid } from "./card.js";
 
-const KINDS = ["space", "section", "blocks"];
+const KINDS = ["space", "section", "blocks", "data"];
 
 function state() {
   const q = new URLSearchParams(location.search);

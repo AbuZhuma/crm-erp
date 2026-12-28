@@ -158,6 +158,15 @@ async fn a_data_package_moves_the_plan_to_the_answers() {
         r.body
     );
     let mut p = plan(&tests, &exam, &exams);
+    p["form"][1]["default"] = json!("2027-03-01");
+    let r = admin.put(&format!("{path}/plan"), p).await;
+    assert_eq!(
+        r.code(),
+        "invalid_plan",
+        "the sample's exam is right after its parts: {}",
+        r.body
+    );
+    let mut p = plan(&tests, &exam, &exams);
     p["section_build"] = sb["id"].clone();
     admin.put(&format!("{path}/plan"), p).await.ok();
     admin.post(&format!("{path}/publish"), json!({})).await.ok();
@@ -197,8 +206,13 @@ async fn a_data_package_moves_the_plan_to_the_answers() {
             &format!("{path}/preview"),
             json!({ "answers": { "start": "2027-02-08", "exam": "2027-02-15" } }),
         )
-        .await;
-    assert_eq!(r.code(), "too_short");
+        .await
+        .ok();
+    assert_eq!(
+        (&r["problems"][0]["code"], &r["summary"]),
+        (&json!("too_short"), &Json::Null),
+        "{r}"
+    );
     let r = u
         .post(
             &format!("{path}/preview"),

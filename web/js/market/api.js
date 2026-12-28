@@ -16,6 +16,8 @@ export const publish = (id) => post(`${B}/${id}/publish`, {});
 export const hide = (id, hidden) => post(`${B}/${id}/${hidden ? "hide" : "show"}`, {});
 export const remove = (id) => del(`${B}/${id}`, {});
 export const install = (id, body) => post(`${B}/${id}/install`, body);
+export const plan = (id, body) => put(`${B}/${id}/plan`, body);
+export const preview = (id, body) => post(`${B}/${id}/preview`, body);
 export const fit = (id, ws, page) => get(`${B}/${id}/fit`, [["workspace", ws], ["page", page]]);
 export const collection = () => get("/market/collection");
 /** Section builds of the collection that may be installed (a hidden one only by its author, so left out). */

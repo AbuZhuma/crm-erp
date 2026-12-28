@@ -58,6 +58,13 @@ const KNOWN = {
   no_category: "err_no_category",
   kind_differs: "err_kind_differs",
   not_published: "err_not_published",
+  before_weeks: "err_before_weeks",
+  too_short: "err_too_short",
+  not_empty: "err_data_not_empty",
+  no_weeks: "mk_data_no_weeks",
+  no_table: "mk_data_no_table",
+  no_plan: "err_no_plan",
+  no_interface: "err_no_interface",
 };
 
 export function errorText(err) {

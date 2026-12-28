@@ -12,6 +12,7 @@ import { rich } from "./text.js";
 import { contents } from "./tree.js";
 import { installDialog } from "./install.js";
 import { authorPanel } from "./edit.js";
+import { dataContents, dataFormPanel, packagesPanel } from "./data-view.js";
 
 export async function showBuild(root, id) {
   const draw = async () => {
@@ -55,9 +56,10 @@ export async function showBuild(root, id) {
           "div",
           { class: "mk-build-main" },
           el("section", { class: "panel" }, head, thumbnail(b, { large: true }), text ? rich(text) : el("p", { class: "text-muted" }, t("mk_no_description"))),
-          el("section", { class: "panel" }, el("h2", { class: "panel-title" }, t("mk_contents")), contents(b)),
+          b.kind === "data" ? el("section", { class: "panel" }, el("h2", { class: "panel-title" }, t("mk_data_form")), dataFormPanel(b)) : null,
+          el("section", { class: "panel" }, el("h2", { class: "panel-title" }, t("mk_contents")), b.kind === "data" ? dataContents(b) : contents(b)),
         ),
-        el("div", { class: "mk-build-side" }, b.editable ? authorPanel(b, directions, draw) : null, el("section", { class: "panel" }, el("p", { class: "text-muted" }, t("mk_install_note")))),
+        el("div", { class: "mk-build-side" }, b.editable ? authorPanel(b, directions, draw) : null, packagesPanel(b), el("section", { class: "panel" }, el("p", { class: "text-muted" }, t(b.kind === "data" ? "mk_install_data_note" : "mk_install_note")))),
       ),
     );
   };

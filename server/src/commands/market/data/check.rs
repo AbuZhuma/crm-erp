@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use chrono::Datelike;
 
 use super::answers::{check_one, parse_date, NEXT_MONDAY};
+use super::weeks::{monday, week_of};
 use super::{Action, Kind, Mode, Pack, Plan, Question, TableField, Target};
 use crate::error::ApiError;
 use crate::fields::name_ok;
@@ -110,10 +111,24 @@ fn segments(plan: &Plan) -> Result<(), ApiError> {
         Action::Deadline { .. } => q.default.as_ref()?.as_str().and_then(parse_date),
         _ => None,
     });
-    if exams && sample_exam.is_none() {
+    if !exams {
+        return Ok(());
+    }
+    let Some(sample_exam) = sample_exam else {
         return Err(bad(
             "segments",
             "parts to the exam need a question «exam date» with the sample's date as its default",
+        ));
+    };
+    // The plan moves the parts to the exam by the weeks the exam moves: the sample's exam
+    // must be the week right after them, or the plan would keep a gap before it.
+    let base = parse_date(&plan.start).map(monday);
+    if base.is_some_and(|b| week_of(sample_exam, b) != next) {
+        return Err(bad(
+            "segments",
+            format!(
+                "the sample's exam date falls in week {next} of the plan, right after its parts"
+            ),
         ));
     }
     Ok(())

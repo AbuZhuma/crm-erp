@@ -9,6 +9,7 @@ import { errorText } from "../core/errors.js";
 import { openDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
 import * as api from "./api.js";
+import { dataInstallDialog, packagePicker } from "./data-install.js";
 
 const field = (label, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, label), control);
 
@@ -33,6 +34,7 @@ function target(done) {
 }
 
 export async function installDialog(build) {
+  if (build.kind === "data") return dataInstallDialog(build);
   const error = el("p", { class: "message message-error", hidden: true });
   const fail = (e) => {
     error.textContent = errorText(e);
@@ -43,6 +45,7 @@ export async function installDialog(build) {
   const name = el("input", { class: "input input-wide", value: title(build.title), maxlength: "100" });
   let ws = null;
   let page = null;
+  let packs = null;
   const picks = new Map();
   const slots = el("div", { class: "dialog-stack" });
 
@@ -74,10 +77,12 @@ export async function installDialog(build) {
       page = new Select({ options: opts, label: t("mk_page"), empty: opts.length ? t("choose") : t("mk_no_pages"), onChange: loadSlots });
       pageBox.append(field(t("mk_page"), page.node));
     };
-    ws = new Select({ options, label: t("mk_workspace"), onChange: loadPages });
+    ws = new Select({ options, label: t("mk_workspace"), onChange: () => (loadPages(), packs?.refresh()) });
     body.append(el("p", { class: "text-muted" }, t(`mk_install_${build.kind}_text`)), field(t("mk_workspace"), ws.node));
-    if (build.kind === "section") body.append(field(t("name"), name));
-    else body.append(pageBox, slots);
+    if (build.kind === "section") {
+      packs = await packagePicker(build, () => ws.value);
+      body.append(field(t("name"), name), packs?.node ?? null);
+    } else body.append(pageBox, slots);
   }
   body.append(error);
 
@@ -88,6 +93,11 @@ export async function installDialog(build) {
     if (build.kind !== "space") {
       if (!ws?.value) return fail({ message: t("mk_pick_workspace") });
       input.workspace = ws.value;
+    }
+    if (packs) {
+      const data = packs.choices();
+      if (!data) return false;
+      if (data.length) input.data = data;
     }
     if (build.kind === "blocks") {
       if (!page?.value) return fail({ message: t("mk_pick_page") });
@@ -103,7 +113,7 @@ export async function installDialog(build) {
   const where = await openDialog({
     title: t("mk_install_title", { name: title(build.title) }),
     body,
-    wide: build.kind === "blocks",
+    wide: build.kind !== "space",
     actions: [{ label: t("cancel") }, { label: t("mk_install"), primary: true, run }],
   });
   if (typeof where === "string") location.href = where;

@@ -83,7 +83,7 @@ fn applied(
 }
 
 /// What the package would become: the plan's dates, hours and reserve, the records by
-/// table; with a section, also the tables it would go to and what stands in the way.
+/// table; with a workspace, the weeks it adds; with its section too, what stands in the way.
 pub fn preview(
     conn: &Connection,
     env: &Env,
@@ -96,23 +96,41 @@ pub fn preview(
     let mut problems = Vec::new();
     let mut skipped = Vec::new();
     let mut p = None;
-    if let (Some(ws), Some(section)) = (&input.workspace, &input.section) {
+    if let Some(ws) = &input.workspace {
         let acc = access::workspace(conn, env, caller, ws, Need::Read)?;
-        let t = targets::find(conn, env, &acc, pack, section)?;
-        if !t.not_empty.is_empty() {
-            problems.push(json!({ "code": "not_empty", "tables": t.not_empty }));
+        let section = input.section.as_deref().unwrap_or_default();
+        if !section.is_empty() {
+            match targets::find(conn, env, &acc, pack, section) {
+                Ok(t) => {
+                    if !t.not_empty.is_empty() {
+                        problems.push(json!({ "code": "not_empty", "tables": t.not_empty }));
+                    }
+                    skipped = missing(pack, &t);
+                }
+                Err(e) => problems.push(json!({ "code": e.code, "message": e.message })),
+            }
         }
-        skipped = missing(pack, &t);
         match targets::periods(conn, env, &acc, section) {
             Ok(x) => p = Some(x),
             Err(e) => problems.push(json!({ "code": e.code })),
         }
     }
-    let done = applied(pack, plan, &a, p.as_ref())?;
-    let added = p.as_ref().map_or(0, |p| weeks_needed(&done, p).len());
+    // Dates that do not fit the plan or the workspace's weeks are told like the rest, so
+    // the person sees everything that stands in the way at once.
+    let done = match applied(pack, plan, &a, p.as_ref()) {
+        Ok(d) => Some(d),
+        Err(e) => {
+            problems.push(json!({ "code": e.code, "message": e.message }));
+            None
+        }
+    };
+    let added = match (&done, &p) {
+        (Some(d), Some(p)) => weeks_needed(d, p).len(),
+        _ => 0,
+    };
     Ok(json!({
         "answers": a.0,
-        "summary": done.summary,
+        "summary": done.map(|d| d.summary),
         "weeks_added": added,
         "skipped": skipped,
         "problems": problems,

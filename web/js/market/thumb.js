@@ -42,6 +42,11 @@ export function thumbnail(build, { large = false } = {}) {
     box.append(el("div", { class: "mk-page mk-page-only" }, (p.blocks ?? []).slice(0, MAX_BLOCKS).map(blockBox)));
     return box;
   }
+  if (build.kind === "data") {
+    const tables = (p.tables ?? []).slice(0, MAX_BLOCKS).map((x) => blockBox({ width: 2, columns: [x.name, String(x.records)] }));
+    box.append(el("div", { class: "mk-page mk-page-only" }, tables));
+    return box;
+  }
   const first = firstPage(p);
   const side = el(
     "div",

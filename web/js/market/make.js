@@ -9,6 +9,7 @@ import { openDialog } from "../ui/dialog.js";
 import { Select } from "../ui/select.js";
 import { toast } from "../ui/toast.js";
 import * as api from "./api.js";
+import { recordPicker } from "./make-data.js";
 
 const field = (label, control) => el("label", { class: "field" }, el("span", { class: "field-label" }, label), control);
 
@@ -21,10 +22,12 @@ function blockPicker(blocks, label) {
 
 /**
  * `from` is what the API takes: `{ workspace, section? , page? }`; `name` the default
- * title; for a page, `blocks` and `blockLabel` let the person pick some.
+ * title; for a page, `blocks` and `blockLabel` let the person pick some. With
+ * `from.data` the section's records make a data package; `store` lets the person add
+ * records of the workspace's tables.
  */
-export async function makeBuild({ from, name, blocks, blockLabel }) {
-  const kind = from.page ? "blocks" : from.section ? "section" : "space";
+export async function makeBuild({ from, name, blocks, blockLabel, store }) {
+  const kind = from.data ? "data" : from.page ? "blocks" : from.section ? "section" : "space";
   const own = (await api.mine().catch(() => [])).filter((b) => b.kind === kind);
   const titleInput = el("input", { class: "input input-wide", value: name, maxlength: "120" });
   const target = new Select({
@@ -36,6 +39,7 @@ export async function makeBuild({ from, name, blocks, blockLabel }) {
   });
   const titleRow = field(t("mk_title"), titleInput);
   const picker = blocks ? blockPicker(blocks, blockLabel) : null;
+  const records = kind === "data" && store ? await recordPicker(store, from.section) : null;
   const error = el("p", { class: "message message-error", hidden: true });
   const body = el(
     "div",
@@ -44,10 +48,11 @@ export async function makeBuild({ from, name, blocks, blockLabel }) {
     own.length ? field(t("mk_make_into"), target.node) : null,
     titleRow,
     picker ? field(t("mk_blocks"), picker.node) : null,
+    records ? el("div", { class: "field" }, el("span", { class: "field-label" }, t("mk_make_records")), records.node) : null,
     error,
   );
   const run = async () => {
-    const source = picker ? { ...from, blocks: picker.picked() } : from;
+    const source = picker ? { ...from, blocks: picker.picked() } : records ? { ...from, records: records.picked() } : from;
     try {
       const b = target.value ? await api.retake(target.value, source) : await api.create({ from: source, title: { ru: titleInput.value, en: titleInput.value } });
       return b;
@@ -59,6 +64,6 @@ export async function makeBuild({ from, name, blocks, blockLabel }) {
       return false;
     }
   };
-  const made = await openDialog({ title: t("mk_make"), body, actions: [{ label: t("cancel") }, { label: t("mk_make_go"), primary: true, run }] });
+  const made = await openDialog({ title: t(kind === "data" ? "mk_make_data" : "mk_make"), body, actions: [{ label: t("cancel") }, { label: t("mk_make_go"), primary: true, run }] });
   if (made?.id) toast(t("mk_made"), { kind: "success", ms: 8000, action: { label: t("mk_open"), run: () => (location.href = `/market/b/${made.id}`) } });
 }
