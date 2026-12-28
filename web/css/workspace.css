@@ -189,18 +189,6 @@ body.is-dragging .tree-grip { visibility: hidden; }
 .detail-loading { padding: var(--s4); }
 .detail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 1px solid var(--c-border); }
 .detail-foot .field-error { flex-basis: 100%; }
-.detail-meta {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px var(--s3);
-  margin: 0;
-  padding: var(--s2) var(--s4);
-  border-top: 1px solid var(--c-border);
-  background: var(--c-page);
-  font-size: var(--fs-sm);
-}
-.detail-meta dt { color: var(--c-text-muted); }
-.detail-meta dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Full width, except the parts of compound fields (the currency, the time zone). */
 .record-form .field .input:not(.input-number):not(.date-input):not(.time-input):not(.money-field .select):not(.datetime-field .select) { max-width: none; width: 100%; }
@@ -232,10 +220,12 @@ body.is-dragging .tree-grip { visibility: hidden; }
 .trash-title { font-size: var(--fs-md); margin-bottom: var(--s2); }
 .trash .table { border: 1px solid var(--c-border); }
 
-:root { --detail-w: 420px; }
-@media (min-width: 1920px) {
-  :root { --detail-w: 520px; }
-}
+/* A third of the screen, so the fields have room (docs/083). */
+:root { --detail-w: max(420px, 33.333vw); }
+.detail .record-form { gap: var(--s4); }
+.detail .form-grid { gap: var(--s4) var(--s5); }
+.detail .form-group + .form-group { padding-top: var(--s5); }
+.detail .field-main .input { font-size: var(--fs-lg); font-weight: 600; min-height: 44px; }
 .detail-notice { padding: var(--s3) var(--s4) 0; }
 .detail-notice:empty { display: none; }
 .detail-notice .message { margin: 0; }

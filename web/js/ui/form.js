@@ -1,7 +1,8 @@
 // A record form: one row per field (label, editor, error), checked as you go. Values are
 // split the way the API wants them: schema fields in `fields`, user fields in `extra`.
 // With a layout (a form of the section), fields go into titled groups of 1–3 columns;
-// fields the layout leaves out come last, so none is ever out of reach.
+// fields the layout leaves out are not shown (docs/083), except those a new record needs.
+// The main field — the record's name — is drawn larger.
 
 import { el, uid } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
@@ -14,10 +15,12 @@ export class RecordForm {
    * `fields`: from `store.fieldsOf()`; `record`: `{ fields, extra }` or null for a new one;
    * `ctx`: `{ store, lang, tz }`; `onChange` runs on every edit (to enable "Save");
    * `groups`: `[{ title, columns, fields: [ids] }]` or null for every field in order;
-   * `start`: values a new record begins with, by field ID (sent like typed ones).
+   * `start`: values a new record begins with, by field ID (sent like typed ones);
+   * `main`: the ID of the field that names the record.
    */
-  constructor(fields, record, ctx, { onChange, groups = null, start = null } = {}) {
+  constructor(fields, record, ctx, { onChange, groups = null, start = null, main = null } = {}) {
     this.rows = [];
+    this.main = main;
     this.record = record;
     this.start = record ? null : start;
     this.node = el("div", { class: "form record-form" });
@@ -37,7 +40,7 @@ export class RecordForm {
       list.forEach((f) => placed.add(f.id));
       group(title(g.title), g.columns ?? 1, list);
     }
-    group(t("form_other"), 1, fields.filter((f) => !placed.has(f.id)));
+    group(t("form_other"), 1, fields.filter((f) => !placed.has(f.id) && f.required && f.write));
   }
 
   initial(field) {
@@ -88,7 +91,8 @@ export class RecordForm {
       input.setAttribute("aria-describedby", `${id}-err`);
       head.htmlFor = id;
     }
-    parent.append(el("div", { class: `field${ed?.multiline ? " field-wide" : ""}`, dataset: { field: `${field.source}.${field.id}` } }, head, control, error));
+    const cls = ["field", ed?.multiline ? "field-wide" : "", field.id === this.main ? "field-main field-wide" : ""].filter(Boolean).join(" ");
+    parent.append(el("div", { class: cls, dataset: { field: `${field.source}.${field.id}` } }, head, control, error));
   }
 
   clear(row) {

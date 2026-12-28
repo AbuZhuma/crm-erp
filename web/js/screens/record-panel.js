@@ -6,7 +6,6 @@ import * as api from "../core/api.js";
 import { append, el, fill } from "../core/dom.js";
 import { t } from "../core/i18n.js";
 import { errorText } from "../core/errors.js";
-import { formatDateTime } from "../core/format.js";
 import { RecordForm } from "../ui/form.js";
 import { confirmDialog } from "../ui/dialog.js";
 import { menuButton } from "../ui/menu.js";
@@ -199,7 +198,7 @@ export class RecordPanel {
     parts.push(this.notice, body);
     if (this.tab === "history" && r) {
       showHistory(this.app, r, body);
-      fill(this.node, ...parts, this.meta());
+      fill(this.node, ...parts);
       return;
     }
     const other = this.lock.other();
@@ -207,14 +206,16 @@ export class RecordPanel {
     if (other) this.notice.append(this.lock.note(other));
     if (r?.pending) this.notice.append(el("p", { class: "message message-info" }, t("record_not_sent")));
     const writable = r ? this.can("records.update") && !r.deleted_at && !other : this.can("records.create");
-    // A process's state may close fields to editing by hand.
-    const fields = store.fieldsOf(this.collId).map((f) => (writable && store.stateLets(this.collId, r, f) ? f : { ...f, write: false }));
+    // A process's state may close fields to editing by hand. The notebook is written on
+    // the record's page, not here (docs/083).
+    const fields = store.fieldsOf(this.collId).filter((f) => !f.notebook).map((f) => (writable && store.stateLets(this.collId, r, f) ? f : { ...f, write: false }));
     const save = el("button", { type: "submit", class: "btn btn-primary", disabled: Boolean(r) }, r ? t("save") : t("create"));
     const error = el("div", { class: "field-error", role: "alert" });
     const form = new RecordForm(fields, r, this.app.ctx, {
       // The place's form (package or own); without one every field in order.
       groups: store.formGroups(this.formFor?.(this.collId)),
       start: this.start,
+      main: (store.fieldFor(this.collId, "title") ?? store.titleField(this.collId))?.id ?? null,
       // The lock is taken by the first change, not by stepping in: a click on a cell
       // puts the cursor in the form, and only looking must not lock the record.
       onChange: () => {
@@ -230,26 +231,8 @@ export class RecordPanel {
     const foot = writable
       ? el("form", { class: "detail-foot", onsubmit: (e) => (e.preventDefault(), this.submit(save, error)) }, save, el("button", { type: "button", class: "btn", onclick: () => (r ? this.revert() : this.close()) }, t("cancel")), error)
       : null;
-    fill(this.node, ...parts, foot, this.meta());
+    fill(this.node, ...parts, foot);
     if (!r) form.focus();
-  }
-
-  /** Who owns the record, who made and changed it, when. */
-  meta() {
-    const r = this.record;
-    if (!r) return null;
-    const { store, ctx } = this.app;
-    const at = (iso) => formatDateTime(iso, ctx.lang, ctx.tz);
-    return el(
-      "dl",
-      { class: "detail-meta" },
-      el("dt", {}, t("owner")),
-      el("dd", {}, store.memberName(r.owner)),
-      el("dt", {}, t("col_created")),
-      el("dd", {}, `${at(r.created_at)} · ${store.memberName(r.created_by)}`),
-      el("dt", {}, t("col_updated")),
-      el("dd", {}, `${at(r.updated_at)} · ${store.memberName(r.updated_by)}`),
-    );
   }
 
   revert() {
