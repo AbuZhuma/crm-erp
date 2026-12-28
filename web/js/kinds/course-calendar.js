@@ -1,7 +1,8 @@
 // «Календарь плана» (docs/060): a month of the plan as a calendar, not a table. Weeks
 // are rows with the plan's week number and a band in the colour of its phase; a day
-// holds the directions studied and their hours (docs/062), then its own events (tests,
-// deadlines, countdowns, the weekend note). A day
+// holds the directions studied and their hours (docs/062), then its own events (lessons by
+// their date, tests, deadlines, countdowns, the weekend note). The tables it reads are the
+// block's to choose: those it leaves out are not asked for (docs/083). A day
 // opens «День» on that date, an event its record, a week number the week.
 
 import * as api from "../core/api.js";
@@ -20,7 +21,10 @@ const PHASES = 8;
 
 export async function load(w) {
   const month = w.state.month;
-  const [data] = await Promise.all([api.get(w.app.store.path("/course/calendar"), month ? [["month", month]] : []), styles("course")]);
+  const query = [];
+  if (month) query.push(["month", month]);
+  if (w.block.skip?.length) query.push(["off", w.block.skip.join(",")]);
+  const [data] = await Promise.all([api.get(w.app.store.path("/course/calendar"), query), styles("course")]);
   return data;
 }
 
@@ -80,8 +84,11 @@ function phases(w, data) {
 const weekOf = (data, day) => data.weeks.find((wk) => value(wk.record, "start") <= day && value(wk.record, "end") >= day) ?? null;
 
 function event(w, e) {
-  const name = value(e.record, "title") ?? value(e.record, "code") ?? e.record.id.slice(0, 8);
-  return el("button", { type: "button", class: `plan-cal-event is-${e.kind}`, title: `${t(`cal_${e.kind}`)}: ${name}`, onclick: (ev) => (ev.stopPropagation(), w.open(e.record, e.collection)) }, name);
+  const title = value(e.record, "title");
+  const code = value(e.record, "code");
+  const name = (e.kind === "lesson" && code && title ? `${code} · ${title}` : (title ?? code)) ?? e.record.id.slice(0, 8);
+  const closed = e.kind === "lesson" && value(e.record, "closed_on") ? " is-closed" : "";
+  return el("button", { type: "button", class: `plan-cal-event is-${e.kind}${closed}`, title: `${t(`cal_${e.kind}`)}: ${name}`, onclick: (ev) => (ev.stopPropagation(), w.open(e.record, e.collection)) }, name);
 }
 
 /** The directions studied on the day and their hours, in the order of the sidebar. */
@@ -100,7 +107,8 @@ function hours(w, data, day) {
 
 function dayCell(w, data, day, colours) {
   const wk = weekOf(data, day);
-  const events = data.events.filter((e) => e.date === day);
+  // Lessons last: a test or an exam is never hidden behind them.
+  const events = data.events.filter((e) => e.date === day).sort((a, b) => (a.kind === "lesson") - (b.kind === "lesson"));
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   const note = wk && (weekday === 6 ? roleValue(w.app.store, wk, "sat_note") : weekday === 0 ? roleValue(w.app.store, wk, "sun_note") : null);
   const list = events.slice(0, SHOWN).map((e) => event(w, e));

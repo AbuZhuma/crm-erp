@@ -1,5 +1,6 @@
-//! Rules of the study plan that change records (docs/029): a mistake reviewed right or
-//! wrong moves its next review, and a test reviewed sets its weakest topics to repeat.
+//! Rules of the study plan that change records (docs/029, 083): a mistake reviewed right
+//! or wrong moves its next review, and a test reviewed makes its weakest topics lessons
+//! again, tomorrow.
 //! Changes go through the record commands, so rights, locks and the journal hold.
 
 use std::collections::HashMap;
@@ -10,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value as Json};
 
 use super::access::{self, Need};
-use super::course_read::{rows, text, MISTAKE, REPEAT, RESERVE, TEST, TOPIC};
+use super::course_read::{code_in, rows, text, CLOSED_ON, DATE, MISTAKE, RESERVE, TEST, TOPIC};
 use super::read::readable_collections;
 use super::records::{self, UpdateInput};
 use super::today::now_in;
@@ -98,11 +99,11 @@ pub struct Weak {
     pub topic: String,
     pub title: Option<String>,
     pub mistakes: u32,
-    /// It was set to repeat now; false when it already was.
+    /// It was made a lesson tomorrow now; false when one was already ahead.
     pub changed: bool,
 }
 
-/// `POST /course/weak`: the topics with the most mistakes of a test are set to repeat.
+/// `POST /course/weak`: the topics with the most mistakes of a test become lessons again.
 pub fn weak(
     conn: &Connection,
     j: &mut Journal,
@@ -149,6 +150,8 @@ pub fn weak(
             }
         }
     }
+    let now = now_in(caller).date_naive();
+    let (today, tomorrow) = (now.to_string(), (now + Days::new(1)).to_string());
     // Stable: equal counts keep the order first seen.
     counts.sort_by_key(|x| std::cmp::Reverse(x.1));
     let mut out = Vec::new();
@@ -162,14 +165,25 @@ pub fn weak(
         if !env.reg.fits_collection(&tt.coll, TOPIC) || rec.deleted_at.is_some() {
             continue;
         }
-        let status = rec.fields.get("status").and_then(Json::as_str);
-        if status == Some(RESERVE) {
+        if rec.fields.get("status").and_then(Json::as_str) == Some(RESERVE) {
             continue;
         }
-        let changed = status != Some(REPEAT);
+        // Again a lesson, tomorrow, unless one is already ahead.
+        let (date, closed) = (
+            code_in(env, &tt.coll, DATE),
+            code_in(env, &tt.coll, CLOSED_ON),
+        );
+        let ahead = rec
+            .fields
+            .get(&date)
+            .and_then(Json::as_str)
+            .is_some_and(|d| d > today.as_str());
+        let open = rec.fields.get(&closed).is_none_or(Json::is_null);
+        let changed = !(ahead && open);
         if changed {
             let mut fields = Map::new();
-            fields.insert("status".into(), json!(REPEAT));
+            fields.insert(date, json!(tomorrow));
+            fields.insert(closed, Json::Null);
             records::update(
                 conn,
                 j,

@@ -12,6 +12,7 @@ import { deleteRecords } from "./record-actions.js";
 import { Notebook } from "./notebook.js";
 import { fieldList, related } from "./record-page-side.js";
 import { recordName } from "./record-link.js";
+import { lessonButtons, lessonItems } from "./record-lesson.js";
 
 export class RecordPage {
   constructor(app, params) {
@@ -28,6 +29,7 @@ export class RecordPage {
       store.on("record", (r) => r.id === this.id && this.changed(r)),
       store.on("record-gone", (r) => r.id === this.id && this.gone()),
       store.on("rights", () => this.record && !this.notebook?.busy && this.draw()),
+      store.on("stopwatch-here", () => this.record && this.actions()),
     ];
     this.leaving = (e) => {
       if (!this.notebook?.busy) return;
@@ -79,15 +81,15 @@ export class RecordPage {
 
   menu() {
     const r = this.record;
-    const items = [{ label: t("tab_history"), run: () => this.history() }];
+    const items = [...lessonItems(this.app, r), { label: t("tab_history"), run: () => this.history() }];
     if (!r.deleted_at && this.can("records.delete")) items.push({ label: t("delete"), danger: true, run: () => deleteRecords(this.app, [r]) });
     return menuButton(t("actions"), () => items);
   }
 
   actions() {
     const r = this.record;
-    const edit = !r.deleted_at && this.can("records.update") ? el("button", { type: "button", class: "btn", onclick: () => this.app.panel.open(r.collection_id, r.id) }, icon("edit"), t("edit")) : null;
-    fill(this.app.actions, edit, this.menu());
+    const edit = !r.deleted_at && this.can("records.update") ? el("button", { type: "button", class: "btn btn-icon", title: t("edit"), "aria-label": t("edit"), onclick: () => this.app.panel.open(r.collection_id, r.id) }, icon("edit")) : null;
+    fill(this.app.actions, lessonButtons(this.app, r), edit, this.menu());
   }
 
   draw() {

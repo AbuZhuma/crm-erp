@@ -1,7 +1,8 @@
-// «День» (docs/029, 060): everything to do on one day, and each thing once. On top: the
-// day with moving between days, the week, the nearest exams and done of planned. Then a
-// group per section — a direction with its test, slots and mistakes to review, or any
-// section with duties — in the order of the sidebar; then deadlines, the week's rules.
+// «День» (docs/029, 060, 083): everything to do on one day, and each thing once. On top:
+// the day with moving between days, the week, the nearest exams and done of planned.
+// Then a group per section — a direction with its tests, lessons, lessons not done in
+// time and mistakes to review, or any section with duties — in the order of the sidebar;
+// then deadlines, the week's rules.
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -14,8 +15,8 @@ import { daysBetween, pickedDay, read, roleValue, value, watch } from "./today-d
 import { dayNav } from "./today-head.js";
 import { taskRows } from "./today-tasks.js";
 import { addTools } from "./today-dated.js";
-import { slotRow, testRow } from "./course-day-rows.js";
-import { deadlines, debts, panel, reviews, rules } from "./course-day-extra.js";
+import { lessonRow, testRow } from "./course-day-rows.js";
+import { deadlines, late, panel, reviews, rules } from "./course-day-extra.js";
 
 export async function load(w) {
   const day = pickedDay();
@@ -86,15 +87,23 @@ function groupNode(w, p, d, sec, { g, duties }, note) {
   const rows = [];
   if (g) {
     g.tests.forEach((x) => rows.push(testRow(w, p, x, note.take())));
-    g.slots.forEach((s) => rows.push(slotRow(w, p, g, s)));
+    g.lessons.forEach((l) => rows.push(lessonRow(w, p, g, l)));
   }
   rows.push(...taskRows(w, d, duties));
   const time = g?.planned ? t("course_group_time", { done: hoursText(g.done), planned: hoursText(g.planned) }) : null;
-  return panel(name, time, rows.length ? el("ul", { class: "today-tasks" }, rows) : null, g ? reviews(w, g) : null, g ? debts(w, p, g) : null);
+  return panel(name, time, g ? late(w, p, g) : null, rows.length ? el("ul", { class: "today-tasks" }, rows) : null, g ? reviews(w, g) : null);
+}
+
+/** The lesson the stopwatch runs on is marked in its row: drawn again when that changes. */
+function followStopwatch(w) {
+  const topic = (sw) => sw?.fields?.topic_ref ?? null;
+  const was = topic(w.app.stopwatch?.here);
+  w.onDestroy(w.app.store.on("stopwatch-here", (sw) => topic(sw) !== was && w.reload()));
 }
 
 export function draw(w, { p, d }) {
   watch(w);
+  followStopwatch(w);
   addTools(w, d);
   const text = weekendNote(w, p);
   const note = { left: text, take() { const x = this.left; this.left = null; return x; } };

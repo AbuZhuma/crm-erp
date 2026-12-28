@@ -57,9 +57,9 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
         "core.day_plan",
         "course-day",
         Data::Own(&[
-            "core.slot",
             "core.track_item",
             "core.period",
+            "core.check",
             "core.task",
             "core.deadline",
         ]),
@@ -69,8 +69,8 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
         "core.period_calendar",
         "course-calendar",
         Data::Own(&[
+            "core.track_item",
             "core.period",
-            "core.slot",
             "core.check",
             "core.deadline",
             "core.milestone",

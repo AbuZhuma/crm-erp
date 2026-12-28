@@ -36,6 +36,9 @@ pub struct View {
     pub label: I18n,
     /// The server's clock, so a client with a wrong one still shows the right time.
     pub now: String,
+    /// The lesson's topic the session is on (docs/083): its page opens from the top bar.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub topic: Option<Json>,
 }
 
 #[derive(Deserialize)]
@@ -65,6 +68,10 @@ pub struct StopInput {
     pub done: bool,
     /// What was done, for the report of the day.
     pub fact: Option<String>,
+    /// «Finish the lesson»: the topic the session is on is done, on the day it began
+    /// (docs/083).
+    #[serde(default)]
+    pub close: bool,
 }
 
 pub(super) fn none_running() -> ApiError {
@@ -213,12 +220,19 @@ pub fn stop(
         extra: Map::new(),
     };
     let session = records::create(conn, j, env, caller, ws, &sw.collection_id, create)?;
+    let day = chrono::DateTime::from_timestamp_millis(sw.started_at)
+        .unwrap_or_default()
+        .with_timezone(&tz_of(caller))
+        .date_naive();
+    let closed = if input.close {
+        Some(super::course_close::close(
+            conn, j, env, caller, ws, &sw.fields, day,
+        )?)
+    } else {
+        None
+    };
     let report = match (&sw.task_id, input.done) {
         (Some(task), true) => {
-            let day = chrono::DateTime::from_timestamp_millis(sw.started_at)
-                .unwrap_or_default()
-                .with_timezone(&tz_of(caller))
-                .date_naive();
             let mut values = Map::new();
             values.insert("done".into(), json!(true));
             if let Some(fact) = input.fact.filter(|f| !f.trim().is_empty()) {
@@ -237,6 +251,7 @@ pub fn stop(
     Ok(json!({
         "session": { "collection": sw.collection_id, "record": session },
         "report": report,
+        "closed": closed,
     }))
 }
 
@@ -327,13 +342,29 @@ pub(super) fn view(conn: &Connection, env: &Env, sw: Stopwatch) -> Result<View, 
             }),
         None => None,
     };
-    let label = |lang: &str| {
-        let mut parts = schema
-            .as_deref()
-            .map(|s| choices(s, &sw.fields, lang))
-            .unwrap_or_default();
-        parts.extend(task.clone());
-        parts.join(" · ")
+    let topic = sw
+        .fields
+        .get("topic_ref")
+        .and_then(Json::as_str)
+        .and_then(|id| records::find_any(conn, &env.reg, &sw.workspace_id, id).ok());
+    let name = topic.as_ref().map(|(_, r)| {
+        let text = |k: &str| r.fields.get(k).and_then(Json::as_str).map(str::to_string);
+        [text("code"), text("title")]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · ")
+    });
+    let label = |lang: &str| match &name {
+        Some(n) if !n.is_empty() => n.clone(),
+        _ => {
+            let mut parts = schema
+                .as_deref()
+                .map(|s| choices(s, &sw.fields, lang))
+                .unwrap_or_default();
+            parts.extend(task.clone());
+            parts.join(" · ")
+        }
     };
     Ok(View {
         label: I18n {
@@ -341,6 +372,7 @@ pub(super) fn view(conn: &Connection, env: &Env, sw: Stopwatch) -> Result<View, 
             en: label("en"),
         },
         now: format_datetime(crate::db::now_ms()),
+        topic: topic.map(|(t, r)| json!({ "collection": t.coll.id, "id": r.id })),
         sw,
     })
 }

@@ -1,7 +1,8 @@
-//! The study plan through the API (docs/029, 060): a workspace from «Подготовка: ОРТ и
-//! IELTS», the plan of a day in one group per direction, a direction added later, time
-//! counted by slot, a mistake reviewed on the ladder, a test whose weakest topics are set
-//! to repeat, and a month of the plan as a calendar.
+//! The study plan through the API (docs/029, 060, 083): a workspace from «Подготовка: ОРТ
+//! и IELTS», the lessons of a day by their dates in one group per direction, those not
+//! done in time, a direction added later, time counted by topic, a lesson finished with
+//! the stopwatch, a mistake reviewed on the ladder, a test whose weakest topics become
+//! lessons again, and a month of the plan as a calendar.
 
 use chrono::{Duration, NaiveDate, SecondsFormat, Utc};
 use serde_json::{json, Value as Json};
@@ -14,12 +15,6 @@ fn today() -> NaiveDate {
     Utc::now()
         .with_timezone(&chrono_tz::Asia::Bishkek)
         .date_naive()
-}
-
-fn code(item: &Json) -> &str {
-    item["record"]["fields"]["code"]
-        .as_str()
-        .unwrap_or_default()
 }
 
 /// Tables of the workspace by section name and schema.
@@ -89,7 +84,6 @@ async fn the_day_plan_has_a_group_per_direction() {
     assert_eq!(names, ["Сегодня", "План", "ОРТ", "IELTS", "Дела"]);
     let t = today();
     let d = |n: i64| (t + Duration::days(n)).to_string();
-    let all_days = json!(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
     let weeks = c.get("План", "study.week");
 
     // Before the plan starts the panel says when it does.
@@ -111,72 +105,127 @@ async fn the_day_plan_has_a_group_per_direction() {
         json!({ "number": 0, "start": d(-1), "end": d(0) }),
     )
     .await;
-    let ort_slots = c.get("ОРТ", "study.slot");
-    let math = add(&a, &ws, &ort_slots, json!({ "title": "Математика ОРТ", "order": 1, "minutes": 120, "track": "ort_math", "from_week": 0, "to_week": 14, "days": all_days, "direction": "ort" })).await;
-    let review = add(&a, &ws, &ort_slots, json!({ "title": "Повторение и журнал ошибок", "order": 2, "minutes": 15, "from_week": 0, "to_week": 14, "days": all_days, "direction": "ort" })).await;
-    add(&a, &ws, &ort_slots, json!({ "title": "Другие недели", "order": 3, "minutes": 60, "track": "ort_math", "from_week": 15, "to_week": 20, "days": all_days })).await;
     let topics = c.get("ОРТ", "study.topic");
-    let topic = |c: &str, order: i64, status: &str, track: &str| json!({ "code": c, "title": format!("Тема {c}"), "exam": "ort", "track": track, "order": order, "start_week": 0, "end_week": 1, "hours": "2", "status": status });
-    let om1 = add(&a, &ws, &topics, topic("OM-01", 1, "todo", "ort_math")).await;
-    let om2 = add(&a, &ws, &topics, topic("OM-02", 2, "todo", "ort_math")).await;
-    add(&a, &ws, &topics, topic("OM-00", 0, "closed", "ort_math")).await;
-    add(&a, &ws, &topics, topic("PM-01", 0, "reserve", "ort_math")).await;
-    // IELTS: its own slot and topics; a topic of the same track there stays there.
-    add(&a, &ws, &c.get("IELTS", "study.slot"), json!({ "title": "IELTS: навыки", "order": 1, "minutes": 60, "track": "ort_math", "from_week": 0, "to_week": 14, "days": all_days, "direction": "ielts" })).await;
+    let topic = |c: &str, order: i64, date: Option<String>, track: &str| json!({ "code": c, "title": format!("Тема {c}"), "exam": "ort", "track": track, "order": order, "hours": "2", "date": date });
+    let om1 = add(&a, &ws, &topics, topic("OM-01", 1, Some(d(0)), "ort_math")).await;
+    let om2 = add(&a, &ws, &topics, topic("OM-02", 2, Some(d(0)), "ort_math")).await;
+    let late = add(&a, &ws, &topics, topic("OM-00", 0, Some(d(-2)), "ort_math")).await;
+    add(&a, &ws, &topics, topic("OM-03", 3, Some(d(1)), "ort_math")).await;
+    add(&a, &ws, &topics, topic("PM-01", 0, None, "ort_math")).await;
+    let mut gone = topic("OM-09", 9, Some(d(-3)), "ort_math");
+    gone["closed_on"] = json!(d(-3));
+    add(&a, &ws, &topics, gone).await;
     add(
         &a,
         &ws,
         &c.get("IELTS", "study.topic"),
-        topic("IS-01", 0, "todo", "ort_math"),
+        topic("IS-01", 0, Some(d(0)), "ielts_skill"),
     )
     .await;
 
     let plan = a.get(&format!("/workspaces/{ws}/course/day")).await.ok();
     assert_eq!(plan["week"]["record"]["fields"]["number"], 0);
     let ort = group(&plan, &c.section("ОРТ"));
-    let slots = ort["slots"].as_array().unwrap();
-    assert_eq!(slots.len(), 2, "slots of week 0 only");
-    assert_eq!(code(&slots[0]["topic"]), "OM-01");
-    assert_eq!(code(&slots[0]["next"]), "OM-02");
-    assert!(slots[1]["topic"].is_null());
+    let codes = |list: &Json| -> Vec<String> {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["record"]["fields"]["code"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(
+        codes(&ort["lessons"]),
+        ["OM-01", "OM-02"],
+        "the lessons dated today"
+    );
+    assert_eq!(codes(&ort["late"]), ["OM-00"], "not done in time");
     assert_eq!(ort["sessions"], c.get("ОРТ", "study.session"));
-    assert_eq!(ort["planned"], 135 * 60);
+    assert_eq!(ort["planned"], 4 * 3600);
     let ielts = group(&plan, &c.section("IELTS"));
-    assert_eq!(code(&ielts["slots"][0]["topic"]), "IS-01");
-    assert_eq!(ielts["sessions"], c.get("IELTS", "study.session"));
-    assert_eq!(plan["counts"]["all"], 4);
+    assert_eq!(codes(&ielts["lessons"]), ["IS-01"]);
+    assert_eq!(
+        plan["counts"]["all"], 6,
+        "a topic with no date is in reserve"
+    );
     assert_eq!(plan["counts"]["closed"], 1);
-    assert_eq!(plan["planned"], 195 * 60);
+    assert_eq!(plan["planned"], 6 * 3600);
     assert_eq!(plan["done"], 0);
+    // Tomorrow: its own lessons, nothing late.
+    let next = a
+        .get(&format!("/workspaces/{ws}/course/day?day={}", d(1)))
+        .await
+        .ok();
+    let ort_next = group(&next, &c.section("ОРТ"));
+    assert_eq!(codes(&ort_next["lessons"]), ["OM-03"]);
+    assert!(ort_next["late"].as_array().unwrap().is_empty());
 
-    // A topic to repeat goes first; time is counted by slot, and on a topic without one.
-    a.patch(
-        &format!("/workspaces/{ws}/records/{}", id(&om2)),
-        json!({ "revision": om2["revision"], "fields": { "status": "repeat" } }),
+    // Time is counted by topic; «Finish the lesson» writes the session and closes it.
+    let sessions = c.get("ОРТ", "study.session");
+    add(&a, &ws, &sessions, json!({ "direction": "ort", "start": now(), "duration": 3600, "topic_ref": id(&om1), "kind": "video" })).await;
+    let sw = format!("/workspaces/{ws}/stopwatch");
+    a.post(
+        &sw,
+        json!({ "collection": sessions, "fields": { "direction": "ort", "topic_ref": id(&om2), "kind": "practice" } }),
     )
     .await
     .ok();
-    let sessions = c.get("ОРТ", "study.session");
-    add(&a, &ws, &sessions, json!({ "direction": "ort", "start": now(), "duration": 7200, "topic_ref": id(&om1), "kind": "video" })).await;
-    add(&a, &ws, &sessions, json!({ "direction": "ort", "start": now(), "duration": 600, "slot": id(&review), "kind": "review" })).await;
-    let marked = add(&a, &ws, &sessions, json!({ "direction": "ort", "start": now(), "duration": 3600, "slot": id(&math), "topic_ref": id(&om2), "kind": "practice" })).await;
+    app.state
+        .db
+        .write(|tx| {
+            tx.execute(
+                "UPDATE stopwatches SET started_at = started_at - 1800000",
+                [],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let fin = a
+        .post(
+            &format!("{sw}/stop"),
+            json!({ "revision": 1, "close": true }),
+        )
+        .await
+        .ok();
+    assert_eq!(fin["closed"]["record"]["fields"]["closed_on"], d(0));
     let plan = a.get(&format!("/workspaces/{ws}/course/day")).await.ok();
     let ort = group(&plan, &c.section("ОРТ"));
-    assert_eq!(code(&ort["slots"][0]["topic"]), "OM-02");
-    assert_eq!(code(&ort["slots"][0]["next"]), "OM-01");
-    assert_eq!(ort["slots"][0]["done"], 3600);
-    assert_eq!(ort["slots"][0]["sessions"][0]["id"], id(&marked));
+    let om1_row = &ort["lessons"][0];
     assert_eq!(
-        ort["slots"][0]["sessions"][0]["revision"],
-        marked["revision"]
+        (om1_row["done"].as_i64(), om1_row["closed"].as_bool()),
+        (Some(3600), Some(false))
     );
-    assert_eq!(ort["slots"][1]["done"], 600);
-    assert_eq!(ort["done"], 3600 + 600);
-    assert_eq!(plan["spent"][id(&om1)]["total"], 7200);
-    assert_eq!(plan["spent"][id(&om1)]["video"], 7200);
-    // Two hours of a two-hour topic are spent, and it is not closed.
-    let over: Vec<&str> = ort["over"].as_array().unwrap().iter().map(code).collect();
-    assert_eq!(over, ["OM-01"]);
+    let om2_row = &ort["lessons"][1];
+    assert_eq!(om2_row["closed"], true);
+    assert_eq!(ort["done"], 3600 + 7200, "a closed lesson counts in full");
+    assert_eq!(plan["spent"][id(&om1)]["video"], 3600);
+    // Finishing with no topic is refused, and the stopwatch keeps running.
+    a.post(
+        &sw,
+        json!({ "collection": sessions, "fields": { "direction": "ort" } }),
+    )
+    .await
+    .ok();
+    app.state
+        .db
+        .write(|tx| {
+            tx.execute(
+                "UPDATE stopwatches SET started_at = started_at - 600000",
+                [],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let r = a
+        .post(
+            &format!("{sw}/stop"),
+            json!({ "revision": 1, "close": true }),
+        )
+        .await;
+    assert_eq!(r.code(), "no_topic");
+    a.delete(&sw, json!({})).await.ok();
+    let _ = late;
 
     // A test of today in its direction; a mistake of yesterday is due today.
     let test = add(&a, &ws, &c.get("ОРТ", "study.test"), json!({ "code": "T-1", "title": "Пробник ОРТ", "date": d(0), "exam": "ort", "status": "todo", "minutes": 30 })).await;
@@ -194,7 +243,7 @@ async fn the_day_plan_has_a_group_per_direction() {
     let plan = a.get(&format!("/workspaces/{ws}/course/day")).await.ok();
     let ort = group(&plan, &c.section("ОРТ"));
     assert_eq!(ort["tests"][0]["record"]["fields"]["code"], "T-1");
-    assert_eq!(ort["planned"], 165 * 60);
+    assert_eq!(ort["planned"], 4 * 3600 + 30 * 60);
     assert_eq!(ort["reviews"].as_array().unwrap().len(), 2);
 
     let r = a
@@ -215,7 +264,7 @@ async fn the_day_plan_has_a_group_per_direction() {
         1
     );
 
-    // The test's weakest topic is set to repeat.
+    // The test's weakest topic becomes a lesson again, tomorrow.
     let weak = a
         .post(
             &format!("/workspaces/{ws}/course/weak"),
@@ -230,7 +279,8 @@ async fn the_day_plan_has_a_group_per_direction() {
         .get(&format!("/workspaces/{ws}/records/{}", id(&om1)))
         .await
         .ok();
-    assert_eq!(om1["fields"]["status"], "repeat");
+    assert_eq!(om1["fields"]["date"], d(1));
+    assert!(om1["fields"]["closed_on"].is_null());
 
     // Exams ahead on top; tests of the plan are in their direction, not there.
     add(
@@ -285,16 +335,13 @@ async fn a_new_direction_shows_without_weeks() {
         .collect();
     assert_eq!(pages.last(), Some(&"Аналитика"));
     let c = Colls::read(&a, &ws).await;
-    let slots = c.get("Направление", "study.slot");
-    // No week, no week numbers: every week, on its days.
-    add(&a, &ws, &slots, json!({ "title": "Rust", "order": 1, "minutes": 45, "track": "ort_math", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "direction": "rust" })).await;
-    add(&a, &ws, &c.get("Направление", "study.topic"), json!({ "code": "R-1", "title": "Ownership", "track": "ort_math", "order": 1, "status": "todo" })).await;
+    // No weeks: a topic is a lesson on its date.
+    add(&a, &ws, &c.get("Направление", "study.topic"), json!({ "code": "R-1", "title": "Ownership", "track": "ort_math", "order": 1, "hours": "1.5", "date": today().to_string() })).await;
     let plan = a.get(&format!("/workspaces/{ws}/course/day")).await.ok();
     assert!(plan["week"].is_null());
     let g = group(&plan, &c.section("Направление"));
-    assert_eq!(g["slots"][0]["record"]["fields"]["title"], "Rust");
-    assert_eq!(code(&g["slots"][0]["topic"]), "R-1");
-    assert_eq!(g["planned"], 45 * 60);
+    assert_eq!(g["lessons"][0]["record"]["fields"]["code"], "R-1");
+    assert_eq!(g["planned"], 90 * 60);
     assert_eq!(
         plan["groups"].as_array().unwrap().len(),
         1,
@@ -329,7 +376,8 @@ async fn a_month_of_the_plan_is_a_calendar() {
     )
     .await;
     add(&a, &ws, &c.get("IELTS", "study.test"), json!({ "code": "T-2", "title": "IELTS: Диагностика", "date": "2027-01-03", "exam": "ielts", "status": "todo", "minutes": 90 })).await;
-    add(&a, &ws, &c.get("ОРТ", "study.slot"), json!({ "title": "Математика", "order": 1, "minutes": 120, "track": "ort_math", "from_week": 1, "to_week": 1, "days": ["mon"], "direction": "ort" })).await;
+    let ort_topics = c.get("ОРТ", "study.topic");
+    add(&a, &ws, &ort_topics, json!({ "code": "OM-01", "title": "Порядок действий", "track": "ort_math", "order": 1, "hours": "2", "date": "2026-12-28" })).await;
     add(
         &a,
         &ws,
@@ -367,9 +415,15 @@ async fn a_month_of_the_plan_is_a_calendar() {
         .map(|e| (e["kind"].as_str().unwrap(), e["date"].as_str().unwrap()))
         .collect();
     // The test is a countdown too, and shows once, as a test.
-    assert_eq!(events, [("test", "2027-01-03"), ("deadline", "2027-01-10")]);
-    // Hours by direction: the slot on the Monday of week 1, the test on its day; days
-    // outside the slot's weeks have none.
+    assert_eq!(
+        events,
+        [
+            ("lesson", "2026-12-28"),
+            ("test", "2027-01-03"),
+            ("deadline", "2027-01-10")
+        ]
+    );
+    // Hours by direction: the lesson on its day, the test on its day.
     let days: Vec<(&str, &str, i64)> = m["days"]
         .as_array()
         .unwrap()
@@ -392,6 +446,32 @@ async fn a_month_of_the_plan_is_a_calendar() {
             ("2027-01-03", ielts.as_str(), 5400)
         ]
     );
+    // Its sources are told; one turned off shows nothing.
+    let src = m["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["collection"] == ort_topics.as_str())
+        .unwrap();
+    assert_eq!(
+        (
+            src["kind"].as_str(),
+            src["field"].as_str(),
+            src["off"].as_bool()
+        ),
+        (Some("lesson"), Some("date"), Some(false))
+    );
+    let m = a
+        .get(&format!(
+            "/workspaces/{ws}/course/calendar?month=2027-01&off={ort_topics}"
+        ))
+        .await
+        .ok();
+    assert!(m["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|e| e["kind"] != "lesson"));
     let bad = a
         .get(&format!("/workspaces/{ws}/course/calendar?month=2027-13"))
         .await;

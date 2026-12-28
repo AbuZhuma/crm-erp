@@ -12,11 +12,11 @@ use super::list;
 use super::read::readable_collections;
 use super::today::COUNTDOWN;
 use super::{Caller, Env};
+use crate::db::collections::Collection;
 use crate::error::ApiError;
 
 pub const TOPIC: &str = "core.track_item";
 pub const WEEK: &str = "core.period";
-pub const SLOT: &str = "core.slot";
 pub const TEST: &str = "core.check";
 pub const MISTAKE: &str = "core.review_item";
 pub const PRACTICE: &str = "core.practice";
@@ -24,12 +24,32 @@ pub const PRACTICE: &str = "core.practice";
 /// Status options the plan knows (see the interface `core.track_item`).
 pub const CLOSED: &str = "closed";
 pub const RESERVE: &str = "reserve";
-pub const REPEAT: &str = "repeat";
+
+/// Fields of a track item a table may hold under codes of its own (docs/078, 083).
+pub const DATE: &str = "date";
+pub const CLOSED_ON: &str = "closed_on";
+const ROLES: [&str; 2] = [DATE, CLOSED_ON];
 
 #[derive(Serialize, Clone)]
 pub struct Rec {
     pub collection: String,
     pub record: Json,
+}
+
+/// The code table `c` holds interface field `need` under: a field of that code, else
+/// the field playing it (docs/078), else the code itself.
+pub(super) fn code_in(env: &Env, c: &Collection, need: &str) -> String {
+    let Some(schema) = crate::packages::own::schema_of(&env.reg, c) else {
+        return need.to_string();
+    };
+    if schema.field(need).is_some() {
+        return need.to_string();
+    }
+    schema
+        .fields
+        .iter()
+        .find(|f| f.def.options.role.as_deref() == Some(need))
+        .map_or_else(|| need.to_string(), |f| f.def.id.clone())
 }
 
 /// Records of one table through the list API, every page up to `pages`; a table whose
@@ -83,6 +103,8 @@ pub(super) struct Tables {
     pub section_of: HashMap<String, String>,
     /// Countdowns that are not tests of the plan: exams and the like.
     pub dates: Vec<String>,
+    /// A track item table's own code of an interface field it holds under another code.
+    codes: HashMap<(String, &'static str), String>,
 }
 
 pub(super) fn tables(
@@ -96,15 +118,24 @@ pub(super) fn tables(
     let mut sessions_in = HashMap::new();
     let mut section_of = HashMap::new();
     let mut dates = Vec::new();
+    let mut codes = HashMap::new();
     for reach in readable_collections(conn, env, caller, ws)? {
         let c = &reach.coll;
         if c.archived_at.is_some() {
             continue;
         }
+        if env.reg.fits_collection(c, TOPIC) {
+            for need in ROLES {
+                let code = code_in(env, c, need);
+                if code != need {
+                    codes.insert((c.id.clone(), need), code);
+                }
+            }
+        }
         if env.reg.fits_collection(c, COUNTDOWN) && !env.reg.fits_collection(c, TEST) {
             dates.push(c.id.clone());
         }
-        for iface in [TOPIC, WEEK, SLOT, TEST, MISTAKE, PRACTICE] {
+        for iface in [TOPIC, WEEK, TEST, MISTAKE, PRACTICE] {
             if env.reg.fits_collection(c, iface) {
                 by.entry(iface).or_default().push(c.id.clone());
                 section_of.insert(c.id.clone(), c.section_id.clone());
@@ -123,10 +154,23 @@ pub(super) fn tables(
         sessions_in,
         section_of,
         dates,
+        codes,
     })
 }
 
 impl Tables {
+    /// The code a table holds an interface field under: its own, or the field's.
+    pub fn code<'a>(&'a self, coll: &str, need: &'static str) -> &'a str {
+        self.codes
+            .get(&(coll.to_string(), need))
+            .map_or(need, String::as_str)
+    }
+
+    /// A text value of a record by the interface's code.
+    pub fn text<'a>(&self, r: &'a Rec, need: &'static str) -> Option<&'a str> {
+        r.record["fields"][self.code(&r.collection, need)].as_str()
+    }
+
     pub fn of(&self, iface: &str) -> &[String] {
         self.by.get(iface).map(Vec::as_slice).unwrap_or_default()
     }
@@ -137,13 +181,6 @@ impl Tables {
             .get(&r.collection)
             .map(String::as_str)
             .unwrap_or_default()
-    }
-
-    /// Whether a section has a table of `iface`.
-    pub fn has_in(&self, iface: &str, section: &str) -> bool {
-        self.of(iface)
-            .iter()
-            .any(|c| self.section_of.get(c).is_some_and(|s| s == section))
     }
 }
 

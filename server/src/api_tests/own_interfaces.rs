@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value as Json};
 
-use super::own_tables::{id, start, table};
+use super::own_tables::{field, id, start, table};
 use crate::testkit::TestApp;
 
 fn rev(t: &Json) -> &Json {
@@ -160,7 +160,8 @@ async fn the_choices_the_code_knows_stay() {
     assert_eq!(topic["target"], "core.track_item");
 }
 
-/// A section made of own tables joins «День» by its interfaces alone (docs/068).
+/// A section made of own tables joins «День» by its interfaces alone (docs/068); the
+/// lesson date may be a field of the table's own, playing the interface's (docs/083).
 #[tokio::test]
 async fn own_tables_make_a_section_of_the_day_plan() {
     let app = TestApp::new("own-iface-day").await;
@@ -187,17 +188,32 @@ async fn own_tables_make_a_section_of_the_day_plan() {
     };
     let today = chrono::Utc::now().date_naive();
     let d = |n: i64| (today + chrono::Duration::days(n)).to_string();
-    let all_days = json!(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
     let periods = declare(table(&u, &ws, &sec, "Недели").await, "core.period").await;
-    let slots = declare(table(&u, &ws, &sec, "Слоты").await, "core.slot").await;
-    let items = declare(table(&u, &ws, &sec, "Уроки").await, "core.track_item").await;
+    let lessons = table(&u, &ws, &sec, "Уроки").await;
+    let lessons = field(
+        &u,
+        &ws,
+        &lessons,
+        json!({ "type": "core.date", "title": "Когда" }),
+    )
+    .await;
+    let when = lessons["own"]["fields"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let items = u
+        .post(
+            &format!("/workspaces/{ws}/collections/{}/interfaces", id(&lessons)),
+            json!({ "interface": "core.track_item", "revision": rev(&lessons), "roles": { "date": when } }),
+        )
+        .await
+        .ok();
     add(
         &periods,
         json!({ "number": 1, "start": d(-3), "end": d(3) }),
     )
     .await;
-    add(&slots, json!({ "title": "Гитара", "order": 1, "minutes": 30, "track": "guitar", "from_week": 1, "to_week": 1, "days": all_days })).await;
-    add(&items, json!({ "code": "G-01", "title": "Аккорды", "track": "guitar", "order": 1, "hours": "2", "start_week": 1, "end_week": 1, "status": "todo" })).await;
+    add(&items, json!({ "code": "G-01", "title": "Аккорды", "track": "guitar", "order": 1, "hours": "2", when.clone(): d(0) })).await;
 
     let plan = u.get(&format!("/workspaces/{ws}/course/day")).await.ok();
     assert_eq!(plan["week"]["record"]["fields"]["number"], 1, "{plan}");
@@ -207,9 +223,6 @@ async fn own_tables_make_a_section_of_the_day_plan() {
         .iter()
         .find(|g| g["section"] == sec)
         .unwrap_or_else(|| panic!("no group of the section: {plan}"));
-    assert_eq!(group["slots"][0]["record"]["fields"]["title"], "Гитара");
-    assert_eq!(
-        group["slots"][0]["topic"]["record"]["fields"]["code"],
-        "G-01"
-    );
+    assert_eq!(group["lessons"][0]["record"]["fields"]["code"], "G-01");
+    assert_eq!(group["planned"], 2 * 3600);
 }

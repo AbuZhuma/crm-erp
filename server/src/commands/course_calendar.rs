@@ -1,32 +1,48 @@
-//! «Календарь плана» (docs/060): one month of the plan as a calendar — the weeks that
-//! touch it, the tests of the plan, deadlines and countdowns of the workspace, each
-//! record once — and the hours of each direction on each day, counted as «День» counts
-//! them. Read through the list API, so rights hold as everywhere.
+//! «Календарь плана» (docs/060, 083): one month of the plan as a calendar — the weeks
+//! that touch it, the lessons on their dates, the tests of the plan, deadlines and
+//! countdowns of the workspace, each record once — and the hours of each direction on
+//! each day: its lessons and tests. What it shows comes from its sources, the tables
+//! with a date of these interfaces, listed in the answer; the block may turn some off.
+//! Read through the list API, so rights hold as everywhere.
 
 use chrono::{Datelike, Duration, NaiveDate};
 use rusqlite::Connection;
 use serde::Serialize;
 
-use super::course_day::WEEKDAYS;
-use super::course_group::{applies, week_of};
-use super::course_read::{all, id_of, int, rows, tables, Rec, Tables, SLOT, TEST, WEEK};
+use super::course_read::WEEK;
+use super::course_read::{code_in, id_of, int, rows, tables, Rec, Tables, DATE, TEST, TOPIC};
+use super::course_topics::hours_secs;
 use super::read::readable_collections;
 use super::today::{now_in, COUNTDOWN, DEADLINE};
 use super::{Caller, Env};
 use crate::error::ApiError;
+use crate::fields::I18n;
 
 const ALL: &str = "500";
 
+/// A table the calendar takes dates from, and the field it reads.
+#[derive(Serialize)]
+pub struct Source {
+    pub collection: String,
+    pub name: String,
+    pub section: String,
+    pub field: String,
+    pub field_title: I18n,
+    pub kind: &'static str,
+    /// Turned off by the block.
+    pub off: bool,
+}
+
 #[derive(Serialize)]
 pub struct Event {
-    /// `test`, `deadline` or `countdown`.
+    /// `lesson`, `test`, `deadline` or `countdown`.
     pub kind: &'static str,
     pub date: String,
     #[serde(flatten)]
     pub item: Rec,
 }
 
-/// Seconds one section plans on a day: its slots of the day and its tests.
+/// Seconds one section plans on a day: its lessons and its tests.
 #[derive(Serialize)]
 pub struct Hours {
     pub section: String,
@@ -50,13 +66,15 @@ pub struct Month {
     pub events: Vec<Event>,
     /// Days of the grid with anything planned.
     pub days: Vec<Day>,
+    pub sources: Vec<Source>,
 }
 
 fn bad_month() -> ApiError {
     ApiError::bad_request("invalid_month", "a month like 2027-01").field("month")
 }
 
-/// `GET /course/calendar?month=YYYY-MM`; without `month`, the member's current one.
+/// `GET /course/calendar?month=YYYY-MM&off=ID,ID`; without `month`, the member's current
+/// one; `off`: tables whose dates are not shown.
 pub fn month(
     conn: &Connection,
     env: &Env,
@@ -65,7 +83,7 @@ pub fn month(
     params: &[(String, String)],
 ) -> Result<Month, ApiError> {
     let today = now_in(caller).date_naive();
-    if let Some((k, _)) = params.iter().find(|(k, _)| k != "month") {
+    if let Some((k, _)) = params.iter().find(|(k, _)| k != "month" && k != "off") {
         return Err(ApiError::bad_request("unknown_parameter", "unknown query parameter").field(k));
     }
     let first = match params.iter().find(|(k, _)| k == "month") {
@@ -82,14 +100,21 @@ pub fn month(
     let to = last + Duration::days(6 - last.weekday().num_days_from_monday() as i64);
     let (f, t) = (from.to_string(), to.to_string());
 
-    // Tests first: a test is also a countdown, and shows once, as a test.
-    let sources = [
+    let off: Vec<&str> = params
+        .iter()
+        .filter(|(k, _)| k == "off")
+        .flat_map(|(_, v)| v.split(','))
+        .collect();
+    // Lessons and tests first: a test is also a countdown, and shows once, as a test.
+    let kinds = [
+        (TOPIC, DATE, "lesson"),
         (TEST, "date", "test"),
         (DEADLINE, "due", "deadline"),
         (COUNTDOWN, "date", "countdown"),
     ];
     let mut weeks = Vec::new();
     let mut events: Vec<Event> = Vec::new();
+    let mut sources = Vec::new();
     for reach in readable_collections(conn, env, caller, ws)? {
         let c = &reach.coll;
         if c.archived_at.is_some() {
@@ -107,9 +132,17 @@ pub fn month(
                 record,
             }));
         }
-        for (iface, field, kind) in sources {
+        for (iface, need, kind) in kinds {
             if !env.reg.fits_collection(c, iface) {
                 continue;
+            }
+            let field = code_in(env, c, need);
+            let shown = !off.contains(&c.id.as_str());
+            if !sources.iter().any(|x: &Source| x.collection == c.id) {
+                sources.push(source(env, c, &field, kind, !shown));
+            }
+            if !shown {
+                break;
             }
             let found = read(&[
                 (&format!("f.{field}"), format!("gte:{f}")),
@@ -123,7 +156,7 @@ pub fn month(
                 {
                     continue;
                 }
-                let date = record["fields"][field]
+                let date = record["fields"][&field]
                     .as_str()
                     .unwrap_or_default()
                     .to_string();
@@ -145,9 +178,7 @@ pub fn month(
     });
     events.sort_by(|a, b| a.date.cmp(&b.date));
     let tabs = tables(conn, env, caller, ws)?;
-    let limit = [("limit", ALL.to_string())];
-    let slots = all(conn, env, caller, ws, &tabs, SLOT, &limit, 1)?;
-    let days = plan(&tabs, &weeks, &slots, &events, from, to);
+    let days = plan(&tabs, &events, from, to);
     Ok(Month {
         month: first.format("%Y-%m").to_string(),
         from: f,
@@ -156,61 +187,57 @@ pub fn month(
         weeks,
         events,
         days,
+        sources,
     })
 }
 
-/// The hours of each section on each day from `from` to `to`, as «День» counts them: a
-/// section's own week if it has weeks, else the shared one.
-fn plan(
-    t: &Tables,
-    weeks: &[Rec],
-    slots: &[Rec],
-    events: &[Event],
-    from: NaiveDate,
-    to: NaiveDate,
-) -> Vec<Day> {
-    let mut sections: Vec<&str> = Vec::new();
-    let tests = events.iter().filter(|e| e.kind == "test");
-    for s in slots.iter().chain(tests.map(|e| &e.item)) {
-        let sec = t.section(s);
-        if !sections.contains(&sec) {
-            sections.push(sec);
-        }
+fn source(
+    env: &Env,
+    c: &crate::db::collections::Collection,
+    field: &str,
+    kind: &'static str,
+    off: bool,
+) -> Source {
+    let title = crate::packages::own::schema_of(&env.reg, c)
+        .and_then(|s| s.field(field).map(|f| f.def.title.clone()));
+    let field_title = I18n {
+        ru: title.as_ref().map_or(field, |t| t.get("ru")).to_string(),
+        en: title.as_ref().map_or(field, |t| t.get("en")).to_string(),
+    };
+    Source {
+        collection: c.id.clone(),
+        name: c.name.clone(),
+        section: c.section_id.clone(),
+        field: field.to_string(),
+        field_title,
+        kind,
+        off,
     }
-    let mut out = Vec::new();
+}
+
+/// The hours of each section on each day from `from` to `to`: its lessons and tests.
+fn plan(t: &Tables, events: &[Event], from: NaiveDate, to: NaiveDate) -> Vec<Day> {
+    let mut out: Vec<Day> = Vec::new();
     let mut d = from;
     while d <= to {
         let date = d.to_string();
-        let weekday = WEEKDAYS[d.weekday().num_days_from_monday() as usize];
-        let shared = week_of(weeks.iter(), &date);
-        let mut plan = Vec::new();
-        for &sec in &sections {
-            let own = t
-                .has_in(WEEK, sec)
-                .then(|| week_of(weeks.iter().filter(|w| t.section(w) == sec), &date))
-                .flatten();
-            let n = own
-                .as_ref()
-                .or(shared.as_ref())
-                .and_then(|w| int(&w.record, "number"));
-            let minutes = |r: &Rec| int(&r.record, "minutes").unwrap_or(0) * 60;
-            let in_slots: i64 = slots
-                .iter()
-                .filter(|s| t.section(s) == sec && applies(&s.record, n, weekday))
-                .map(minutes)
-                .sum();
-            let in_tests: i64 = events
-                .iter()
-                .filter(|e| e.kind == "test" && e.date == date && t.section(&e.item) == sec)
-                .map(|e| minutes(&e.item))
-                .sum();
-            if in_slots + in_tests > 0 {
-                plan.push(Hours {
+        let mut plan: Vec<Hours> = Vec::new();
+        for e in events.iter().filter(|e| e.date == date) {
+            let secs = match e.kind {
+                "lesson" => hours_secs(&e.item),
+                "test" => int(&e.item.record, "minutes").unwrap_or(0) * 60,
+                _ => continue,
+            };
+            let sec = t.section(&e.item);
+            match plan.iter_mut().find(|h| h.section == sec) {
+                Some(h) => h.secs += secs,
+                None => plan.push(Hours {
                     section: sec.to_string(),
-                    secs: in_slots + in_tests,
-                });
+                    secs,
+                }),
             }
         }
+        plan.retain(|h| h.secs > 0);
         if !plan.is_empty() {
             out.push(Day { date, plan });
         }

@@ -18,6 +18,7 @@ pub mod collections;
 pub mod compatible;
 pub mod convert;
 pub mod course_calendar;
+mod course_close;
 pub mod course_day;
 pub mod course_group;
 pub mod course_read;

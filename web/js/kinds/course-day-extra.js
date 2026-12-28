@@ -1,5 +1,5 @@
-// The quieter parts of «День» (docs/060): mistakes to review in a direction, its debts
-// folded, deadlines of the workspace, and the rules of the week folded.
+// The quieter parts of «День» (docs/060, 083): lessons not done in time, mistakes to
+// review in a direction, deadlines of the workspace, and the rules of the week folded.
 
 import * as api from "../core/api.js";
 import { el } from "../core/dom.js";
@@ -7,9 +7,8 @@ import { t } from "../core/i18n.js";
 import { formatDate } from "../core/format.js";
 import { errorText } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
-import { hoursText } from "./common.js";
 import { daysBetween, forget, value } from "./today-data.js";
-import { topicName } from "./course-day-rows.js";
+import { lessonRow } from "./course-day-rows.js";
 
 const fmt = (w, iso) => formatDate(iso, w.app.ctx.lang);
 const link = (w, item, text) => el("button", { type: "button", class: "btn-link", onclick: () => w.open(item.record, item.collection) }, text);
@@ -62,15 +61,10 @@ export function reviews(w, g) {
   );
 }
 
-export function debts(w, p, g) {
-  if (!g.over.length && !g.behind.length) return null;
-  const hours = (x) => {
-    const spent = p.spent[x.record.id]?.total ?? 0;
-    const planned = Number(value(x.record, "hours") ?? 0) * 3600;
-    return el("span", { class: "course-hours" }, planned ? t("course_hours", { spent: hoursText(spent), planned: hoursText(planned) }) : hoursText(spent));
-  };
-  const list = (items, label) => (items.length ? el("div", {}, el("h4", { class: "today-group-title" }, label), el("ul", { class: "today-list" }, items.map((x) => el("li", { class: "course-item" }, link(w, x, topicName(x.record)), hours(x))))) : null);
-  return el("details", { class: "course-fold", open: p.weekday === "sun" }, el("summary", {}, t("course_debts", { over: g.over.length, behind: g.behind.length })), list(g.over, t("course_over")), list(g.behind, t("course_behind")));
+/** Lessons of days before not done: on top of the direction, each with its day. */
+export function late(w, p, g) {
+  if (!g.late.length) return null;
+  return el("div", { class: "course-sub course-late" }, el("h4", { class: "today-group-title" }, t("course_late", { n: g.late.length })), el("ul", { class: "today-tasks" }, g.late.map((l) => lessonRow(w, p, g, l, true))));
 }
 
 function left(days) {

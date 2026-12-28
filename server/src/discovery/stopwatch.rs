@@ -18,7 +18,7 @@ pub fn add(doc: &mut Json) {
         "delete": op("stopwatch.discard", TAG, "Throw the stopwatch away: nothing is written; the answer is the stopwatch as it was, for /restore", vec![ws()], None, vec![ok("200", "The stopwatch thrown away", json!({ "type": "object", "properties": { "stopwatch": reference("Stopwatch") } }))]),
     });
     paths["/workspaces/{ws}/stopwatch/stop"] = json!({
-        "post": op("stopwatch.stop", TAG, "Stop: a session is written (a record of the table of sessions) and, with done, the task is marked done for the day it began; all or nothing. A session is at most a day long", vec![ws(), idempotency_key()], Some(reference("StopwatchStop")),
+        "post": op("stopwatch.stop", TAG, "Stop: a session is written (a record of the table of sessions) and, with done, the task is marked done for the day it began, with close the lesson's topic is done; all or nothing. A session is at most a day long", vec![ws(), idempotency_key()], Some(reference("StopwatchStop")),
             vec![ok("200", "The session and the report", json!({ "type": "object", "properties": { "session": reference("TodayItem"), "report": { "oneOf": [reference("TodayItem"), { "type": "null" }] } } }))]),
     });
     let rev = || json!({ "type": "object", "additionalProperties": false, "required": ["revision"], "properties": { "revision": { "type": "integer" } } });
@@ -62,6 +62,7 @@ pub fn schemas() -> Json {
             "revision": { "type": "integer" },
             "duration": { "type": "integer", "description": "Seconds, to correct the time; at most the time it ran" },
             "fields": values(), "done": { "type": "boolean", "description": "Mark the task done for the day" },
-            "fact": { "type": "string", "description": "What was done, for the report" } } },
+            "fact": { "type": "string", "description": "What was done, for the report" },
+            "close": { "type": "boolean", "description": "Finish the lesson: the topic the session is on (`topic_ref`) gets its done date, the day the session began" } } },
     })
 }

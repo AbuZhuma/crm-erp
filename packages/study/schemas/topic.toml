@@ -64,6 +64,12 @@ min = "0"
 max = "200"
 
 [[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата урока", en = "Lesson date" }
+index = true
+
+[[fields]]
 id = "priority"
 type = "core.choice"
 title = { ru = "Приоритет", en = "Priority" }
@@ -157,7 +163,7 @@ title = { ru = "Только для специальности", en = "Only for 
 [[fields]]
 id = "closed_on"
 type = "core.date"
-title = { ru = "Закрыта", en = "Closed on" }
+title = { ru = "Пройдена", en = "Done on" }
 
 [[fields]]
 id = "closed_how"

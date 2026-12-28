@@ -1,7 +1,7 @@
-//! «День» (docs/029, 060): the plan of one day from the tables of the workspace that
-//! implement the interfaces of the package `course`, in one group per section — a
-//! section is a direction of study with its own topics, day template, tests, sessions
-//! and mistakes. Weeks are shared unless a section has its own. It writes nothing.
+//! «День» (docs/029, 060, 083): the plan of one day from the tables of the workspace
+//! that implement the core's study interfaces, in one group per section — a section is a
+//! direction of study with its own topics, tests, sessions and mistakes. A topic is a
+//! lesson on its date. It writes nothing.
 
 use std::collections::HashMap;
 
@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use super::course_group::{group, sections, week_of, Group, Read};
 use super::course_read::{all, id_of, rows, tables, text, Rec, Tables};
-use super::course_read::{MISTAKE, PRACTICE, SLOT, TEST, TOPIC, WEEK};
+use super::course_read::{MISTAKE, PRACTICE, TEST, TOPIC, WEEK};
 use super::course_time;
 use super::course_topics::{count, Counts, Spent};
 use super::metrics::tz_of;
@@ -112,9 +112,8 @@ pub fn day(
         &[("fields", course_time::FIELDS.into()), limit()],
         MAX_PAGES,
     )?;
-    let mut rd = Read {
-        topics: cx.all(TOPIC, &[limit()], 1)?,
-        slots: cx.all(SLOT, &[limit()], 1)?,
+    let rd = Read {
+        topics: cx.all(TOPIC, &[limit()], MAX_PAGES)?,
         tests: cx.all(TEST, &[("f.date", format!("eq:{d}")), limit()], 1)?,
         reviews: reviews(&cx, &d)?,
         time: course_time::count(&sessions, day, tz_of(caller)),
@@ -136,39 +135,27 @@ pub fn day(
         week: week.clone(),
         starts,
         groups: Vec::new(),
-        counts: count(&rd.topics),
+        counts: count(&cx.t, &rd.topics),
         spent: HashMap::new(),
         planned: 0,
         done: 0,
         dates: dates(&cx, &d)?,
     };
     for sec in sections(&cx.t, &rd) {
-        let g = group(&cx.t, &mut rd, &sec, week.as_ref(), &d, weekday);
-        if g.slots.is_empty()
-            && g.tests.is_empty()
-            && g.reviews.is_empty()
-            && g.over.is_empty()
-            && g.behind.is_empty()
-        {
+        let g = group(&cx.t, &rd, &sec, &d, day == today);
+        if g.lessons.is_empty() && g.late.is_empty() && g.tests.is_empty() && g.reviews.is_empty() {
             continue;
         }
         out.planned += g.planned;
         out.done += g.done;
         out.groups.push(g);
     }
-    let shown = out
+    let shown: Vec<String> = out
         .groups
         .iter()
-        .flat_map(|g| {
-            g.slots
-                .iter()
-                .flat_map(|s| [&s.topic, &s.next])
-                .flatten()
-                .chain(&g.over)
-                .chain(&g.behind)
-        })
-        .map(|tp| id_of(&tp.record).to_string())
-        .collect::<Vec<_>>();
+        .flat_map(|g| g.lessons.iter().chain(&g.late))
+        .map(|l| id_of(&l.topic.record).to_string())
+        .collect();
     for id in shown {
         let s = rd.time.spent.get(&id).copied().unwrap_or_default();
         out.spent.insert(id, s);

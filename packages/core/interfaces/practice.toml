@@ -27,11 +27,3 @@ title = { ru = "Начало", en = "Start" }
 id = "duration"
 type = "core.duration"
 title = { ru = "Длительность", en = "Duration" }
-
-# The slot of the day template the time was for (docs/060): a mark in the day plan and
-# the stopwatch started there fill it, so a slot without an item is counted too.
-[[fields]]
-id = "slot"
-type = "core.ref"
-target = "core.slot"
-title = { ru = "Слот дня", en = "Day slot" }

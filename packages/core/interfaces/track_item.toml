@@ -1,7 +1,9 @@
 id = "core.track_item"
 title = { ru = "Пункт потока", en = "Track item" }
 
-# An item of a track (docs/029): a slot takes the items of its track by `order`.
+# An item of a track (docs/029, 083): a lesson on its date. «День» shows the items of
+# the day and those not done whose date has passed; the plan calendar puts them on their
+# dates. `closed_on` marks one done: «Finish the lesson» sets it.
 
 [[fields]]
 id = "code"
@@ -29,19 +31,37 @@ type = "core.decimal"
 title = { ru = "Часов", en = "Hours" }
 
 [[fields]]
+id = "date"
+type = "core.date"
+title = { ru = "Дата урока", en = "Lesson date" }
+optional = true
+
+[[fields]]
+id = "closed_on"
+type = "core.date"
+title = { ru = "Пройдена", en = "Done on" }
+optional = true
+
+# Weeks of a plan made by weeks (a data package lays its topics by them, docs/079).
+[[fields]]
 id = "start_week"
 type = "core.integer"
 title = { ru = "С периода", en = "From period" }
+optional = true
 
 [[fields]]
 id = "end_week"
 type = "core.integer"
 title = { ru = "По период", en = "To period" }
+optional = true
 
 [[fields]]
 id = "status"
 type = "core.choice"
 title = { ru = "Статус", en = "Status" }
+optional = true
+# Only `reserve` and `closed` mean anything to the plan; the rest are a table's own.
+starting_options = true
 options = [
   { id = "todo", title = { ru = "Не начат", en = "Not started" } },
   { id = "doing", title = { ru = "В работе", en = "In progress" } },

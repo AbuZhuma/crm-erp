@@ -83,8 +83,32 @@ async fn a_data_package_moves_the_plan_to_the_answers() {
     let ws = workspace(&admin, "Study").await;
     weeks(&admin, &ws, "2026-12-28", 6).await;
     let ort = section(&admin, &ws, "ORT").await;
-    let topics = iface_table(&admin, &ws, &ort, "Topics", "core.track_item").await;
+    // Weeks and status are the interface's optional parts: fields of the table's own play them.
+    let topics = table(&admin, &ws, &ort, "Topics").await;
     field(&admin, &ws, &topics, json!({ "type": "core.choice", "title": "Priority", "options": [{ "id": "p1", "title": "p1" }, { "id": "p2", "title": "p2" }, { "id": "p3", "title": "p3" }] })).await;
+    field(&admin, &ws, &topics, json!({ "type": "core.choice", "title": "Status", "options": [{ "id": "todo", "title": "todo" }, { "id": "reserve", "title": "reserve" }] })).await;
+    field(
+        &admin,
+        &ws,
+        &topics,
+        json!({ "type": "core.integer", "title": "From week" }),
+    )
+    .await;
+    let topics = field(
+        &admin,
+        &ws,
+        &topics,
+        json!({ "type": "core.integer", "title": "To week" }),
+    )
+    .await;
+    let topics = admin
+        .post(
+            &format!("/workspaces/{ws}/collections/{}/interfaces", id(&topics)),
+            json!({ "interface": "core.track_item", "revision": topics["revision"],
+                    "roles": { "status": "f2", "start_week": "f3", "end_week": "f4" } }),
+        )
+        .await
+        .ok();
     let slots = iface_table(&admin, &ws, &ort, "Day", "core.slot").await;
     let tests = iface_table(&admin, &ws, &ort, "Tests", "core.check").await;
     let tests = field(
@@ -98,7 +122,7 @@ async fn a_data_package_moves_the_plan_to_the_answers() {
         .iter()
         .enumerate()
     {
-        add(&admin, &ws, &topics, json!({ "code": format!("T{}", n + 1), "title": "t", "track": "m", "order": n + 1, "hours": "3", "start_week": week, "end_week": week, "status": "todo", "f1": prio })).await;
+        add(&admin, &ws, &topics, json!({ "code": format!("T{}", n + 1), "title": "t", "track": "m", "order": n + 1, "hours": "3", "f3": week, "f4": week, "f2": "todo", "f1": prio })).await;
     }
     let all = ["mon", "tue", "wed", "thu", "fri", "sat"];
     add(&admin, &ws, &slots, json!({ "title": "Math", "order": 1, "minutes": 60, "track": "m", "from_week": 1, "to_week": 2, "days": all })).await;
@@ -242,13 +266,13 @@ async fn a_data_package_moves_the_plan_to_the_answers() {
     // Week 1 of the plan is the workspace's week 2.
     assert_eq!(
         (
-            by(&tp, "code", "T1")["fields"]["start_week"].as_i64(),
-            by(&tp, "code", "T4")["fields"]["end_week"].as_i64()
+            by(&tp, "code", "T1")["fields"]["f3"].as_i64(),
+            by(&tp, "code", "T4")["fields"]["f4"].as_i64()
         ),
         (Some(2), Some(4))
     );
-    assert_eq!(by(&tp, "code", "T5")["fields"]["status"], "reserve");
-    assert_eq!(by(&tp, "code", "T3")["fields"]["status"], "reserve");
+    assert_eq!(by(&tp, "code", "T5")["fields"]["f2"], "reserve");
+    assert_eq!(by(&tp, "code", "T3")["fields"]["f2"], "reserve");
     let sl = records(&u, &ws2, &of("Day")).await;
     let math = by(&sl, "title", "Math");
     assert_eq!(

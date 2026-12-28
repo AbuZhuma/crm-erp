@@ -1,5 +1,5 @@
-//! Time spent by the plan (docs/029, 060): seconds by topic in all, and on one day by
-//! slot and by topic, with the sessions behind them, so a mark taken back removes them.
+//! Time spent by the plan (docs/029, 083): seconds by topic in all, and on one day by
+//! topic, with the sessions behind them.
 
 use std::collections::HashMap;
 
@@ -10,14 +10,14 @@ use serde::Serialize;
 use super::course_read::{id_of, int, text, Rec};
 use super::course_topics::Spent;
 
-/// Time of one day on one slot or topic.
+/// Time of one day on one topic.
 #[derive(Default, Clone)]
 pub struct DayTime {
     pub secs: i64,
     pub sessions: Vec<SessionRef>,
 }
 
-/// A session counted on a day: enough to delete it with its revision.
+/// A session counted on a day: enough to find or delete it.
 #[derive(Serialize, Clone)]
 pub struct SessionRef {
     pub id: String,
@@ -29,38 +29,29 @@ pub struct SessionRef {
 #[derive(Default)]
 pub struct Time {
     pub spent: HashMap<String, Spent>,
-    /// The day, by slot ID: sessions made for a slot.
-    pub by_slot: HashMap<String, DayTime>,
-    /// The day, by topic ID: sessions on a topic without a slot.
+    /// The day, by topic ID.
     pub by_topic: HashMap<String, DayTime>,
 }
 
 /// The fields a session is read with.
-pub const FIELDS: &str = "topic_ref,slot,kind,start,duration";
+pub const FIELDS: &str = "topic_ref,kind,start,duration";
 
 pub fn count(sessions: &[Rec], day: NaiveDate, tz: Tz) -> Time {
     let mut t = Time::default();
     for s in sessions {
         let r = &s.record;
-        let Some(secs) = int(r, "duration") else {
+        let (Some(secs), Some(topic)) = (int(r, "duration"), text(r, "topic_ref")) else {
             continue;
         };
-        let topic = text(r, "topic_ref");
-        if let Some(topic) = topic {
-            let e = t.spent.entry(topic.to_string()).or_default();
-            e.total += secs;
-            if text(r, "kind") == Some("video") {
-                e.video += secs;
-            }
+        let e = t.spent.entry(topic.to_string()).or_default();
+        e.total += secs;
+        if text(r, "kind") == Some("video") {
+            e.video += secs;
         }
         if text(r, "start").and_then(|st| day_of(st, tz)) != Some(day) {
             continue;
         }
-        let at = match (text(r, "slot"), topic) {
-            (Some(slot), _) => t.by_slot.entry(slot.to_string()).or_default(),
-            (None, Some(topic)) => t.by_topic.entry(topic.to_string()).or_default(),
-            (None, None) => continue,
-        };
+        let at = t.by_topic.entry(topic.to_string()).or_default();
         at.secs += secs;
         at.sessions.push(SessionRef {
             id: id_of(r).to_string(),
@@ -70,19 +61,6 @@ pub fn count(sessions: &[Rec], day: NaiveDate, tz: Tz) -> Time {
         });
     }
     t
-}
-
-impl Time {
-    /// The time of a slot on the day: its own sessions, and once per day those on its
-    /// topic made without a slot (the first slot with the topic takes them).
-    pub fn of_slot(&mut self, slot: &str, topic: Option<&str>) -> DayTime {
-        let mut d = self.by_slot.get(slot).cloned().unwrap_or_default();
-        if let Some(free) = topic.and_then(|tp| self.by_topic.remove(tp)) {
-            d.secs += free.secs;
-            d.sessions.extend(free.sessions);
-        }
-        d
-    }
 }
 
 fn day_of(start: &str, tz: Tz) -> Option<NaiveDate> {

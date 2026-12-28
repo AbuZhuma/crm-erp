@@ -49,6 +49,12 @@ export function watch(w) {
   const fn = () => w.reload();
   watchers.add(fn);
   w.onDestroy(() => watchers.delete(fn));
+  // A session written by the stopwatch counts in every block of the day.
+  const off = w.app.store.on("stopwatch-done", () => {
+    forget();
+    w.reload();
+  });
+  w.onDestroy(off);
   styles("today");
 }
 

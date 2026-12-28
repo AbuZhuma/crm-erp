@@ -23,6 +23,7 @@
 .course-row .today-task-main { gap: var(--s1); }
 .course-topic-line { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .course-topic { text-align: left; }
+.course-lesson.is-done .course-topic, .plan-cal-event.is-closed { text-decoration: line-through; color: var(--c-text-muted); }
 .course-side { display: flex; flex: none; align-items: center; gap: var(--s1); }
 .course-mins { min-width: 112px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .course-mins.is-done { color: var(--c-success); }
@@ -59,6 +60,7 @@
 .plan-cal-num { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .plan-cal-event { display: block; width: 100%; padding: 1px var(--s1); overflow: hidden; border: 0; border-left: 3px solid var(--c-border-strong); background: var(--c-hover); font: inherit; font-size: var(--fs-sm); text-align: left; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; color: var(--c-text); }
 .plan-cal-event:hover { background: var(--c-selected); }
+.plan-cal-event.is-lesson { border-left-color: var(--c-border-strong); color: var(--c-text-muted); }
 .plan-cal-event.is-test { border-left-color: var(--c-accent); }
 .plan-cal-event.is-deadline { border-left-color: var(--c-warning); }
 .plan-cal-event.is-countdown { border-left-color: var(--c-error); font-weight: 600; }

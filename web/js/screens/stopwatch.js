@@ -13,6 +13,7 @@ import { formatDuration } from "../core/format.js";
 import { durationUnits } from "../fields/number.js";
 import { icon } from "../ui/icon.js";
 import { toast } from "../ui/toast.js";
+import { recordPath } from "./record-link.js";
 
 export class StopwatchBar {
   constructor(app) {
@@ -54,6 +55,8 @@ export class StopwatchBar {
     this.here = sw ?? null;
     if (sw) this.skew = Date.parse(sw.now) - Date.now();
     this.draw();
+    // A lesson's page shows its own buttons while it runs.
+    this.app.store.emit("stopwatch-here", this.here);
   }
 
   /** How long the running one has run, by the server's clock. */
@@ -87,7 +90,7 @@ export class StopwatchBar {
     n.dataset.ws = sw ? this.ws : shown.ws;
     const time = el("span", { class: "stopwatch-time" });
     const parts = [el("span", { class: "stopwatch-dot", "aria-hidden": "true" }), el("span", { class: "stopwatch-label" }, shown.label), time];
-    const face = sw ? el("span", { class: "stopwatch-face" }, parts) : el("a", { class: "stopwatch-face", href: `/w/${shown.ws}`, title: t("sw_elsewhere") }, parts);
+    const face = sw ? this.face(sw, parts) : el("a", { class: "stopwatch-face", href: `/w/${shown.ws}`, title: t("sw_elsewhere") }, parts);
     if (!sw) {
       fill(n, face);
       this.stopTick = tick(time, shown.started, shown.skew, () => n.classList.add("is-long"));
@@ -98,11 +101,18 @@ export class StopwatchBar {
       n,
       face,
       paused ? this.button("play", t("sw_resume"), "stopwatch-resume", () => this.step("resume")) : this.button("pause", t("sw_pause"), "stopwatch-pause", () => this.step("pause")),
-      this.button("check", t("sw_finish"), "stopwatch-finish", () => this.finish(), true),
+      this.button("check", t("sw_finish"), "stopwatch-finish", () => this.finish(sw.topic ? { close: true } : {}), true),
       this.button("close", t("sw_discard"), "stopwatch-discard", () => this.discard()),
     );
     if (paused) time.textContent = clockText(this.seconds());
     else this.stopTick = tick(time, shown.started, shown.skew, () => n.classList.add("is-long"));
+  }
+
+  /** A lesson's stopwatch opens its topic's page; any other only shows. */
+  face(sw, parts) {
+    const href = sw.topic && recordPath(this.app.store, sw.topic.collection, sw.topic.id);
+    if (!href) return el("span", { class: "stopwatch-face" }, parts);
+    return el("a", { class: "stopwatch-face", href, title: t("sw_open_lesson") }, parts);
   }
 
   /** A button of the bar; only «Finish» carries its word, the others an icon and a hint. */
@@ -152,7 +162,8 @@ export class StopwatchBar {
     try {
       const out = await post(`${this.path}/stop`, { revision: this.here.revision, ...extra });
       this.set(null);
-      toast(t("sw_saved", { time: formatDuration(ran - (ran % 60), durationUnits()) }), { kind: "success" });
+      const time = formatDuration(ran - (ran % 60), durationUnits());
+      toast(out.closed ? t("sw_saved_lesson", { time }) : t("sw_saved", { time }), { kind: "success" });
       this.app.store.emit("stopwatch-done", out);
       return out;
     } catch (e) {
