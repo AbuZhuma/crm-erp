@@ -32,6 +32,13 @@ pub fn shape_problems(w: &WidgetDef) -> Vec<String> {
                 w.kind
             ));
         }
+    } else if data_of(&w.kind) == Some(Data::Target) {
+        if w.targets.len() != 1 || !w.series.is_empty() || w.source.is_some() {
+            out.push(format!(
+                "`{}` works over one table: one target, no series or source",
+                w.kind
+            ));
+        }
     } else if w.targets.is_empty() || w.targets.len() > MAX_TARGETS {
         out.push(format!("targets: 1 to {MAX_TARGETS}"));
     }

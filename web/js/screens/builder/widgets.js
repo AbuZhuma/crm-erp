@@ -16,6 +16,7 @@ import { put, removeBlock } from "./place.js";
 import { defaultTargets, targetChoices } from "../../core/rules.js";
 import { QueryForm } from "../analytics-form.js";
 import { metricOf, widgetOf } from "../../core/blocks.js";
+import { cardsSetting } from "./cards-setting.js";
 
 const FIELD_SERIES = "core.field_series";
 const PERIODS = ["day", "week", "month", "quarter", "year"];
@@ -119,6 +120,7 @@ export function widgetProps(b, page, n) {
     def && ranged(store, def) ? timeSetting(block, save, inTime(store, def)) : null,
     def?.widget_kind === "core.chart" ? chartSetting(def, block, save, inTime(store, def)) : null,
     def && fieldSeriesTarget(def) ? fieldSetting(store, def, block, save) : null,
+    def?.widget_kind === "core.flashcards" ? cardsSetting(store, block, save) : null,
     actionList([{ label: t("block_remove"), danger: true, run: () => removeBlock(b, page, n) }]),
   );
 }

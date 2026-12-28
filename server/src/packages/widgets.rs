@@ -49,6 +49,13 @@ impl Loader {
                     f.kind
                 ));
             }
+        } else if data_of(&f.kind) == Some(Data::Target) {
+            if f.targets.len() != 1 || !f.series.is_empty() || f.source.is_some() {
+                return Err(format!(
+                    "`{}` works over one table: one target, no series or source",
+                    f.kind
+                ));
+            }
         } else if f.targets.is_empty() || f.targets.len() > MAX_TARGETS {
             return Err(format!("targets: 1 to {MAX_TARGETS}"));
         }

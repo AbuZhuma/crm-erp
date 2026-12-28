@@ -182,13 +182,14 @@ pub(crate) fn block_shows(b: &PageBlock, coll_id: &str, field: &str) -> bool {
         PageBlock::Widget(w) if crate::commands::block_defs::kept_reads(w, coll_id, field) => true,
         PageBlock::Widget(w) => {
             w.targets.values().any(|c| c == coll_id)
-                && w.field.as_ref().is_some_and(|s| {
-                    s.field.as_deref() == Some(field)
-                        || s.date == field
-                        || s.by.as_deref() == Some(field)
-                        || s.split.as_deref() == Some(field)
-                        || s.filters.iter().any(|f| f.field == field)
-                })
+                && (w.filters.iter().any(|f| f.field == field)
+                    || w.field.as_ref().is_some_and(|s| {
+                        s.field.as_deref() == Some(field)
+                            || s.date == field
+                            || s.by.as_deref() == Some(field)
+                            || s.split.as_deref() == Some(field)
+                            || s.filters.iter().any(|f| f.field == field)
+                    }))
         }
     }
 }

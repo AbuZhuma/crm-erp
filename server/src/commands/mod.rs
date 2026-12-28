@@ -36,6 +36,7 @@ mod export_xlsx;
 pub mod feed;
 pub mod field_values;
 pub mod files;
+pub mod flashcards;
 pub mod forms;
 pub mod goals;
 pub mod grants;

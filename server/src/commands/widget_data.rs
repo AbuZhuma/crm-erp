@@ -15,7 +15,7 @@ use super::{Caller, Env};
 use crate::db::pages;
 use crate::error::ApiError;
 use crate::metrics::def::{MetricDef, Period, FIELD_SERIES};
-use crate::metrics::widget::{Ratio, WidgetBlock, WidgetDef};
+use crate::metrics::widget::{Ratio, WidgetBlock, WidgetDef, FLASHCARDS};
 use crate::views::PageBlock;
 
 /// The question of a block: its own period and range, else the page's.
@@ -79,6 +79,9 @@ pub fn block(
 ) -> Result<Json, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Read)?;
     let (_, b, w) = find(conn, env, &a, page_id, n)?;
+    if w.def.kind == FLASHCARDS {
+        return super::flashcards::queue(conn, env, caller, &a, &b);
+    }
     let series: Vec<Json> = items(conn, env, caller, &a, &b, &w, params)?
         .into_iter()
         .map(|i| i.json)

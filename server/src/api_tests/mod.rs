@@ -13,6 +13,7 @@ mod field_types;
 mod fields;
 mod files;
 mod finance;
+mod flashcards;
 mod funding;
 mod jobs;
 mod kept_blocks;

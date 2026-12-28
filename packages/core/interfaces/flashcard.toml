@@ -1,0 +1,48 @@
+id = "core.flashcard"
+title = { ru = "Карточка", en = "Flashcard" }
+
+# A card reviewed at growing intervals (docs/078): the front is shown, then the back. The
+# block «Карточки» sets `due`, `step`, `learned_on` and `status` after every answer;
+# an empty `due` is a card not seen yet. A table may give its own fields the roles of
+# `front` and `back`, such as «Слово» and «Перевод».
+
+[[fields]]
+id = "front"
+type = "core.text"
+title = { ru = "Лицевая сторона", en = "Front" }
+
+[[fields]]
+id = "back"
+type = "core.text"
+title = { ru = "Обратная сторона", en = "Back" }
+
+[[fields]]
+id = "example"
+type = "core.long_text"
+title = { ru = "Пример", en = "Example" }
+optional = true
+
+[[fields]]
+id = "due"
+type = "core.date"
+title = { ru = "Повторить", en = "Due" }
+
+[[fields]]
+id = "step"
+type = "core.integer"
+title = { ru = "Ступень", en = "Step" }
+
+[[fields]]
+id = "learned_on"
+type = "core.date"
+title = { ru = "Начато", en = "Started" }
+
+[[fields]]
+id = "status"
+type = "core.choice"
+title = { ru = "Статус", en = "Status" }
+options = [
+  { id = "new", title = { ru = "Новое", en = "New" } },
+  { id = "learning", title = { ru = "Учу", en = "Learning" } },
+  { id = "known", title = { ru = "Знаю", en = "Known" } },
+]

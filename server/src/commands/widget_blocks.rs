@@ -14,9 +14,11 @@ use crate::error::ApiError;
 use crate::metrics::buckets;
 use crate::metrics::def::{MetricDef, Period, FIELD_SERIES};
 use crate::metrics::fields::problems;
-use crate::metrics::widget::{reads, WidgetBlock, MAX_TITLE, MAX_WIDTH};
+use crate::metrics::widget::{reads, WidgetBlock, FLASHCARDS, MAX_TITLE, MAX_WIDTH};
 
 const MAX_SKIP: usize = 100;
+/// New flashcards a block may give in a day (docs/078).
+pub const MAX_NEW_PER_DAY: u16 = 200;
 use crate::fields::Field;
 use crate::packages::{own, Registry};
 use crate::views::Fields;
@@ -125,6 +127,7 @@ pub fn check(
             }
         }
     }
+    check_cards(conn, reg, a, b, &w.kind, &at)?;
     if !in_time(reg, &shown) && b.period.is_some() {
         return Err(bad(at("period"), "the widget shows no series in time"));
     }
@@ -171,4 +174,39 @@ pub fn check(
         }
         (false, None) => Ok(()),
     }
+}
+
+/// A flashcards block's new cards a day and its conditions, over the table its target is
+/// bound to; other blocks have neither.
+fn check_cards(
+    conn: &Connection,
+    reg: &Registry,
+    a: &Access,
+    b: &WidgetBlock,
+    kind: &str,
+    at: &dyn Fn(&str) -> String,
+) -> Result<(), ApiError> {
+    if kind != FLASHCARDS {
+        if b.new_per_day.is_some() {
+            return Err(bad(at("new_per_day"), "only a flashcards block has it"));
+        }
+        if !b.filters.is_empty() {
+            return Err(bad(at("where"), "only a flashcards block has it"));
+        }
+        return Ok(());
+    }
+    if let Some(n) = b.new_per_day {
+        if !(1..=MAX_NEW_PER_DAY).contains(&n) {
+            return Err(bad(at("new_per_day"), format!("1 to {MAX_NEW_PER_DAY}")));
+        }
+    }
+    if b.filters.is_empty() {
+        return Ok(());
+    }
+    let Some(coll) = b.targets.values().next() else {
+        return Ok(());
+    };
+    metric_fields(conn, reg, &a.ws.id, coll)?
+        .check_filters(&b.filters)
+        .map_err(|m| bad(at("where"), m))
 }

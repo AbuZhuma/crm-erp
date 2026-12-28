@@ -7,7 +7,7 @@ use axum::{
 };
 
 use super::{command, query, ApiCaller, Cmd, Params};
-use crate::commands::{course_calendar, course_day, course_review, today};
+use crate::commands::{course_calendar, course_day, course_review, flashcards, today};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -107,6 +107,22 @@ pub async fn course_weak(
         body.key,
         StatusCode::OK,
         move |tx, j, env, c| course_review::weak(tx, j, env, c, &ws, body.body),
+    )
+    .await
+}
+
+pub async fn flashcard_answer(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id)): Path<(String, String)>,
+    body: Cmd<flashcards::AnswerInput>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| flashcards::answer(tx, j, env, c, &ws, &id, body.body),
     )
     .await
 }

@@ -1,5 +1,7 @@
 //! Interfaces declared by own tables (docs/068): the commands behind the API.
 
+use std::collections::BTreeMap;
+
 use rusqlite::Connection;
 use serde::Deserialize;
 
@@ -12,6 +14,9 @@ use crate::error::ApiError;
 pub struct DeclareInput {
     pub interface: String,
     pub revision: i64,
+    /// Interface field → the table's field that plays it under its own code (docs/078).
+    #[serde(default)]
+    pub roles: BTreeMap<String, String>,
 }
 
 pub fn declare(
@@ -23,7 +28,7 @@ pub fn declare(
     input: DeclareInput,
 ) -> Result<Collection, ApiError> {
     let (a, t) = user_fields::open(conn, env, caller, ws, coll, input.revision)?;
-    own_fields::declare(conn, j, &env.reg, &a, &t, &input.interface)
+    own_fields::declare(conn, j, &env.reg, &a, &t, &input.interface, &input.roles)
 }
 
 pub fn undeclare(

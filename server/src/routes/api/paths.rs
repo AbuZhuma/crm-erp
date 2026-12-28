@@ -346,6 +346,10 @@ pub fn router() -> Router<AppState> {
             get(today::course_calendar),
         )
         .route(&format!("{ws}/course/review"), post(today::course_review))
+        .route(
+            &format!("{ws}/flashcards/{{id}}/answer"),
+            post(today::flashcard_answer),
+        )
         .route(&format!("{ws}/course/weak"), post(today::course_weak))
         .route(
             &format!("{ws}/stopwatch"),

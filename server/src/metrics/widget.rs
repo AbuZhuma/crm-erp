@@ -22,6 +22,8 @@ pub enum Data {
     /// Its own API, finding its tables itself: «Сегодня» (docs/023). The interfaces are
     /// those of the tables it shows, so a block can leave some of them out.
     Own(&'static [&'static str]),
+    /// Its own API over the one table its target is bound to: flashcards (docs/078).
+    Target,
 }
 
 /// Kinds of widgets the code can draw, each with its module under `web/js/kinds/`, loaded
@@ -62,6 +64,7 @@ pub const WIDGET_KINDS: &[(&str, &str, Data)] = &[
             "core.deadline",
         ]),
     ),
+    ("core.flashcards", "flashcards", Data::Target),
     (
         "core.period_calendar",
         "course-calendar",
@@ -106,6 +109,8 @@ pub const MAX_SERIES: usize = 4;
 pub const MAX_LINES: usize = 4;
 pub const MAX_WIDTH: u8 = 4;
 pub const MAX_TITLE: usize = 120;
+/// The kind that reviews flashcards (docs/078).
+pub const FLASHCARDS: &str = "core.flashcards";
 
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -308,6 +313,12 @@ pub struct WidgetBlock {
     /// Own running total or average of a series in time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transform: Option<Transform>,
+    /// Flashcards: new cards a day (docs/078).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_per_day: Option<u16>,
+    /// Flashcards: which records of the table are cards, fixed values only.
+    #[serde(rename = "where", default, skip_serializing_if = "Vec::is_empty")]
+    pub filters: Vec<Filter>,
 }
 
 impl WidgetBlock {

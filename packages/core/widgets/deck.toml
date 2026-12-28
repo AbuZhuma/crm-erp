@@ -1,0 +1,7 @@
+id = "core.deck"
+kind = "core.flashcards"
+title = { ru = "Карточки", en = "Flashcards" }
+
+[[targets]]
+key = "cards"
+requires = ["core.flashcard"]

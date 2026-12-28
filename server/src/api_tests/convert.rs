@@ -59,11 +59,15 @@ fn extra_in_fields(v: &mut Json) {
     }
 }
 
-/// Where two answers differ, path by path.
+/// Where two answers differ, path by path. The clock of «Сегодня» (`now`) moves between
+/// the two reads, so it is not compared.
 fn diff(a: &Json, b: &Json, at: &str, out: &mut Vec<String>) {
     match (a, b) {
         (Json::Object(x), Json::Object(y)) => {
             for k in x.keys().chain(y.keys().filter(|k| !x.contains_key(*k))) {
+                if k == "now" {
+                    continue;
+                }
                 diff(
                     &x.get(k).cloned().unwrap_or(Json::Null),
                     &y.get(k).cloned().unwrap_or(Json::Null),

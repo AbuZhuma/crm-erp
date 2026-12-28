@@ -3,6 +3,8 @@
 //! find the table as they find a package schema. While declared, those fields keep their
 //! type and the choices the code knows; taking it back leaves fields and data.
 
+use std::collections::BTreeMap;
+
 use rusqlite::Connection;
 use serde_json::json;
 
@@ -37,12 +39,14 @@ pub fn declare(
     a: &Access,
     t: &values::Target,
     id: &str,
+    roles: &BTreeMap<String, String>,
 ) -> Result<Collection, ApiError> {
     let iface = interface(reg, id)?;
     let mut own = own_of(&t.coll)?;
     if own.implements.iter().any(|i| i == id) {
         return Ok(t.coll.clone());
     }
+    give_roles(&mut own, iface, roles)?;
     let mut made = Vec::new();
     for need in iface.fields.iter().filter(|f| !f.optional) {
         if give(&mut own, need)? {
@@ -50,7 +54,7 @@ pub fn declare(
         }
     }
     own.implements.push(id.to_string());
-    let after = json!({ "interface": id, "fields": made });
+    let after = json!({ "interface": id, "fields": made, "roles": roles });
     save(
         conn,
         j,
@@ -77,6 +81,17 @@ pub fn undeclare(
         return Err(ApiError::not_found("interface"));
     };
     own.implements.remove(pos);
+    if let Ok(iface) = interface(reg, id) {
+        for f in &mut own.fields {
+            if iface
+                .fields
+                .iter()
+                .any(|n| f.options.role.as_deref() == Some(n.id.as_str()))
+            {
+                f.options.role = None;
+            }
+        }
+    }
     let before = json!({ "interface": id });
     save(
         conn,
@@ -89,6 +104,49 @@ pub fn undeclare(
         Some(before),
         None,
     )
+}
+
+/// Fields of the table chosen to play fields of the interface under their own codes, such
+/// as «Слово» for the front of a flashcard (docs/078): same type, one part each.
+fn give_roles(
+    own: &mut Own,
+    iface: &Interface,
+    roles: &BTreeMap<String, String>,
+) -> Result<(), ApiError> {
+    let bad =
+        |need: &str, m: String| ApiError::invalid("invalid_role", m).field(format!("roles.{need}"));
+    for (need_id, field_id) in roles {
+        let Some(need) = iface.fields.iter().find(|f| &f.id == need_id) else {
+            return Err(bad(
+                need_id,
+                format!("the interface has no field `{need_id}`"),
+            ));
+        };
+        if roles.iter().any(|(n, f)| f == field_id && n != need_id) {
+            return Err(bad(need_id, format!("`{field_id}` is given two parts")));
+        }
+        if field_id == need_id {
+            continue;
+        }
+        if own.fields.iter().any(|f| &f.id == need_id) {
+            return Err(bad(
+                need_id,
+                format!("the table has a field `{need_id}` already"),
+            ));
+        }
+        let Some(f) = own.fields.iter_mut().find(|f| &f.id == field_id) else {
+            return Err(bad(need_id, format!("no field `{field_id}` in the table")));
+        };
+        same_type(f, need)?;
+        if f.options.role.as_ref().is_some_and(|r| r != need_id) {
+            return Err(bad(
+                need_id,
+                format!("`{field_id}` plays another part already"),
+            ));
+        }
+        f.options.role = Some(need_id.clone());
+    }
+    Ok(())
 }
 
 /// The table gets the field an interface needs: it has it already (missing choices are

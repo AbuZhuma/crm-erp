@@ -1,0 +1,12 @@
+/* Flashcards (docs/078), loaded with the block: counts, the card and the answers. */
+
+.cards { display: flex; flex-direction: column; gap: var(--s3); }
+.cards-counts { margin: 0; font-size: var(--fs-sm); }
+.cards-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); min-height: 160px; padding: var(--s5) var(--s4); border: 1px solid var(--c-border-strong); border-radius: var(--radius); background: var(--c-panel); text-align: center; }
+.cards-front { margin: 0; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+.cards-back { margin: 0; padding-top: var(--s2); border-top: 1px solid var(--c-border); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.cards-example { margin: 0; white-space: pre-line; }
+.cards-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
+.cards-actions kbd { margin-left: var(--s2); padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font-family: inherit; font-size: var(--fs-sm); opacity: 0.7; }
+.cards-done { padding: var(--s4); text-align: center; }
+.cards-done p { margin: 0 0 var(--s1); }
