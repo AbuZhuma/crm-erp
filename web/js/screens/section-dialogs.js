@@ -50,7 +50,7 @@ export async function createSection(app, parentId, { build = null } = {}) {
   const { store } = app;
   const list = await market.sectionBuilds().catch(() => []);
   const builds = list.map((b) => ({ id: b.id, label: title(b.title), hint: author(b) }));
-  const name = el("input", { class: "input input-wide", maxlength: "100", "aria-label": t("name") });
+  const name = el("input", { class: "input input-wide", maxlength: "100", autofocus: true, "aria-label": t("name") });
   const error = el("div", { class: "field-error", role: "alert" });
   const hint = (id) => (name.placeholder = id ? builds.find((x) => x.id === id)?.label ?? "" : "");
   const pick = new Select({ options: builds, value: build, label: t("section_from_collection"), empty: t("section_new_empty"), onChange: hint });
@@ -76,7 +76,7 @@ export async function createSection(app, parentId, { build = null } = {}) {
   const more = el("p", { class: "text-muted mk-hint" }, builds.length ? "" : `${t("section_collection_empty")} `, el("a", { href: "/market?kind=section" }, t("section_find_market")));
   await openDialog({
     title: parentId ? t("section_new_sub") : t("section_new"),
-    body: el("div", { class: "form" }, label(t("section_from_collection"), pick.node), more, label(t("name"), name), error),
+    body: el("div", { class: "form" }, label(t("name"), name), label(t("section_from_collection"), pick.node), more, error),
     actions: [{ label: t("cancel") }, { label: t("create"), primary: true, run: make }],
   });
 }

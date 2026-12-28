@@ -6,23 +6,48 @@ import * as api from "../../core/api.js";
 import { el } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
-import { defaultTargets, targetChoices } from "../../core/rules.js";
+import { targetChoices } from "../../core/rules.js";
 import { confirmDialog, openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
 import { detailTitle } from "./names.js";
 
-/** The dialog binding the tables of an action or a widget; resolves to the targets, or null. */
+/** The choice that makes a new empty table instead of binding one. */
+const NEW_TABLE = "new:table";
+
+/** What a target asks for, in words: "Таблица", or "Таблица: Занятие"; the key only tells two alike apart. */
+export function targetLabel(store, tg, all) {
+  const needs = [tg.requires].flat();
+  const text = needs.includes("*") ? t("target_table") : t("target_table_of", { what: needs.map((r) => detailTitle(store, r)).join(", ") });
+  const same = (x) => [x.requires].flat().join() === needs.join();
+  return all.filter(same).length > 1 ? `${text} (${tg.key})` : text;
+}
+
+/** Chosen beforehand only when it cannot be another: one table of this section, or one at all. */
+function presetOf(choices, sectionId) {
+  const here = choices.filter((c) => c.section_id === sectionId);
+  if (here.length === 1) return here[0].id;
+  return !here.length && choices.length === 1 ? choices[0].id : null;
+}
+
+/**
+ * The dialog binding the tables of an action or a widget: this section's tables first, then
+ * the others with their section; a target taking any table may get a new empty one. Resolves
+ * to `{ targets, made }` (`made`: the tables made here), or null.
+ */
 export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm = t("action_attach") } = {}) {
   const { store } = b;
   const all = [...store.collections.values()];
   const selects = def.targets.map((tg) => {
     const choices = targetChoices(all, b.id, tg.requires, (s, r) => store.fits(s, r));
-    const options = choices.map((c) => ({ id: c.id, label: c.name, hint: c.section_id === b.id ? title(store.schemaOf(c)?.title) : store.sections.get(c.section_id)?.name ?? t("section_hidden") }));
-    const value = defaultTargets({ targets: [tg] }, { [tg.key]: choices })[tg.key];
-    const select = new Select({ options, value, label: tg.key, allowClear: false, empty: t("rule_target_none") });
-    const label = el("span", { class: "field-label" }, `${tg.key} · ${detailTitle(store, tg.requires)}`);
-    return { key: tg.key, select, node: el("label", { class: "field" }, label, select.node) };
+    const where = (c) => (c.section_id === b.id ? t("target_this_section") : (store.sections.get(c.section_id)?.name ?? t("section_hidden")));
+    const options = choices.map((c) => ({ id: c.id, label: c.name, hint: where(c) }));
+    const fresh = [tg.requires].flat().includes("*");
+    if (fresh) options.unshift({ id: NEW_TABLE, label: `+ ${t("collection_new")}`, hint: t("target_new_hint") });
+    const name = el("input", { class: "input input-wide", maxlength: "100", placeholder: t("collection_name_hint"), "aria-label": t("name"), hidden: true });
+    const select = new Select({ options, value: presetOf(choices, b.id), label: targetLabel(store, tg, def.targets), allowClear: false, empty: choices.length || fresh ? t("choose") : t("rule_target_none"), onChange: (v) => ((name.hidden = v !== NEW_TABLE), v === NEW_TABLE && name.focus()) });
+    const node = el("label", { class: "field" }, el("span", { class: "field-label" }, targetLabel(store, tg, def.targets)), select.node, name);
+    return { key: tg.key, select, name, node };
   });
   const error = el("p", { class: "field-error", role: "alert" });
   return openDialog({
@@ -33,14 +58,37 @@ export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm
       {
         label: confirm,
         primary: true,
-        run: () => {
-          const targets = Object.fromEntries(selects.map((s) => [s.key, s.select.value]));
-          if (Object.values(targets).some((v) => !v)) return (error.textContent = t("rule_targets_needed")), false;
-          return { targets };
+        run: async () => {
+          if (selects.some((s) => !s.select.value)) return (error.textContent = t("rule_targets_needed")), false;
+          const blank = selects.find((s) => s.select.value === NEW_TABLE && !s.name.value.trim());
+          if (blank) return (error.textContent = t("collection_empty_name")), blank.name.focus(), false;
+          const targets = {};
+          const made = [];
+          try {
+            for (const s of selects) {
+              if (s.select.value !== NEW_TABLE) targets[s.key] = s.select.value;
+              else {
+                const c = await makeTable(store, b.id, s.name.value.trim());
+                made.push(c);
+                targets[s.key] = c.id;
+              }
+            }
+          } catch (e) {
+            return (error.textContent = errorText(e)), false;
+          }
+          return { targets, made };
         },
       },
     ],
   });
+}
+
+/** A new empty table of the section, known to the store at once. */
+export async function makeTable(store, sectionId, name) {
+  const c = await api.post(store.path("/collections"), { section_id: sectionId, name });
+  store.putCollection(c);
+  await store.refreshRights();
+  return c;
 }
 
 /** Attach an action to a collection; with other tables, they are chosen first. */

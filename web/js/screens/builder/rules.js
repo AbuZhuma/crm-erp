@@ -12,7 +12,7 @@ import { openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
 import { actionList, prop } from "./props.js";
-import { detailTitle } from "./names.js";
+import { targetLabel } from "./actions.js";
 
 const RUNS_SHOWN = 10;
 
@@ -46,9 +46,9 @@ function targetsDialog(b, def, row, save) {
   const choices = Object.fromEntries(def.targets.map((tg) => [tg.key, targetChoices(all, b.id, tg.requires, (s, r) => store.fits(s, r))]));
   const chosen = defaultTargets(def, choices, row?.targets);
   const selects = def.targets.map((tg) => {
-    const options = choices[tg.key].map((c) => ({ id: c.id, label: c.name, hint: c.section_id === b.id ? title(store.schemaOf(c)?.title) : store.sections.get(c.section_id)?.name ?? t("section_hidden") }));
-    const select = new Select({ options, value: chosen[tg.key], label: tg.key, allowClear: false, empty: t("rule_target_none"), onChange: () => showWhen() });
-    const label = el("span", { class: "field-label" }, `${tg.key} · ${detailTitle(store, tg.requires)}`);
+    const options = choices[tg.key].map((c) => ({ id: c.id, label: c.name, hint: c.section_id === b.id ? t("target_this_section") : (store.sections.get(c.section_id)?.name ?? t("section_hidden")) }));
+    const select = new Select({ options, value: chosen[tg.key], label: targetLabel(store, tg, def.targets), allowClear: false, empty: t("rule_target_none"), onChange: () => showWhen() });
+    const label = el("span", { class: "field-label" }, targetLabel(store, tg, def.targets));
     return { key: tg.key, select, node: el("label", { class: "field" }, label, select.node) };
   });
   const tz = row?.timezone ?? b.app.ctx.tz;
@@ -125,7 +125,7 @@ export function ruleProps(b, row) {
   const status = ruleStatus(row);
   const runs = el("div", { class: "rule-runs" }, el("p", { class: "text-muted" }, t("loading")));
   showRuns(b, row, runs);
-  const targetRows = def.targets.map((tg) => prop(tg.key, store.collections.get(row.targets[tg.key])?.name ?? t("rule_target_hidden")));
+  const targetRows = def.targets.map((tg) => prop(targetLabel(store, tg, def.targets), store.collections.get(row.targets[tg.key])?.name ?? t("rule_target_hidden")));
   return el(
     "div",
     { class: "props" },

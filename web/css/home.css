@@ -30,7 +30,30 @@
 .tpl-text { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .tpl-meta { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .home-limit { margin: var(--s2) 0 0; font-size: var(--fs-sm); }
-.home-load > .text-muted { margin: 0 0 var(--s3); }
+/* Loading a file: an icon beside «Create», its form drops down under it. */
+.home-load { position: relative; }
+.home-load > summary { list-style: none; }
+.home-load > summary::-webkit-details-marker { display: none; }
+.home-load[open] > summary { background: var(--c-selected); }
+.home-load-pop {
+  position: absolute;
+  top: calc(100% + var(--s1));
+  left: 0;
+  z-index: 20;
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-panel);
+  box-shadow: 0 2px 8px rgba(29, 45, 62, 0.16);
+}
+.home-load-pop p { margin: 0; }
+.home-load-title { font-weight: 600; }
+.home-load-form { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; }
+.home-load-form .field, .home-load-form .input { width: 100%; }
 .home-problems { margin: var(--s1) 0 0; padding-left: var(--s4); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .home-subtitle { font-size: var(--fs-md); margin-top: var(--s2); }
 

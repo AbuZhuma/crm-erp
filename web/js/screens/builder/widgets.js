@@ -10,9 +10,9 @@ import { Select } from "../../ui/select.js";
 import { dateInput } from "../../ui/datepicker.js";
 import { actionList, prop, propsTitle, wikiLink } from "./props.js";
 import { setBlock } from "./ops.js";
-import { targetsDialog } from "./actions.js";
-import { detailTitle, widgetIcon } from "./names.js";
-import { put, removeBlock } from "./place.js";
+import { targetLabel, targetsDialog } from "./actions.js";
+import { widgetIcon } from "./names.js";
+import { put, removeBlock, tableView } from "./place.js";
 import { defaultTargets, targetChoices } from "../../core/rules.js";
 import { QueryForm } from "../analytics-form.js";
 import { metricOf, widgetOf } from "../../core/blocks.js";
@@ -86,7 +86,17 @@ export async function addWidget(b, id, page = null, at = null) {
     block.field = got.fs;
     if (got.period) block.period = got.period;
   }
-  await put(b, page ?? store.pagesIn(b.id)[0] ?? null, at, block);
+  // A table made in the choice stands on the page before the widget: a table is always on a page.
+  let target = page ?? store.pagesIn(b.id)[0] ?? null;
+  let place = at;
+  for (const c of answer.made ?? []) {
+    const view = tableView(store, c);
+    if (!view) continue;
+    target = await put(b, target, place, { view: view.id, collection: c.id });
+    if (!target) return;
+    place = place === null || place === undefined ? null : place + 1;
+  }
+  await put(b, target, place, block);
 }
 
 /** A block with `patch` applied; a key set to undefined is dropped (back to the widget's own). */
@@ -135,7 +145,7 @@ function targetsSetting(b, def, block, save) {
     const select = new Select({
       options,
       value: block.targets[tg.key] ?? null,
-      label: tg.key,
+      label: targetLabel(store, tg, def.targets),
       allowClear: false,
       onChange: async (id) => {
         const targets = { ...block.targets, [tg.key]: id };
@@ -145,7 +155,7 @@ function targetsSetting(b, def, block, save) {
         else b.draw();
       },
     });
-    return el("div", { class: "field" }, el("span", { class: "field-label" }, `${tg.key} · ${detailTitle(store, tg.requires)}`), select.node);
+    return el("div", { class: "field" }, el("span", { class: "field-label" }, targetLabel(store, tg, def.targets)), select.node);
   });
 }
 

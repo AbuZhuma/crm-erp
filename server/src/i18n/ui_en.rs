@@ -917,7 +917,7 @@ pub const UI: &[(&str, &str)] = &[
     ("widget_op_best", "best day"),
     ("widget_title", "Block title"),
     ("widget_table", "Table"),
-    ("widget_targets_hint", "Choose the tables the widget counts. They may be in any section."),
+    ("widget_targets_hint", "Which table to count: this section's tables first, then other sections'."),
     ("widget_width", "Width"),
     ("widget_width_n", "{n} of 4 columns"),
     ("widget_goals", "Goal lines"),
@@ -1191,4 +1191,8 @@ pub const UI: &[(&str, &str)] = &[
     ("err_no_plan", "The data package has no plan: set it with «Package plan»."),
     ("err_no_interface", "Records can be taken only from tables that declare an interface."),
     ("mk_add_data_none", "No data packages fit the tables of this section."),
+    ("target_table", "Table"),
+    ("target_table_of", "Table: {what}"),
+    ("target_this_section", "this section"),
+    ("target_new_hint", "empty, you add the fields"),
 ];

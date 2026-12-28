@@ -9,14 +9,45 @@
     {%- if let Some(e) = error %}
     <p class="message message-error" role="alert">{{ e }}</p>
     {%- endif %}
-    <form class="home-new-form" method="post" action="/workspaces/new">
-      <div class="home-new-row">
-        <label class="field">
-          <span class="field-label">{{ t.home_new_name }}</span>
-          <input class="input" name="name" value="{{ name }}" maxlength="100" required autocomplete="off">
-        </label>
-        <button type="submit" class="btn btn-primary">{{ t.home_create }}</button>
-      </div>
+    <div class="home-new-row">
+      <label class="field">
+        <span class="field-label">{{ t.home_new_name }}</span>
+        <input class="input" name="name" value="{{ name }}" maxlength="100" required autocomplete="off" form="ws-new">
+      </label>
+      <button type="submit" class="btn btn-primary" form="ws-new">{{ t.home_create }}</button>
+      {#- Loading a file is rare: an icon beside «Create» that opens its small form. #}
+      <details class="home-load"{% if load_error.is_some() %} open{% endif %}>
+        <summary class="btn btn-ghost btn-icon" title="{{ t.home_load }}" aria-label="{{ t.home_load }}"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-upload"/></svg></summary>
+        <div class="home-load-pop">
+          <p class="home-load-title">{{ t.home_load }}</p>
+          <p class="text-muted">{{ t.home_load_text }}</p>
+          {%- if let Some(e) = load_error %}
+          <div class="message message-error" role="alert">
+            <p>{{ e }}</p>
+            {%- if !load_problems.is_empty() %}
+            <ul class="home-problems">
+              {%- for p in load_problems %}
+              <li>{{ p }}</li>
+              {%- endfor %}
+            </ul>
+            {%- endif %}
+          </div>
+          {%- endif %}
+          <form class="home-load-form" method="post" action="/workspaces/import" enctype="multipart/form-data">
+            <label class="field">
+              <span class="field-label">{{ t.home_load_file }}</span>
+              <input class="input" type="file" name="file" accept=".crm" required>
+            </label>
+            <label class="field">
+              <span class="field-label">{{ t.home_load_name }}</span>
+              <input class="input" name="name" maxlength="100" autocomplete="off" placeholder="{{ t.home_load_name_hint }}">
+            </label>
+            <button type="submit" class="btn btn-primary">{{ t.home_load_button }}</button>
+          </form>
+        </div>
+      </details>
+    </div>
+    <form class="home-new-form" id="ws-new" method="post" action="/workspaces/new">
       <fieldset class="tpl-pick">
         <legend class="field-label">{{ t.home_new_template }}</legend>
         <div class="tpl-list">
@@ -38,33 +69,6 @@
       </fieldset>
     </form>
     <p class="text-muted home-limit">{{ limit_text }}</p>
-  </section>
-  <section class="panel home-load">
-    <h2 class="panel-title">{{ t.home_load }}</h2>
-    <p class="text-muted">{{ t.home_load_text }}</p>
-    {%- if let Some(e) = load_error %}
-    <div class="message message-error" role="alert">
-      <p>{{ e }}</p>
-      {%- if !load_problems.is_empty() %}
-      <ul class="home-problems">
-        {%- for p in load_problems %}
-        <li>{{ p }}</li>
-        {%- endfor %}
-      </ul>
-      {%- endif %}
-    </div>
-    {%- endif %}
-    <form class="home-new-row" method="post" action="/workspaces/import" enctype="multipart/form-data">
-      <label class="field">
-        <span class="field-label">{{ t.home_load_file }}</span>
-        <input class="input" type="file" name="file" accept=".crm" required>
-      </label>
-      <label class="field">
-        <span class="field-label">{{ t.home_load_name }}</span>
-        <input class="input" name="name" maxlength="100" autocomplete="off" placeholder="{{ t.home_load_name_hint }}">
-      </label>
-      <button type="submit" class="btn">{{ t.home_load_button }}</button>
-    </form>
   </section>
   {%- if active.is_empty() && archived.is_empty() %}
   <section class="panel empty-state">
