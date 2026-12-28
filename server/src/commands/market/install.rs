@@ -9,7 +9,8 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
 
-use super::content::{Content, BLOCKS, SECTION, SPACE};
+use super::content::{Content, BLOCKS, DATA, SECTION, SPACE};
+use super::data::DataChoice;
 use super::reads::seen;
 use crate::access::atoms::WORKSPACE_CONFIGURE;
 use crate::access::Scope;
@@ -37,9 +38,17 @@ pub struct InstallInput {
     /// Blocks: the table each slot names → the caller's table.
     #[serde(default)]
     pub targets: BTreeMap<String, String>,
+    /// Data: the section whose tables take the records.
+    pub section: Option<String>,
+    /// Data: the answers to the package's form.
+    #[serde(default)]
+    pub answers: serde_json::Map<String, Json>,
+    /// A section: data packages put in with it, each with its answers (docs/079).
+    #[serde(default)]
+    pub data: Vec<DataChoice>,
 }
 
-pub(super) fn last(conn: &Connection, b: &Build) -> Result<Content, ApiError> {
+pub(crate) fn last(conn: &Connection, b: &Build) -> Result<Content, ApiError> {
     if b.version == 0 {
         return Err(ApiError::conflict(
             "not_published",
@@ -95,6 +104,7 @@ pub fn install(
     }
     let b = seen(conn, env, caller, id)?;
     let mut c = last(conn, &b)?;
+    let c_kind = c.kind.clone();
     fresh_times(&mut c, j.now);
     let from =
         json!({ "installed_from": { "build": b.id, "version": b.version, "title": b.title } });
@@ -102,8 +112,63 @@ pub fn install(
         SPACE => space(conn, j, env, caller, &b, c, &input, from)?,
         SECTION => section(conn, j, env, caller, &b, c, &input, from)?,
         BLOCKS => super::install_blocks::blocks(conn, j, env, caller, c, &input)?,
+        DATA => {
+            let ws = required(&input.workspace, "workspace")?;
+            let section = required(&input.section, "section")?;
+            super::data::install(
+                conn,
+                j,
+                env,
+                caller,
+                &c,
+                super::data::Place {
+                    workspace: ws,
+                    section,
+                },
+                &input.answers,
+            )?;
+            Done {
+                kind: DATA.into(),
+                workspace: ws.to_string(),
+                section: Some(section.to_string()),
+                page: None,
+            }
+        }
         other => return Err(anyhow::anyhow!("build {id} of unknown kind {other}").into()),
     };
+    if !input.data.is_empty() && c_kind != SECTION {
+        return Err(
+            ApiError::invalid("invalid_data", "data packages go in with a section").field("data"),
+        );
+    }
+    noted(conn, j, caller, &b, &done)?;
+    for (n, choice) in input.data.iter().enumerate() {
+        let d = seen(conn, env, caller, &choice.build)
+            .map_err(|e| e.field(format!("data.{n}.build")))?;
+        if d.kind != DATA {
+            return Err(ApiError::invalid("not_data", "not a data package")
+                .field(format!("data.{n}.build")));
+        }
+        let dc = last(conn, &d)?;
+        let section = done.section.as_deref().unwrap_or_default();
+        let at = super::data::Place {
+            workspace: &done.workspace,
+            section,
+        };
+        super::data::install(conn, j, env, caller, &dc, at, &choice.answers)?;
+        noted(conn, j, caller, &d, &done)?;
+    }
+    Ok(done)
+}
+
+/// What was installed where is kept, and the build joins the caller's collection.
+fn noted(
+    conn: &Connection,
+    j: &Journal,
+    caller: &Caller,
+    b: &Build,
+    done: &Done,
+) -> Result<(), ApiError> {
     people::installed(
         conn,
         &Install {
@@ -117,7 +182,7 @@ pub fn install(
         j.now,
     )?;
     people::collect(conn, &caller.user.public_id, &b.id, j.now)?;
-    Ok(done)
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -213,4 +278,24 @@ fn place(
     };
     crate::commands::sections::update(conn, j, env, caller, ws, id, input)?;
     Ok(())
+}
+
+/// What a data package would become with these answers, in this section if named
+/// (docs/079); nothing is written.
+pub fn preview(
+    conn: &Connection,
+    env: &Env,
+    caller: &Caller,
+    id: &str,
+    input: super::data::PreviewInput,
+) -> Result<Json, ApiError> {
+    let b = seen(conn, env, caller, id)?;
+    if b.kind != DATA {
+        return Err(
+            ApiError::invalid("not_data", "only a data package has a preview").field("kind"),
+        );
+    }
+    let editor = super::reads::own_or_admin(env, caller, &b);
+    let c = super::data::content_for(conn, &b, editor)?;
+    super::data::preview(conn, env, caller, &c, &input)
 }

@@ -275,3 +275,36 @@ pub fn archive(conn: &Connection, id: &str, now: i64) -> Result<()> {
     conn.execute("DELETE FROM market_collection WHERE build_id = ?1", [id])?;
     Ok(())
 }
+
+/// The draft's content.
+pub fn draft_content(conn: &Connection, id: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT content FROM market_builds WHERE id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+/// A data package belongs to one section build (docs/079): the link is made again.
+pub fn set_part_of(conn: &Connection, part: &str, owner: Option<&str>) -> Result<()> {
+    conn.execute("DELETE FROM market_build_parts WHERE part_id = ?1", [part])?;
+    if let Some(owner) = owner {
+        conn.execute(
+            "INSERT INTO market_build_parts (build_id, part_id, position)
+             SELECT ?1, ?2, COUNT(*) FROM market_build_parts WHERE build_id = ?1",
+            params![owner, part],
+        )?;
+    }
+    Ok(())
+}
+
+/// The data packages of a section build, in their order.
+pub fn parts(conn: &Connection, owner: &str) -> Result<Vec<String>> {
+    let mut st = conn.prepare(
+        "SELECT part_id FROM market_build_parts WHERE build_id = ?1 ORDER BY position, part_id",
+    )?;
+    let rows = st.query_map([owner], |r| r.get(0))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}

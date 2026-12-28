@@ -18,13 +18,19 @@ fn source() -> Json {
         "section": { "type": "string", "format": "uuid" },
         "page": { "type": "string", "format": "uuid" },
         "blocks": { "type": "array", "items": { "type": "integer" }, "description": "Indexes of the page's blocks; all when left out" },
+        "data": { "type": "boolean", "description": "With `section`: a data package (kind data) of the section's records" },
+        "records": { "type": "array", "items": { "type": "string", "format": "uuid" }, "description": "Data: records of the workspace's other tables to take too (exams, duties, goals); found again by their table's interface" },
     } })
+}
+
+fn answers() -> Json {
+    json!({ "type": "object", "description": "Data: answers to the package's form by question ID; a missing one takes its default", "additionalProperties": true })
 }
 
 fn build() -> Json {
     json!({ "type": "object", "properties": {
         "id": { "type": "string", "format": "uuid" },
-        "kind": { "type": "string", "enum": ["space", "section", "blocks"] },
+        "kind": { "type": "string", "enum": ["space", "section", "blocks", "data"] },
         "category_id": { "type": ["string", "null"] },
         "title": words("Title"),
         "description": words("Description, markdown"),
@@ -121,10 +127,20 @@ pub fn add(doc: &mut Json) {
             "parent": { "type": "string", "format": "uuid", "description": "A section goes under this section of `workspace`; at the top level by default" },
             "position": { "type": "integer", "description": "A section's place among its siblings; last by default" },
             "targets": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Blocks: table of the build → your table" },
+            "section": { "type": "string", "format": "uuid", "description": "Data: the section of `workspace` whose empty tables take the records" },
+            "answers": answers(),
+            "data": { "type": "array", "description": "A section: data packages installed with it", "items": { "type": "object", "required": ["build"], "properties": { "build": { "type": "string", "format": "uuid" }, "answers": answers() } } },
         } })),
         vec![ok("201", "Where it went", json!({ "type": "object", "properties": {
             "kind": { "type": "string" }, "workspace": { "type": "string" }, "section": { "type": "string" }, "page": { "type": "string" },
         } }))]) });
+    p["/market/builds/{id}/plan"] = json!({ "put": op("market.builds.plan", TAG,
+        "Data package (author): the form asked at install and how its answers move the data — `start` (Monday of the sample's week 1), `segments` ({from, to, mode: start|exam}), `reserve` ({field, order}), `week_fields`, `fixed` (records with real dates), `form` (questions of kind date, number, choice, multi or bool, each with an action: start, deadline, hours, include, skip_track, set), `section_build`",
+        vec![id()], Some(json!({ "type": "object", "required": ["start"] })), vec![ok("200", "The build", build())]) });
+    p["/market/builds/{id}/preview"] = json!({ "post": op("market.builds.preview", TAG,
+        "Data package: what it becomes with these answers — the plan's dates, hours a day, topics sent to the reserve, records by table; with `workspace` and `section` also the weeks added, workspace tables missing and what stands in the way. Writes nothing",
+        vec![id()], Some(json!({ "type": "object", "properties": { "workspace": { "type": "string" }, "section": { "type": "string" }, "answers": answers() } })),
+        vec![ok("200", "The preview", json!({ "type": "object" }))]) });
     p["/market/builds/{id}/fit"] = json!({ "get": op("market.builds.fit", TAG, "Blocks: each table the build reads, with the fields it needs and your tables that have them", vec![
         id(),
         query_param("workspace", "Your workspace", json!({ "type": "string" })),

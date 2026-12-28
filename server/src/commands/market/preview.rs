@@ -194,6 +194,17 @@ fn blocks(env: &Env, t: &Tables, c: &Content) -> Json {
 
 /// The summary of content just taken from the workspace `ws`.
 pub fn of(conn: &Connection, env: &Env, ws: &str, c: &Content) -> Result<Json, ApiError> {
+    if let Some(p) = &c.data {
+        let tables: Vec<Json> = p
+            .tables
+            .iter()
+            .map(|t| json!({ "name": t.name, "records": t.records.len() }))
+            .collect();
+        let records: usize = p.tables.iter().map(|t| t.records.len()).sum();
+        return Ok(
+            json!({ "tables": tables, "counts": { "tables": p.tables.len(), "records": records } }),
+        );
+    }
     let t = Tables::read(conn, env, ws)?;
     Ok(if c.kind == super::content::BLOCKS {
         blocks(env, &t, c)

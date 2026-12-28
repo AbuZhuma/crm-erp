@@ -10,6 +10,7 @@
 
 pub mod builds;
 pub mod content;
+pub mod data;
 pub mod install;
 pub mod install_blocks;
 pub mod people;
@@ -88,11 +89,23 @@ pub struct From {
     pub page: Option<String>,
     /// Indexes of the page's blocks; all of them when left out.
     pub blocks: Option<Vec<usize>>,
+    /// A data package of the section's records (docs/079).
+    #[serde(default)]
+    pub data: bool,
+    /// Data: records of the workspace's other tables to take as well.
+    #[serde(default)]
+    pub records: Vec<String>,
 }
 
 impl From {
     pub fn kind(&self) -> Result<&'static str, ApiError> {
         match (&self.section, &self.page) {
+            (Some(_), None) if self.data && self.blocks.is_none() => Ok(content::DATA),
+            _ if self.data || !self.records.is_empty() => Err(ApiError::invalid(
+                "invalid_source",
+                "data is taken from a section",
+            )
+            .field("from")),
             (None, None) if self.blocks.is_none() => Ok(content::SPACE),
             (Some(_), None) if self.blocks.is_none() => Ok(content::SECTION),
             (None, Some(_)) => Ok(content::BLOCKS),
@@ -118,6 +131,25 @@ pub fn take(
         content::SPACE => snapshot::space(conn, env, &a)?,
         content::SECTION => {
             snapshot::section(conn, env, &a, from.section.as_deref().unwrap_or_default())?
+        }
+        content::DATA => {
+            let section = from.section.as_deref().unwrap_or_default();
+            let pack = data::take(conn, env, &a, section, &from.records)?;
+            let name = crate::db::sections::get(conn, &a.ws.id, section)?
+                .map(|s| s.name)
+                .unwrap_or_default();
+            content::Content {
+                format: content::FORMAT.into(),
+                kind: content::DATA.into(),
+                name,
+                workspace: a.ws.id.clone(),
+                members: Vec::new(),
+                schemas: Default::default(),
+                tables: Default::default(),
+                blocks: Vec::new(),
+                slots: Vec::new(),
+                data: Some(pack),
+            }
         }
         _ => snap_blocks::blocks(
             conn,

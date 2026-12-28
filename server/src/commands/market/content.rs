@@ -17,7 +17,9 @@ pub const VERSION: i64 = 1;
 pub const SPACE: &str = "space";
 pub const SECTION: &str = "section";
 pub const BLOCKS: &str = "blocks";
-pub const KINDS: &[&str] = &[SPACE, SECTION, BLOCKS];
+/// Records for a section's tables, with a form asked at install (docs/079).
+pub const DATA: &str = "data";
+pub const KINDS: &[&str] = &[SPACE, SECTION, BLOCKS, DATA];
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,6 +44,9 @@ pub struct Content {
     pub blocks: Vec<PageBlock>,
     #[serde(default)]
     pub slots: Vec<Slot>,
+    /// Data: the records and the author's plan.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<super::data::Pack>,
 }
 
 /// A table blocks read: whoever installs them picks one of theirs with these fields.

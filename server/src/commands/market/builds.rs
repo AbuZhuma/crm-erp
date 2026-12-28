@@ -183,7 +183,12 @@ pub fn retake(
         )
         .field("from"));
     }
-    let (text, preview, _) = stored(conn, env, caller, &input.from)?;
+    let (mut text, preview, kind) = stored(conn, env, caller, &input.from)?;
+    if kind == content::DATA {
+        let mut c: content::Content = serde_json::from_str(&text)?;
+        super::data::carry_plan(conn, id, &mut c)?;
+        text = serde_json::to_string(&c)?;
+    }
     market::set_content(conn, id, &text, content::VERSION, &preview, now_ms())?;
     market::get(conn, id)?.ok_or_else(|| ApiError::not_found("build"))
 }
@@ -197,6 +202,7 @@ pub fn publish(conn: &Connection, env: &Env, caller: &Caller, id: &str) -> Resul
                 .field("category"),
         );
     }
+    super::data::publishable(conn, &b)?;
     market::publish(conn, id, &caller.user.public_id, now_ms())?;
     market::get(conn, id)?.ok_or_else(|| ApiError::not_found("build"))
 }
@@ -228,4 +234,17 @@ pub fn delete(conn: &Connection, env: &Env, caller: &Caller, id: &str) -> Result
     editable(conn, env, caller, id)?;
     market::archive(conn, id, now_ms())?;
     Ok(())
+}
+
+/// The plan of a data package's draft: its form and how the answers move the data
+/// (docs/079).
+pub fn plan(
+    conn: &Connection,
+    env: &Env,
+    caller: &Caller,
+    id: &str,
+    plan: super::data::Plan,
+) -> Result<Build, ApiError> {
+    let b = editable(conn, env, caller, id)?;
+    super::data::set_plan(conn, &b, plan, now_ms())
 }

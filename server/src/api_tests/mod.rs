@@ -21,6 +21,7 @@ mod limits;
 mod live;
 mod locks;
 mod market;
+mod market_data;
 mod market_install;
 mod market_rights;
 mod market_system;

@@ -134,6 +134,7 @@ fn content(
         tables,
         blocks: Vec::new(),
         slots: Vec::new(),
+        data: None,
     })
 }
 

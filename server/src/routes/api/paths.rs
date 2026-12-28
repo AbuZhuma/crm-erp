@@ -40,6 +40,8 @@ pub fn router() -> Router<AppState> {
         .route("/market/builds/{id}/show", post(market::show))
         .route("/market/builds/{id}/install", post(market::install))
         .route("/market/builds/{id}/fit", get(market::fit))
+        .route("/market/builds/{id}/plan", put(market::plan))
+        .route("/market/builds/{id}/preview", post(market::preview))
         .route("/market/collection", get(market::collection))
         .route(
             "/market/collection/{id}",

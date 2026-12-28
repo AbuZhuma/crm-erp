@@ -295,3 +295,31 @@ pub async fn revoke(
     )
     .await
 }
+
+pub async fn plan(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(id): Path<String>,
+    body: Cmd<crate::commands::market::data::Plan>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, _, env, c| builds::plan(tx, env, c, &id, body.body),
+    )
+    .await
+}
+
+pub async fn preview(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(id): Path<String>,
+    body: Cmd<crate::commands::market::data::PreviewInput>,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        install::preview(conn, env, &c, &id, body.body)
+    })
+    .await
+}

@@ -136,5 +136,6 @@ pub fn blocks(
         tables: Default::default(),
         blocks,
         slots,
+        data: None,
     })
 }
