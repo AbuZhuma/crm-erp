@@ -1,16 +1,18 @@
-// The stopwatch in the top bar of a workspace (docs/027): always in sight while it runs,
-// on every screen. Its start is kept on the server; other tabs and devices learn of a
-// change over the live connection. The dialogs load on first use.
+// The stopwatch in the top bar of a workspace (docs/027, 083): it appears when a lesson
+// or a task starts and stays in sight on every screen; one click pauses or runs it
+// again, finishes it — the session is written at once — or throws it away with «Undo».
+// It is kept on the server; other tabs and devices learn of a change over the live
+// connection.
 
 import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
-import { get, del } from "../core/api.js";
+import { get, del, post } from "../core/api.js";
 import { errorText } from "../core/errors.js";
-import { tick } from "../core/clock.js";
+import { clockText, tick } from "../core/clock.js";
+import { formatDuration } from "../core/format.js";
+import { durationUnits } from "../fields/number.js";
 import { icon } from "../ui/icon.js";
 import { toast } from "../ui/toast.js";
-
-const dialogs = () => import("./stopwatch-dialogs.js");
 
 export class StopwatchBar {
   constructor(app) {
@@ -56,17 +58,17 @@ export class StopwatchBar {
 
   /** How long the running one has run, by the server's clock. */
   seconds() {
-    return Math.max(0, Math.floor((Date.now() + this.skew - Date.parse(this.here.started_at)) / 1000));
+    const sw = this.here;
+    const until = sw.paused_at ? Date.parse(sw.paused_at) : Date.now() + this.skew;
+    return Math.max(0, Math.floor((until - Date.parse(sw.started_at) - (sw.paused_ms ?? 0)) / 1000));
   }
 
   label() {
-    return title(this.here?.label) || t("sw_start");
+    return title(this.here?.label) || t("sw_lesson");
   }
 
-  /** The page's own markup, before the server answered: only the buttons work. */
-  bind() {
-    this.node.querySelector(".stopwatch-start")?.addEventListener("click", () => this.openStart());
-  }
+  /** The page's own markup, before the server answered: it only shows the time. */
+  bind() {}
 
   draw() {
     this.drawn = true;
@@ -75,53 +77,106 @@ export class StopwatchBar {
     const n = this.node;
     n.classList.remove("is-long");
     const sw = this.here;
-    const shown = sw ? { label: this.label(), started: Date.parse(sw.started_at), skew: this.skew } : this.other;
+    const shown = sw ? { label: this.label(), started: Date.parse(sw.started_at) + (sw.paused_ms ?? 0), skew: this.skew } : this.other;
     n.classList.toggle("is-running", Boolean(shown));
+    n.classList.toggle("is-paused", Boolean(sw?.paused_at));
     if (!shown) {
       n.dataset.ws = "";
-      return fill(n, this.button("play", t("sw_start"), "stopwatch-start", () => this.openStart()));
+      return fill(n);
     }
     n.dataset.ws = sw ? this.ws : shown.ws;
     const time = el("span", { class: "stopwatch-time" });
     const parts = [el("span", { class: "stopwatch-dot", "aria-hidden": "true" }), el("span", { class: "stopwatch-label" }, shown.label), time];
-    const face = sw
-      ? el("button", { type: "button", class: "stopwatch-face", title: t("sw_panel"), onclick: () => this.openPanel() }, parts)
-      : el("a", { class: "stopwatch-face", href: `/w/${shown.ws}`, title: t("sw_elsewhere") }, parts);
-    fill(n, face, sw ? this.button("stop", t("sw_stop"), "stopwatch-stop", () => this.openStop()) : null);
-    this.stopTick = tick(time, shown.started, shown.skew, () => n.classList.add("is-long"));
-  }
-
-  button(name, label, cls, onclick) {
-    return el("button", { type: "button", class: `stopwatch-btn ${cls}`, onclick }, icon(name), label);
-  }
-
-  /** Start at a task; a running one is stopped first, in its dialog. */
-  async start(input) {
-    if (this.here) {
-      toast(t("sw_running"));
-      return this.openStop();
+    const face = sw ? el("span", { class: "stopwatch-face" }, parts) : el("a", { class: "stopwatch-face", href: `/w/${shown.ws}`, title: t("sw_elsewhere") }, parts);
+    if (!sw) {
+      fill(n, face);
+      this.stopTick = tick(time, shown.started, shown.skew, () => n.classList.add("is-long"));
+      return;
     }
-    const d = await dialogs();
-    return d.startNow(this, input);
+    const paused = Boolean(sw.paused_at);
+    fill(
+      n,
+      face,
+      paused ? this.button("play", t("sw_resume"), "stopwatch-resume", () => this.step("resume")) : this.button("pause", t("sw_pause"), "stopwatch-pause", () => this.step("pause")),
+      this.button("check", t("sw_finish"), "stopwatch-finish", () => this.finish(), true),
+      this.button("close", t("sw_discard"), "stopwatch-discard", () => this.discard()),
+    );
+    if (paused) time.textContent = clockText(this.seconds());
+    else this.stopTick = tick(time, shown.started, shown.skew, () => n.classList.add("is-long"));
   }
 
-  async openStart() {
-    (await dialogs()).startDialog(this);
+  /** A button of the bar; only «Finish» carries its word, the others an icon and a hint. */
+  button(name, label, cls, onclick, wide = false) {
+    const b = el("button", { type: "button", class: `stopwatch-btn ${cls}`, title: label, "aria-label": label }, icon(name), wide ? label : null);
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        await onclick();
+      } finally {
+        b.disabled = false;
+      }
+    });
+    return b;
   }
 
-  async openStop() {
-    if (this.here) (await dialogs()).stopDialog(this);
+  /** Start at a task or a lesson; one already running is finished first. */
+  async start(input) {
+    if (this.here) await this.finish();
+    if (this.here) return false;
+    try {
+      this.set(await post(this.path, input));
+      return true;
+    } catch (e) {
+      toast(errorText(e), { kind: "error" });
+      return false;
+    }
   }
 
-  async openPanel() {
-    if (this.here) (await dialogs()).panelDialog(this);
+  /** Pause, or run again. */
+  async step(what) {
+    try {
+      this.set(await post(`${this.path}/${what}`, { revision: this.here.revision }));
+    } catch (e) {
+      toast(errorText(e), { kind: "error" });
+      this.refresh();
+    }
   }
 
+  /** The session is written with the time it ran; nothing is asked. */
+  async finish(extra = {}) {
+    const ran = this.seconds();
+    if (ran < 60) {
+      toast(t("sw_short"));
+      return null;
+    }
+    try {
+      const out = await post(`${this.path}/stop`, { revision: this.here.revision, ...extra });
+      this.set(null);
+      toast(t("sw_saved", { time: formatDuration(ran - (ran % 60), durationUnits()) }), { kind: "success" });
+      this.app.store.emit("stopwatch-done", out);
+      return out;
+    } catch (e) {
+      toast(errorText(e), { kind: "error" });
+      this.refresh();
+      return null;
+    }
+  }
+
+  /** Thrown away at once; «Undo» puts the same one back. */
   async discard() {
     try {
-      await del(this.path);
+      const { stopwatch: was } = await del(this.path);
       this.set(null);
-      toast(t("sw_discarded"));
+      toast(t("sw_discarded"), { ms: 8000, action: { label: t("sw_undo"), run: () => this.restore(was) } });
+    } catch (e) {
+      toast(errorText(e), { kind: "error" });
+    }
+  }
+
+  async restore(was) {
+    const { task_id, collection_id, fields, started_at, paused_at, paused_ms } = was;
+    try {
+      this.set(await post(`${this.path}/restore`, { task_id, collection_id, fields, started_at, paused_at, paused_ms }));
     } catch (e) {
       toast(errorText(e), { kind: "error" });
     }

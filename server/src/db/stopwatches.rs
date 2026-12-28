@@ -18,11 +18,23 @@ pub struct Stopwatch {
     pub fields: Map<String, Json>,
     #[serde(serialize_with = "crate::db::ts::serialize")]
     pub started_at: i64,
+    /// Paused since then; the time does not run (docs/083).
+    #[serde(serialize_with = "crate::db::ts::option")]
+    pub paused_at: Option<i64>,
+    /// Milliseconds it was paused before, not counted.
+    pub paused_ms: i64,
     pub revision: i64,
 }
 
-const COLUMNS: &str =
-    "workspace_id, member_id, user_id, collection_id, task_id, fields, started_at, revision";
+impl Stopwatch {
+    /// Milliseconds it has run by `now`, pauses left out.
+    pub fn ran_ms(&self, now: i64) -> i64 {
+        (self.paused_at.unwrap_or(now) - self.started_at - self.paused_ms).max(0)
+    }
+}
+
+const COLUMNS: &str = "workspace_id, member_id, user_id, collection_id, task_id, fields, \
+     started_at, revision, paused_at, paused_ms";
 
 fn from_row(r: &Row) -> rusqlite::Result<Stopwatch> {
     let fields: String = r.get(5)?;
@@ -35,6 +47,8 @@ fn from_row(r: &Row) -> rusqlite::Result<Stopwatch> {
         fields: serde_json::from_str(&fields).unwrap_or_default(),
         started_at: r.get(6)?,
         revision: r.get(7)?,
+        paused_at: r.get(8)?,
+        paused_ms: r.get(9)?,
     })
 }
 
@@ -58,7 +72,7 @@ pub fn of_user(conn: &Connection, user: &str) -> Result<Vec<Stopwatch>> {
 
 pub fn insert(conn: &Connection, s: &Stopwatch) -> Result<()> {
     conn.prepare_cached(&format!(
-        "INSERT INTO stopwatches ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+        "INSERT INTO stopwatches ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
     ))?
     .execute(params![
         s.workspace_id,
@@ -68,15 +82,18 @@ pub fn insert(conn: &Connection, s: &Stopwatch) -> Result<()> {
         s.task_id,
         Json::Object(s.fields.clone()).to_string(),
         s.started_at,
-        s.revision
+        s.revision,
+        s.paused_at,
+        s.paused_ms
     ])?;
     Ok(())
 }
 
-/// The task and the values change while it runs; the start stays.
+/// The task, the values and the pause change while it runs; the start stays.
 pub fn update(conn: &Connection, s: &Stopwatch) -> Result<()> {
     conn.prepare_cached(
-        "UPDATE stopwatches SET collection_id = ?3, task_id = ?4, fields = ?5, revision = ?6
+        "UPDATE stopwatches SET collection_id = ?3, task_id = ?4, fields = ?5, revision = ?6,
+             paused_at = ?7, paused_ms = ?8
          WHERE workspace_id = ?1 AND member_id = ?2",
     )?
     .execute(params![
@@ -85,7 +102,9 @@ pub fn update(conn: &Connection, s: &Stopwatch) -> Result<()> {
         s.collection_id,
         s.task_id,
         Json::Object(s.fields.clone()).to_string(),
-        s.revision
+        s.revision,
+        s.paused_at,
+        s.paused_ms
     ])?;
     Ok(())
 }

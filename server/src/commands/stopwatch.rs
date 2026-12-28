@@ -67,11 +67,11 @@ pub struct StopInput {
     pub fact: Option<String>,
 }
 
-fn none_running() -> ApiError {
+pub(super) fn none_running() -> ApiError {
     ApiError::not_found("stopwatch")
 }
 
-fn stale() -> ApiError {
+pub(super) fn stale() -> ApiError {
     ApiError::conflict(
         "stale_revision",
         "The stopwatch was changed elsewhere; take it again.",
@@ -126,6 +126,8 @@ pub fn start(
         task_id: input.task,
         fields,
         started_at: crate::db::now_ms(),
+        paused_at: None,
+        paused_ms: 0,
         revision: 1,
     };
     stopwatches::insert(conn, &sw)?;
@@ -158,11 +160,12 @@ pub fn change(
     view(conn, env, sw)
 }
 
-pub fn discard(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<(), ApiError> {
+/// Thrown away; the answer is the stopwatch as it was, so «Undo» can put it back.
+pub fn discard(conn: &Connection, env: &Env, caller: &Caller, ws: &str) -> Result<View, ApiError> {
     let a = access::workspace(conn, env, caller, ws, Need::Write)?;
-    stopwatches::get(conn, ws, &a.member_id)?.ok_or_else(none_running)?;
+    let sw = stopwatches::get(conn, ws, &a.member_id)?.ok_or_else(none_running)?;
     stopwatches::remove(conn, ws, &a.member_id)?;
-    Ok(())
+    view(conn, env, sw)
 }
 
 /// Stop: the session, and the report when the task is done. If either is refused, the
@@ -180,7 +183,7 @@ pub fn stop(
     if sw.revision != input.revision {
         return Err(stale());
     }
-    let ran = (crate::db::now_ms() - sw.started_at) / 1000;
+    let ran = sw.ran_ms(crate::db::now_ms()) / 1000;
     let seconds = input.duration.unwrap_or(ran);
     if seconds <= 0 || seconds > ran.max(1) || seconds > MAX_SECONDS {
         return Err(ApiError::invalid(
@@ -248,7 +251,7 @@ fn own_value(k: &str) -> Result<(), ApiError> {
 
 /// Where the session goes and its values: the task's own table of sessions and the
 /// values it shares with the task, or the table named.
-fn place(
+pub(super) fn place(
     conn: &Connection,
     env: &Env,
     caller: &Caller,
@@ -310,7 +313,7 @@ fn no_table() -> ApiError {
     )
 }
 
-fn view(conn: &Connection, env: &Env, sw: Stopwatch) -> Result<View, ApiError> {
+pub(super) fn view(conn: &Connection, env: &Env, sw: Stopwatch) -> Result<View, ApiError> {
     let schema = crate::db::collections::get(conn, &sw.workspace_id, &sw.collection_id)?
         .and_then(|c| crate::packages::own::schema_of(&env.reg, &c));
     let task = match &sw.task_id {

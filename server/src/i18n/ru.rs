@@ -122,8 +122,6 @@ pub static STRINGS: Strings = Strings {
     market_title: "Маркетплейс",
     collection_title: "Коллекция",
     market_noscript: "Для маркетплейса нужен JavaScript.",
-    sw_start: "Начать",
-    sw_stop: "Стоп",
     sw_open: "Идёт таймер — открыть пространство",
     wiki_title: "Вики",
     wiki_intro: "Детали ядра, из которых собирается всё остальное: типы полей, виды, интерфейсы, части процессов и правил, кнопки и права.",

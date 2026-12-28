@@ -394,6 +394,10 @@ const MIGRATIONS: &[&str] = &[
          ('01a2c000-0000-7000-8000-000000000002', 'finance', '{\"ru\":\"Финансы\",\"en\":\"Finance\"}', 1, 0),
          ('01a2c000-0000-7000-8000-000000000003', 'work', '{\"ru\":\"Работа\",\"en\":\"Work\"}', 2, 0),
          ('01a2c000-0000-7000-8000-000000000004', 'personal', '{\"ru\":\"Личное\",\"en\":\"Personal\"}', 3, 0);",
+    // 18: a stopwatch pauses (docs/083): since when it is paused, and the time it was
+    // paused before, which the session does not count.
+    "ALTER TABLE stopwatches ADD COLUMN paused_at INTEGER;
+     ALTER TABLE stopwatches ADD COLUMN paused_ms INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// A migration written in code.

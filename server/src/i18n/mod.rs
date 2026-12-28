@@ -166,8 +166,6 @@ strings! {
     market_title,
     collection_title,
     market_noscript,
-    sw_start,
-    sw_stop,
     sw_open,
     wiki_title,
     wiki_intro,

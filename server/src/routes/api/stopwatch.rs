@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::{command, query, read, ApiCaller, Cmd};
-use crate::commands::{stopwatch, Caller};
+use crate::commands::{stopwatch, stopwatch_pause, Caller};
 use crate::error::ApiResult;
 use crate::AppState;
 
@@ -112,9 +112,70 @@ pub async fn discard(
 ) -> ApiResult {
     let w = ws.clone();
     let out = command(&state, &c, None, StatusCode::OK, move |tx, _, env, c| {
-        stopwatch::discard(tx, env, c, &w)?;
-        Ok(json!({ "ok": true }))
+        Ok(json!({ "stopwatch": stopwatch::discard(tx, env, c, &w)? }))
     })
+    .await;
+    told(&state, &c, &ws, out).await
+}
+
+/// The revision a pause or a run again is made to.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevisionInput {
+    revision: i64,
+}
+
+pub async fn pause(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<RevisionInput>,
+) -> ApiResult {
+    let w = ws.clone();
+    let out = command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, _, env, c| stopwatch_pause::pause(tx, env, c, &w, body.body.revision),
+    )
+    .await;
+    told(&state, &c, &ws, out).await
+}
+
+pub async fn resume(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<RevisionInput>,
+) -> ApiResult {
+    let w = ws.clone();
+    let out = command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, _, env, c| stopwatch_pause::resume(tx, env, c, &w, body.body.revision),
+    )
+    .await;
+    told(&state, &c, &ws, out).await
+}
+
+/// «Undo» after a discard: the stopwatch as it was.
+pub async fn restore(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<stopwatch_pause::RestoreInput>,
+) -> ApiResult {
+    let w = ws.clone();
+    let out = command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::CREATED,
+        move |tx, _, env, c| stopwatch_pause::restore(tx, env, c, &w, body.body),
+    )
     .await;
     told(&state, &c, &ws, out).await
 }

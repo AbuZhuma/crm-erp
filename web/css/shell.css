@@ -62,7 +62,7 @@
 .topbar-links a { color: var(--c-shell-muted); }
 .topbar-links a:hover, .topbar-links a.is-active { color: var(--c-shell-text); text-decoration: none; }
 
-/* Stopwatch in the top bar (docs/027): always in sight while it runs ---------------- */
+/* Stopwatch in the top bar (docs/027, 083): in sight while a lesson runs ------------ */
 
 .stopwatch { display: flex; align-items: center; gap: var(--s1); }
 .stopwatch.is-running {
@@ -77,6 +77,8 @@ button.stopwatch-face { padding: 0; border: 0; background: none; font: inherit; 
 .stopwatch-label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-shell-muted); }
 .stopwatch-time { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
 .stopwatch.is-long .stopwatch-time { color: var(--c-shell-wait); }
+.stopwatch.is-paused .stopwatch-time { color: var(--c-shell-muted); }
+.stopwatch.is-paused .stopwatch-dot { background: var(--c-shell-muted); }
 .stopwatch-btn {
   display: inline-flex;
   align-items: center;
@@ -92,6 +94,8 @@ button.stopwatch-face { padding: 0; border: 0; background: none; font: inherit; 
 }
 .stopwatch.is-running .stopwatch-btn { border-color: transparent; }
 .stopwatch-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.stopwatch-btn:disabled { opacity: 0.5; cursor: default; }
+.stopwatch.is-running .stopwatch-finish { border-color: rgba(255, 255, 255, 0.25); }
 .stopwatch-btn .icon { width: 12px; height: 12px; }
 
 /* Side panel --------------------------------------------------------------- */

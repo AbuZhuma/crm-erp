@@ -53,6 +53,7 @@ pub struct Chip {
     pub elapsed: String,
     pub started_ms: i64,
     pub now_ms: i64,
+    pub paused: bool,
     /// Of the workspace on screen: it can be stopped here.
     pub here: bool,
 }
@@ -107,12 +108,14 @@ impl Shell {
         self.stopwatch = first.map(|i| {
             let v = &list[i];
             let now = crate::db::now_ms();
-            let secs = ((now - v.sw.started_at) / 1000).max(0);
+            let secs = v.sw.ran_ms(now) / 1000;
             Chip {
                 ws: v.sw.workspace_id.clone(),
                 label: v.label.get(lang).to_string(),
                 elapsed: format!("{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60),
-                started_ms: v.sw.started_at,
+                // The face ticks from a start moved by the pauses; a paused one stands still.
+                started_ms: v.sw.started_at + v.sw.paused_ms,
+                paused: v.sw.paused_at.is_some(),
                 now_ms: now,
                 here: Some(&v.sw.workspace_id) == here.as_ref(),
             }

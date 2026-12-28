@@ -16,17 +16,14 @@
       <a href="/lang/en?next={{ shell.here }}"{% if t.code == "en" %} class="is-active" aria-current="true"{% endif %}>EN</a>
     </nav>
 {%- if let Some(sw) = shell.stopwatch %}
-    <div class="stopwatch is-running" id="stopwatch" data-ws="{{ sw.ws }}" data-started="{{ sw.started_ms }}" data-now="{{ sw.now_ms }}">
+    <div class="stopwatch is-running{% if sw.paused %} is-paused{% endif %}" id="stopwatch" data-ws="{{ sw.ws }}" data-started="{{ sw.started_ms }}" data-now="{{ sw.now_ms }}"{% if sw.paused %} data-paused="1"{% endif %}>
       <a class="stopwatch-face" href="/w/{{ sw.ws }}"{% if !sw.here %} title="{{ t.sw_open }}"{% endif %}><span class="stopwatch-dot" aria-hidden="true"></span><span class="stopwatch-label">{{ sw.label }}</span><span class="stopwatch-time">{{ sw.elapsed }}</span></a>
-{%- if sw.here %}
-      <button type="button" class="stopwatch-btn stopwatch-stop"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-stop"/></svg>{{ t.sw_stop }}</button>
-{%- endif %}
 {%- if shell.workspace.is_none() %}
       <script type="module" src="/static/{{ crate::ASSET_VERSION }}/js/stopwatch-page.js"></script>
 {%- endif %}
     </div>
 {%- else if shell.workspace.is_some() %}
-    <div class="stopwatch" id="stopwatch"><button type="button" class="stopwatch-btn stopwatch-start"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-play"/></svg>{{ t.sw_start }}</button></div>
+    <div class="stopwatch" id="stopwatch"></div>
 {%- endif %}
     <a class="topbar-user" href="/profile">
       <span class="topbar-user-name">{{ shell.user.username }}</span>

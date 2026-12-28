@@ -361,6 +361,9 @@ pub fn router() -> Router<AppState> {
                 .delete(stopwatch::discard),
         )
         .route(&format!("{ws}/stopwatch/stop"), post(stopwatch::stop))
+        .route(&format!("{ws}/stopwatch/pause"), post(stopwatch::pause))
+        .route(&format!("{ws}/stopwatch/resume"), post(stopwatch::resume))
+        .route(&format!("{ws}/stopwatch/restore"), post(stopwatch::restore))
         .route(&format!("{ws}/rules"), get(rules::list))
         .route(&format!("{ws}/sections/{{id}}/rules"), post(rules::enable))
         .route(

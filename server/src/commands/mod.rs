@@ -63,6 +63,7 @@ pub mod spaces;
 mod states;
 pub mod step_checks;
 pub mod stopwatch;
+pub mod stopwatch_pause;
 pub mod templates;
 pub mod timers;
 pub mod today;

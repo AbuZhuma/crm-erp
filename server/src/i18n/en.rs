@@ -121,8 +121,6 @@ pub static STRINGS: Strings = Strings {
     market_title: "Marketplace",
     collection_title: "Collection",
     market_noscript: "The marketplace needs JavaScript.",
-    sw_start: "Start",
-    sw_stop: "Stop",
     sw_open: "A stopwatch runs — open the workspace",
     wiki_title: "Wiki",
     wiki_intro: "The core's details everything else is built from: field types, kinds, interfaces, parts of processes and rules, buttons and permissions.",

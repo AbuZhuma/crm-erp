@@ -31,7 +31,6 @@ pub use reference::parse_id;
 #[allow(unused_imports)] // read by «Сегодня» (docs/023, part 6.3)
 pub use repeat::Repeat;
 pub use time::format_datetime;
-#[cfg(test)]
 pub use time::parse_datetime;
 
 use rusqlite::types::Value as Sql;

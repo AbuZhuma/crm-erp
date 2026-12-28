@@ -156,3 +156,95 @@ async fn a_stopwatch_without_a_task_changes_and_is_thrown_away() {
     let b = app.user("AZ-00000002").await;
     assert_eq!(b.post(&path, json!({})).await.status, 404);
 }
+
+/// Move a paused stopwatch's start and pause back, as if it had been paused so long.
+async fn paused_for(app: &TestApp, ws: &str, seconds: i64) {
+    let ws = ws.to_string();
+    app.state
+        .db
+        .write(move |tx| {
+            tx.execute(
+                "UPDATE stopwatches SET started_at = started_at - ?1, paused_at = paused_at - ?1
+                 WHERE workspace_id = ?2",
+                rusqlite::params![seconds * 1000, ws],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_paused_stopwatch_does_not_count_the_pause_and_comes_back_after_a_discard() {
+    let app = TestApp::new("stopwatch-pause").await;
+    let a = app.user("AZ-00000001").await;
+    let s = prep(&a).await;
+    let ws = &s.ws;
+    let sessions = s.coll("Расписание", "study.session");
+    let path = format!("/workspaces/{ws}/stopwatch");
+
+    a.post(&path, json!({ "fields": { "direction": "ort" } }))
+        .await
+        .ok();
+    ran(&app, ws, 600).await;
+    let sw = a
+        .post(&format!("{path}/pause"), json!({ "revision": 1 }))
+        .await
+        .ok();
+    assert!(sw["paused_at"].is_string());
+    assert_eq!(sw["revision"], 2);
+    let again = a
+        .post(&format!("{path}/pause"), json!({ "revision": 2 }))
+        .await
+        .ok();
+    assert_eq!(again["revision"], 2, "a paused one stays as it is");
+    paused_for(&app, ws, 300).await;
+    let sw = a
+        .post(&format!("{path}/resume"), json!({ "revision": 2 }))
+        .await
+        .ok();
+    assert!(sw["paused_at"].is_null());
+    let pause = sw["paused_ms"].as_i64().unwrap();
+    assert!((300_000..302_000).contains(&pause), "{pause}");
+
+    // Thrown away and put back: the same start and pauses.
+    let gone = a.delete(&path, json!({})).await.ok()["stopwatch"].clone();
+    assert!(a.get(&path).await.ok()["stopwatch"].is_null());
+    let back = a
+        .post(
+            &format!("{path}/restore"),
+            json!({
+                "task_id": gone["task_id"], "collection_id": gone["collection_id"], "fields": gone["fields"],
+                "started_at": gone["started_at"], "paused_at": gone["paused_at"], "paused_ms": gone["paused_ms"],
+            }),
+        )
+        .await;
+    assert_eq!(back.status, 201, "{}", back.body);
+    assert_eq!(back.body["started_at"], gone["started_at"]);
+    let r = a
+        .post(
+            &format!("{path}/restore"),
+            json!({ "collection_id": gone["collection_id"], "started_at": gone["started_at"] }),
+        )
+        .await;
+    assert_eq!(r.code(), "stopwatch_running");
+
+    let done = a
+        .post(&format!("{path}/stop"), json!({ "revision": 1 }))
+        .await
+        .ok();
+    let id = done["session"]["record"]["id"].clone();
+    let list = a
+        .get(&format!("/workspaces/{ws}/collections/{sessions}/records"))
+        .await
+        .ok();
+    let rec = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == id)
+        .cloned()
+        .unwrap();
+    let d = rec["fields"]["duration"].as_i64().unwrap();
+    assert!((600..603).contains(&d), "the pause is not counted: {d}");
+}
