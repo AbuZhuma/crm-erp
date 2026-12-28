@@ -70,7 +70,7 @@ export class Canvas {
   card(page, n, block) {
     const { b } = this;
     const widget = isWidget(block);
-    const look = widget ? this.widgetLook(block) : this.tableLook(block);
+    const look = widget ? this.widgetLook(block) : this.tableLook(block, page, n);
     const span = widget ? Math.min(4, Math.max(1, block.width ?? 2)) : 4;
     const tools = el(
       "span",
@@ -103,10 +103,11 @@ export class Canvas {
     if (!this.chosen(page, n)) this.b.select({ kind: "block", id: page.id, n });
   }
 
-  tableLook(block) {
+  tableLook(block, page, n) {
     const { store } = this;
     const view = store.views.get(block.view);
     const coll = store.collections.get(block.collection);
+    if (!coll) return this.goneLook(view, page, n);
     const fields = coll ? store.fieldsOf(coll.id) : [];
     const label = (id) => {
       const meta = META.find((m) => m.id === id);
@@ -128,6 +129,12 @@ export class Canvas {
         facts.length ? el("div", { class: "pc-facts text-muted" }, facts.join(" · ")) : null,
       ),
     };
+  }
+
+  /** A block whose table was archived elsewhere: it says so and offers to go. */
+  goneLook(view, page, n) {
+    const remove = el("button", { type: "button", class: "btn btn-small", onclick: (e) => (e.stopPropagation(), removeBlock(this.b, page, n)) }, t("block_remove"));
+    return { icon: "archive", name: t("block_gone"), kind: title(view?.title) || "", body: el("div", { class: "pc-body-table" }, remove) };
   }
 
   widgetLook(block) {

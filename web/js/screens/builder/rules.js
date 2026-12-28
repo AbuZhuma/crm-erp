@@ -12,7 +12,9 @@ import { openDialog } from "../../ui/dialog.js";
 import { Select } from "../../ui/select.js";
 import { toast } from "../../ui/toast.js";
 import { actionList, prop } from "./props.js";
-import { targetLabel } from "./actions.js";
+import { READY, readyOptions, tableFor, targetLabel } from "./actions.js";
+import { detailTitle } from "./names.js";
+import { showMade } from "./place.js";
 
 const RUNS_SHOWN = 10;
 
@@ -23,9 +25,18 @@ function dayNames(days, lang) {
   return days.map((d) => fmt.format(Date.UTC(2024, 0, 1 + week.indexOf(d)))).join(", ");
 }
 
-/** When the rule runs, in words; targets named by the tables they are bound to. */
+/**
+ * When the rule runs, in words; targets named by the tables they are bound to, or by the
+ * kind of table they ask for (a new ready one to be made, or none chosen yet).
+ */
 export function whenText(b, def, row = null) {
-  const name = (key) => b.store.collections.get(row?.targets?.[key])?.name ?? key;
+  const { store } = b;
+  const kindOf = (key) => {
+    const value = row?.targets?.[key] ?? "";
+    if (value.startsWith(READY)) return value.slice(READY.length);
+    return def.targets.find((tg) => tg.key === key)?.requires ?? key;
+  };
+  const name = (key) => store.collections.get(row?.targets?.[key])?.name ?? [kindOf(key)].flat().map((r) => detailTitle(store, r)).join(", ");
   const { key, vars } = triggerText(def.trigger, name);
   return t(key, { ...vars, days: vars.days ? dayNames(vars.days, b.app.ctx.lang) : "" });
 }
@@ -47,7 +58,8 @@ function targetsDialog(b, def, row, save) {
   const chosen = defaultTargets(def, choices, row?.targets);
   const selects = def.targets.map((tg) => {
     const options = choices[tg.key].map((c) => ({ id: c.id, label: c.name, hint: c.section_id === b.id ? t("target_this_section") : (store.sections.get(c.section_id)?.name ?? t("section_hidden")) }));
-    const select = new Select({ options, value: chosen[tg.key], label: targetLabel(store, tg, def.targets), allowClear: false, empty: t("rule_target_none"), onChange: () => showWhen() });
+    options.push(...readyOptions(b, tg.requires));
+    const select = new Select({ options, value: chosen[tg.key], label: targetLabel(store, tg, def.targets), allowClear: false, empty: options.length ? t("choose") : t("rule_target_none"), onChange: () => showWhen() });
     const label = el("span", { class: "field-label" }, targetLabel(store, tg, def.targets));
     return { key: tg.key, select, node: el("label", { class: "field" }, label, select.node) };
   });
@@ -59,10 +71,21 @@ function targetsDialog(b, def, row, save) {
   const showWhen = () => (when.textContent = whenText(b, def, { targets: Object.fromEntries(selects.map((s) => [s.key, s.select.value])) }));
   showWhen();
   const run = async () => {
-    const targets = Object.fromEntries(selects.map((s) => [s.key, s.select.value]));
-    if (Object.values(targets).some((v) => !v)) return (error.textContent = t("rule_targets_needed")), false;
+    if (selects.some((s) => !s.select.value)) return (error.textContent = t("rule_targets_needed")), false;
     try {
-      return await save({ targets, timezone: zone.value });
+      // New ready tables chosen are made first; once made, they stay chosen.
+      const made = [];
+      const targets = {};
+      for (const s of selects) {
+        targets[s.key] = await tableFor(store, b.id, s.select.value, made);
+        if (made.length && s.select.value !== targets[s.key]) {
+          s.select.remember({ id: targets[s.key], label: made.at(-1).name });
+          s.select.set(targets[s.key]);
+        }
+      }
+      const done = await save({ targets, timezone: zone.value });
+      await showMade(b, made);
+      return done;
     } catch (e) {
       error.textContent = errorText(e);
       return false;

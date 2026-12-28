@@ -93,7 +93,6 @@ export function interfaceList(b, c) {
     return m.length ? t("iface_adds", { fields: m.map((f) => title(f.title)).join(", ") }) : null;
   };
   return [
-    el("h4", { class: "props-sub" }, t("ifaces")),
     mine.length ? el("ul", { class: "props-links" }, mine.map((i) => line(i, small(t("iface_undeclare"), () => undeclare(b, c, i), true)))) : el("p", { class: "text-muted" }, t("ifaces_none")),
     free.length ? el("details", { class: "props-more" }, el("summary", {}, t("iface_declare_more")), el("ul", { class: "props-links" }, free.map((i) => line(i, small(t("iface_declare"), () => declare(b, c, i)), fieldsHint(i))))) : null,
   ];

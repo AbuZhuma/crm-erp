@@ -13,6 +13,7 @@ import { archivePage, updatePage } from "./ops.js";
 import { enableRule, ruleProps } from "./rules.js";
 import { menuButton } from "../../ui/menu.js";
 import { isWidget } from "../../core/blocks.js";
+import { removeBlock } from "./place.js";
 
 export function drawProps(b) {
   // Nothing chosen is the open page.
@@ -39,7 +40,8 @@ function blockPropsOf(b, page, n) {
   const block = page.blocks[n];
   if (isWidget(block)) return later(b, "widgets", () => import("./widgets.js"), (m) => m.widgetProps(b, page, n));
   const c = b.store.collections.get(block.collection);
-  return c ? tableProps(b, c, { page, n }) : el("p", { class: "message message-warning" }, t("block_table_gone"));
+  if (c) return tableProps(b, c, { page, n });
+  return el("div", {}, el("p", { class: "message message-warning" }, t("block_table_gone")), actionList([{ label: t("block_remove"), run: () => removeBlock(b, page, n) }]));
 }
 
 export { actionList };
@@ -121,6 +123,6 @@ function sectionRules(b) {
   return [
     el("h4", { class: "props-sub" }, t("props_section_rules")),
     rows.length ? ruleLines(b, rows) : el("p", { class: "text-muted" }, free.length ? t("props_rules_none") : t("props_rules_none_fit")),
-    free.length ? menuButton(t("rule_add"), () => free.map((i) => ({ label: title(store.ruleDefs.get(i.id)?.title) || i.id, icon: "rule", run: () => enableRule(b, i.id) })), "btn btn-small props-add") : null,
+    free.length ? menuButton(t("rule_add"), () => free.map((i) => ({ label: title(store.ruleDefs.get(i.id)?.title) || i.id, icon: "rule", run: () => enableRule(b, i.id) })), "btn btn-small props-add", t("rule_add")) : null,
   ];
 }

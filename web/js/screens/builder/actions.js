@@ -44,8 +44,9 @@ export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm
     const options = choices.map((c) => ({ id: c.id, label: c.name, hint: where(c) }));
     const fresh = [tg.requires].flat().includes("*");
     if (fresh) options.unshift({ id: NEW_TABLE, label: `+ ${t("collection_new")}`, hint: t("target_new_hint") });
+    options.push(...readyOptions(b, tg.requires));
     const name = el("input", { class: "input input-wide", maxlength: "100", placeholder: t("collection_name_hint"), "aria-label": t("name"), hidden: true });
-    const select = new Select({ options, value: presetOf(choices, b.id), label: targetLabel(store, tg, def.targets), allowClear: false, empty: choices.length || fresh ? t("choose") : t("rule_target_none"), onChange: (v) => ((name.hidden = v !== NEW_TABLE), v === NEW_TABLE && name.focus()) });
+    const select = new Select({ options, value: presetOf(choices, b.id), label: targetLabel(store, tg, def.targets), allowClear: false, empty: options.length ? t("choose") : t("rule_target_none"), onChange: (v) => ((name.hidden = v !== NEW_TABLE), v === NEW_TABLE && name.focus()) });
     const node = el("label", { class: "field" }, el("span", { class: "field-label" }, targetLabel(store, tg, def.targets)), select.node, name);
     return { key: tg.key, select, name, node };
   });
@@ -66,7 +67,7 @@ export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm
           const made = [];
           try {
             for (const s of selects) {
-              if (s.select.value !== NEW_TABLE) targets[s.key] = s.select.value;
+              if (s.select.value !== NEW_TABLE) targets[s.key] = await tableFor(store, b.id, s.select.value, made);
               else {
                 const c = await makeTable(store, b.id, s.name.value.trim());
                 made.push(c);
@@ -83,6 +84,48 @@ export function targetsDialog(b, def, { hint = t("action_targets_hint"), confirm
   });
 }
 
+/** A name for a new table no other table of the section has: «Новая таблица», «Новая таблица 2»… */
+export function freeName(store, sectionId, base) {
+  const taken = new Set(store.collectionsIn(sectionId).map((c) => c.name));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} ${n}`)) n += 1;
+  return `${base} ${n}`;
+}
+
+/** A new table of the section from a ready table of a package, named after it. */
+export async function makeReady(store, sectionId, schemaId) {
+  const name = freeName(store, sectionId, title(store.schemaById(schemaId)?.title) || schemaId);
+  const c = await api.post(store.path("/collections"), { section_id: sectionId, schema: schemaId, name });
+  store.putCollection(c);
+  await store.refreshRights();
+  return c;
+}
+
+/** The choice making a new ready table of `schemaId` for a target. */
+export const READY = "new:ready:";
+
+/**
+ * Choices of new ready tables for a target that asks for a kind of table: those the
+ * section may take (the builder's palette says which), of the kind asked for.
+ */
+export function readyOptions(b, requires) {
+  if ([requires].flat().includes("*")) return [];
+  const { store } = b;
+  const offered = Array.isArray(b.items) ? b.items.filter((i) => i.kind === "schema" && i.fits).map((i) => i.id) : [...store.schemas.keys()];
+  return offered
+    .filter((id) => store.fits(id, requires))
+    .map((id) => ({ id: READY + id, label: t("target_new_ready", { name: title(store.schemaById(id)?.title) || id }), hint: t("target_new_ready_hint") }));
+}
+
+/** A target's chosen value as a table: a new ready one made first. `made` collects them. */
+export async function tableFor(store, sectionId, value, made) {
+  if (!value.startsWith(READY)) return value;
+  const c = await makeReady(store, sectionId, value.slice(READY.length));
+  made.push(c);
+  return c.id;
+}
+
 /** A new empty table of the section, known to the store at once. */
 export async function makeTable(store, sectionId, name) {
   const c = await api.post(store.path("/collections"), { section_id: sectionId, name });
@@ -97,6 +140,7 @@ export async function attachAction(b, c, id) {
   if (!def) return;
   const answer = def.targets.length ? await targetsDialog(b, def) : { targets: {} };
   if (!answer || typeof answer !== "object") return;
+  await (await import("./place.js")).showMade(b, answer.made ?? []);
   try {
     const next = await api.post(b.store.path(`/collections/${c.id}/actions`), { action: id, targets: answer.targets, revision: c.revision });
     b.store.putCollection(next);

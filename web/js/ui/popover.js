@@ -1,5 +1,5 @@
 // A floating layer next to an anchor (menus, pickers): placed below, or above when there
-// is no room; closed by Esc, by a click outside or when the anchor scrolls away. A layer
+// is more room there, never taller than the room it has; closed by Esc, by a click outside or when the anchor scrolls away. A layer
 // opened from inside another (a select in the filter panel) sits on top of it: the outer
 // one stays, a click in the inner one is not "outside", and Esc closes the top one first.
 
@@ -28,7 +28,8 @@ export function popover(anchor, content, { onClose, className = "", width } = {}
   host.append(node);
   place(node, anchor, width);
   let closed = false;
-  const self = { node, close: () => close() };
+  // Content filled in after opening (a select's list) needs placing again.
+  const self = { node, close: () => close(), place: () => place(node, anchor, width) };
   const close = () => {
     if (closed) return;
     closed = true;
@@ -68,11 +69,15 @@ export function popover(anchor, content, { onClose, className = "", width } = {}
 function place(node, anchor, width) {
   const r = anchor.getBoundingClientRect();
   if (width === "anchor") node.style.minWidth = `${r.width}px`;
+  node.style.maxHeight = "";
   const h = node.offsetHeight;
   const w = node.offsetWidth;
-  const below = r.bottom + 4 + h <= innerHeight || r.top < h;
-  const top = below ? r.bottom + 4 : r.top - 4 - h;
-  const left = Math.max(4, Math.min(r.left, innerWidth - w - 4));
-  node.style.top = `${Math.max(4, top)}px`;
-  node.style.left = `${left}px`;
+  const roomBelow = innerHeight - r.bottom - 8;
+  const roomAbove = r.top - 8;
+  const below = h <= roomBelow || roomBelow >= roomAbove;
+  node.style.maxHeight = `${Math.max(below ? roomBelow : roomAbove, 120)}px`;
+  // Above, it hangs from the anchor's top, so a list shrinking as one types stays by it.
+  node.style.top = below ? `${r.bottom + 4}px` : "";
+  node.style.bottom = below ? "" : `${innerHeight - r.top + 4}px`;
+  node.style.left = `${Math.max(4, Math.min(r.left, innerWidth - w - 4))}px`;
 }

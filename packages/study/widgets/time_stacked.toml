@@ -1,6 +1,6 @@
 id = "study.time_stacked"
 kind = "core.chart"
-title = { ru = "Время по направлениям", en = "Time by direction" }
+title = { ru = "Время по направлениям по неделям", en = "Time by direction by week" }
 chart = "stacked"
 
 [[targets]]

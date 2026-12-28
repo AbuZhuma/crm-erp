@@ -69,12 +69,14 @@ const labelOf = (fields) => (id) => {
 };
 
 function columnsSetting(block, view, fields, save, own) {
-  const shown = block.columns ?? view.columns;
   const all = [...fields.map((f) => f.id), ...META.map((m) => m.id)];
+  // No columns named shows every field, as the page does.
+  const named = block.columns ?? view.columns ?? [];
+  const shown = named.length ? named : all;
   const state = [...shown.filter((id) => all.includes(id)), ...all.filter((id) => !shown.includes(id))].map((id) => ({ id, hidden: !shown.includes(id) }));
   // The list changes with every click; the block is saved once the clicks stop.
   const saveSoon = debounce((list) => save({ columns: list.filter((c) => !c.hidden).map((c) => c.id) }), 700);
-  const names = shown.map(labelOf(fields)).join(", ");
+  const names = named.length ? shown.map(labelOf(fields)).join(", ") : t("columns_all");
   return el(
     "div",
     { class: "field" },

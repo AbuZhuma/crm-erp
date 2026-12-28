@@ -5,14 +5,24 @@
 // one; a removed block can be brought back. A section shown as its draft page gets that
 // page saved first.
 
-import * as api from "../../core/api.js";
 import { t, title } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
 import { toast } from "../../ui/toast.js";
 import { createCollection } from "../collection-dialogs.js";
-import { makeTable } from "./actions.js";
+import { freeName, makeReady, makeTable } from "./actions.js";
 import { createPage, insertBlock, moveBlockTo, reorderBlocks, setBlock } from "./ops.js";
 import { isWidget, widgetOf } from "../../core/blocks.js";
+
+/** The most blocks a page holds; the server holds to the same. */
+export const MAX_BLOCKS = 20;
+
+/** Is there room for `n` more blocks on `page` (none yet: an empty page)? If not, it says so. */
+export function roomFor(store, page, n = 1) {
+  const count = (page && !page.draft ? store.pages.get(page.id) : page)?.blocks.length ?? 0;
+  if (count + n <= MAX_BLOCKS) return true;
+  toast(t("page_full", { n: MAX_BLOCKS }), { kind: "error" });
+  return false;
+}
 
 /** Palette cards that become blocks of a page. */
 export const BLOCK_KINDS = new Set(["new-table", "table", "schema", "widget"]);
@@ -23,6 +33,7 @@ export async function put(b, page, at, block) {
   const now = page && store.pages.get(page.id);
   const end = now ? now.blocks.length : 0;
   const n = at === null || at === undefined ? end : Math.min(at, end);
+  if (!roomFor(store, now)) return null;
   const p = now ? await insertBlock(store, now, n, block) : await createPage(store, b.id, t("page_main"), [block]);
   if (p) {
     b.pageId = p.id;
@@ -33,6 +44,8 @@ export async function put(b, page, at, block) {
 
 /** A palette item dropped (or clicked) onto a page; `at` null is its end. */
 export async function dropItem(b, item, page, at = null) {
+  // Asked before anything is made: a new table must not be left off every page.
+  if (!roomFor(b.store, page)) return null;
   const target = await b.ensurePage(page);
   if (!target) return null;
   if (item.kind === "new-table") return addNewTable(b, target, at);
@@ -40,15 +53,6 @@ export async function dropItem(b, item, page, at = null) {
   if (item.kind === "schema") return addReadyTable(b, item, target, at);
   if (item.kind === "widget") return (await import("./widgets.js")).addWidget(b, item.id, target, at);
   return null;
-}
-
-/** A name for a new table no other table of the section has: «Новая таблица», «Новая таблица 2»… */
-function freeName(store, sectionId, base) {
-  const taken = new Set(store.collectionsIn(sectionId).map((c) => c.name));
-  if (!taken.has(base)) return base;
-  let n = 2;
-  while (taken.has(`${base} ${n}`)) n += 1;
-  return `${base} ${n}`;
 }
 
 /** An empty table, shown at once; its settings open with the name ready to be typed. */
@@ -77,10 +81,7 @@ async function addReadyTable(b, item, page, at) {
     return createCollection(app, b.id, { schema: item.id, onMade: (c) => showTable(b, c, store.pages.get(page.id) ?? page, at) });
   }
   try {
-    const name = freeName(store, b.id, title(store.schemaById(item.id)?.title) || item.id);
-    const c = await api.post(store.path("/collections"), { section_id: b.id, schema: item.id, name });
-    store.putCollection(c);
-    await store.refreshRights();
+    const c = await makeReady(store, b.id, item.id);
     return showTable(b, c, store.pages.get(page.id) ?? page, at);
   } catch (e) {
     toast(errorText(e), { kind: "error" });
@@ -112,11 +113,25 @@ export async function dropBlock(b, fromId, n, page, at) {
     if (p) b.select({ kind: "block", id: p.id, n: at > n ? at - 1 : at });
     return;
   }
+  if (!roomFor(store, to)) return;
   const r = await moveBlockTo(store, from, n, to, at);
   if (r) {
     b.pageId = to.id;
     b.select({ kind: "block", id: to.id, n: Math.min(at ?? Infinity, r.to.blocks.length - 1) });
     toast(t("block_moved", { name: to.name }));
+  }
+}
+
+/** Tables made in a dialog (a rule's, a button's) stand at the end of the open page; what is chosen stays chosen. */
+export async function showMade(b, tables) {
+  const { store } = b;
+  for (const c of tables) {
+    const view = tableView(store, c);
+    const page = view && (await b.ensurePage());
+    const now = page && store.pages.get(page.id);
+    if (!now || now.blocks.some((blk) => blk.collection === c.id)) continue;
+    if (!roomFor(store, now)) return;
+    await insertBlock(store, now, now.blocks.length, { view: view.id, collection: c.id });
   }
 }
 

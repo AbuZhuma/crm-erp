@@ -103,5 +103,6 @@ export class Select {
     const pop = popover(this.node, box, { className: "popover-select", width: "anchor" });
     search.focus();
     await filter();
+    pop.place();
   }
 }

@@ -11,6 +11,7 @@ import { Select } from "../ui/select.js";
 const bool = {
   format: (v) => (v ? t("yes") : t("no")),
   editor(field, value, ctx) {
+    if (ctx.filter) return boolFilter(value, ctx);
     // A checkbox cannot say "not set"; for a required field there is no third state.
     const box = el("input", { type: "checkbox", class: "checkbox", checked: value === true, "aria-label": ctx.label });
     box.addEventListener("change", () => ctx.onChange?.());
@@ -22,6 +23,23 @@ const bool = {
     };
   },
 };
+
+/** In a filter an unticked box would read as nothing chosen: «Да» and «Нет» are said outright. */
+function boolFilter(value, ctx) {
+  const s = new Select({
+    options: [{ id: "true", label: t("yes") }, { id: "false", label: t("no") }],
+    value: value === true || value === false ? String(value) : null,
+    label: ctx.label,
+    allowClear: false,
+    onChange: () => ctx.onChange?.(),
+  });
+  return {
+    node: s.node,
+    get: () => ({ value: s.value === null ? null : s.value === "true" }),
+    set: (v) => s.set(v === true || v === false ? String(v) : null),
+    focus: () => s.node.focus(),
+  };
+}
 
 const options = (field) => (field.options ?? []).map((o) => ({ id: o.id, label: title(o.title) }));
 

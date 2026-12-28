@@ -8,9 +8,9 @@
 .widget.span-2 { grid-column: span 2; }
 .widget.span-3 { grid-column: span 3; }
 .widget.span-4 { grid-column: span 4; }
-@media (max-width: 1440px) {
-  .widget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .widget.span-3, .widget.span-4 { grid-column: span 2; }
+/* Four columns down to the smallest laptop, as the builder shows them; below it a quarter is too narrow. */
+@media (max-width: 1279px) {
+  .widget.span-1 { grid-column: span 2; }
 }
 .widget-head { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s2) var(--s3) 0; }
 .widget-title { flex: 1; min-width: 0; font-size: var(--fs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -120,7 +120,6 @@ export function widgetProps(b, page, n) {
     "div",
     { class: "props" },
     propsTitle(widgetIcon(def), title(store.catalog.widget_kinds.find((k) => k.id === def?.widget_kind)?.title) || t("kind_widget"), def ? title(def.title) : block.widget),
-    def?.id ? prop(t("kind_widget"), def.id) : null,
     def ? prop(t("widget_kind"), wikiLink(def.widget_kind, title(store.catalog.widget_kinds.find((k) => k.id === def.widget_kind)?.title) || def.widget_kind)) : null,
     def ? targetsSetting(b, def, block, save) : el("p", { class: "message message-warning" }, t("widget_unknown")),
     def && ownKind(store, def) ? skipSetting(store, def, block, save) : null,
@@ -207,7 +206,7 @@ function chartSetting(def, block, save, timed) {
   const style = new Select({ options: STYLES.map((v) => ({ id: v, label: t(`widget_style_${v}`) })), value: block.chart ?? null, label: t("widget_style"), empty: `${t("widget_as_widget")}: ${t(`widget_style_${def.chart ?? "line"}`)}`, onChange: (v) => save({ chart: v ?? undefined }) });
   const transform = timed ? new Select({ options: TRANSFORMS.map((v) => ({ id: v, label: t(`widget_transform_${v}`) })), value: block.transform ?? null, label: t("widget_transform"), empty: def.transform ? `${t("widget_as_widget")}: ${t(`widget_transform_${def.transform}`)}` : t("widget_transform_none"), onChange: (v) => save({ transform: v ?? undefined }) }) : null;
   const row = (label, s) => el("div", { class: "field" }, el("span", { class: "field-label" }, label), s.node);
-  return [el("h4", { class: "props-sub" }, t("widget_style")), row(t("widget_style"), style), transform ? row(t("widget_transform"), transform) : null];
+  return [el("h4", { class: "props-sub" }, t("widget_chart_head")), row(t("widget_style"), style), transform ? row(t("widget_transform"), transform) : null];
 }
 
 /** The period and the range of dates; not set is as the metric counts by default. */

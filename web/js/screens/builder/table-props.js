@@ -13,7 +13,7 @@ import { renameCollection } from "../collection-dialogs.js";
 import { processDef } from "../../core/processes.js";
 import { actionsList } from "./actions.js";
 import { interfaceList } from "./interfaces.js";
-import { attachProcess, createForm, detachProcess } from "./ops.js";
+import { attachProcess, createForm, detachProcess, updatePage } from "./ops.js";
 import { propsTitle } from "./props.js";
 import { enableRule, statusBadge } from "./rules.js";
 import { fieldsEditor } from "./table-fields.js";
@@ -80,6 +80,16 @@ async function archive(b, c) {
     toast(t("collection_archived", { name: c.name }));
   } catch (e) {
     toast(errorText(e), { kind: "error" });
+    return;
+  }
+  await dropBlocksOf(store, c);
+}
+
+/** The blocks showing an archived table go from the section's pages with it. */
+async function dropBlocksOf(store, c) {
+  const shows = (blk) => blk.collection === c.id || Object.values(blk.targets ?? {}).includes(c.id);
+  for (const page of store.pagesIn(c.section_id)) {
+    if (page.blocks.some(shows)) await updatePage(store, page, { blocks: page.blocks.filter((blk) => !shows(blk)) });
   }
 }
 
@@ -125,7 +135,7 @@ function rulesFor(b, c) {
   if (!rows.length && !free.length) return null;
   return [
     rows.length ? ruleLines(b, rows) : el("p", { class: "text-muted" }, t("props_rules_none")),
-    free.length ? menuButton(t("rule_add"), () => free.map((d) => ({ label: title(d.title), icon: "rule", run: () => enableRule(b, d.id) })), "btn btn-small props-add") : null,
+    free.length ? menuButton(t("rule_add"), () => free.map((d) => ({ label: title(d.title), icon: "rule", run: () => enableRule(b, d.id) })), "btn btn-small props-add", t("rule_add")) : null,
     store.rules ? null : el("p", { class: "text-muted" }, t("loading")),
   ];
 }

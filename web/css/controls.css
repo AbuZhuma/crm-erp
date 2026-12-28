@@ -89,7 +89,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius);
   box-shadow: 0 2px 8px rgba(29, 45, 62, 0.16);
+  overflow-y: auto;
 }
+/* Near the screen's edge the list shrinks and scrolls; the search box stays. */
+.popover-select { display: flex; flex-direction: column; overflow: hidden; }
+.popover-select .select-box, .popover-select .select-list { min-height: 0; }
 .menu { display: flex; flex-direction: column; padding: var(--s1) 0; }
 .menu-item {
   display: flex;
