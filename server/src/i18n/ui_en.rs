@@ -1160,7 +1160,7 @@ pub const UI: &[(&str, &str)] = &[
     ("nb_written", "{n} of {m} written"),
     ("nb_add", "Add"),
     ("nb_parts", "All parts"),
-    ("nb_part_empty", "Nothing here yet — add the first record."),
+    ("nb_part_empty", "No texts written here yet."),
     ("nb_record_page", "page"),
     ("nb_write", "No text yet — write"),
     ("nb_text", "Text"),

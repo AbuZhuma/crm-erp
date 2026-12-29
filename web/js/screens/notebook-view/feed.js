@@ -1,7 +1,7 @@
 // One part of a notebook block (docs/091): its texts one after another, each the same
 // notebook as on the record's page (written at once, saved by itself), and on the left
-// its records, a click scrolling to the text; the one in view is marked. A record without
-// a text takes one line until it is written. New records start in this part.
+// its records, a click scrolling to the text; the one in view is marked. Only records with
+// a text are shown, and one just made here to be written. New records start in this part.
 
 import { el, fill } from "../../core/dom.js";
 import { t, title } from "../../core/i18n.js";
@@ -58,7 +58,8 @@ export class Feed {
     const { s } = this;
     const where = this.part === NONE ? [`f.${s.by.id}`, "empty"] : [`f.${s.by.id}`, `eq:${this.part}`];
     try {
-      this.rows = (await listAll(this.store, this.collId, [...filterParams(s.filters), where, ["sort", s.sort]])).filter((r) => !r.deleted_at);
+      const written = [`f.${s.text.id}`, "notempty"];
+      this.rows = (await listAll(this.store, this.collId, [...filterParams(s.filters), where, written, ["sort", s.sort]])).filter((r) => !r.deleted_at);
       this.draw();
     } catch (e) {
       fill(this.main, el("p", { class: "message message-error nb-note" }, errorText(e)));
@@ -189,8 +190,9 @@ export class Feed {
     if (renamed && !this.busy) this.place(r);
   }
 
-  /** A record new to this part: put in its place; one made from «+» is opened to write. */
+  /** A record new to this part: put in its place once it has a text; one made from «+» at once, to be written. */
   arrived(r) {
+    if (!this.waitNew && !this.text(r)) return;
     this.place(r);
     if (!this.waitNew) return;
     this.waitNew = false;

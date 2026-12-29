@@ -4,7 +4,7 @@ A view kind: one long text of every record of a table, one after another, parted
 choice field.
 
 First come cards: the options of «Group by», each with how many texts are written. A card
-opens the feed: that option's texts one after another, the records listed on the left, a
+opens the feed: that option's written texts one after another, the records listed on the left, a
 click scrolling to the text. Texts are changed right in the feed and save by themselves,
 like the notebook on a record's page. «+ Record» adds a record with the option chosen.
 
