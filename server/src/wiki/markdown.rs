@@ -11,6 +11,11 @@ pub fn to_html(text: &str) -> String {
         None if text.starts_with("# ") => "",
         _ => text,
     };
+    whole_to_html(body)
+}
+
+/// The whole text as HTML, made safe the same way; a text people wrote (docs/089).
+pub fn whole_to_html(body: &str) -> String {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
     let events = Parser::new_ext(body, options).map(|e| match e {
         Event::Html(raw) | Event::InlineHtml(raw) => Event::Text(raw),

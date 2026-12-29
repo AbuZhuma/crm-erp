@@ -73,7 +73,7 @@ pub fn text(o: &Options) -> Result<Box<dyn FieldType>, String> {
 }
 
 pub fn long_text(o: &Options) -> Result<Box<dyn FieldType>, String> {
-    o.allow(&["min_len", "max_len", "notebook"])?;
+    o.allow(&["min_len", "max_len", "notebook", "reading"])?;
     let (min_len, max_len) = limits(o, LONG_MAX, LONG_DEFAULT_MAX)?;
     Ok(Box::new(Text {
         long: true,

@@ -99,6 +99,10 @@ pub struct Options {
     /// (docs/081). One field of a table at most.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notebook: Option<bool>,
+    /// Long text: a text to read, such as a lesson (docs/089). The record's page links to
+    /// a page of its own showing it as Markdown, instead of printing it beside the fields.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reading: Option<bool>,
     /// Schema fields: the optional field of an implemented interface this field plays
     /// under another code (docs/068). Any type may have it, so it is not a type option.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -127,6 +131,7 @@ impl Options {
         add("accept", self.accept.is_some());
         add("link", self.link.is_some());
         add("notebook", self.notebook.is_some());
+        add("reading", self.reading.is_some());
         set
     }
 

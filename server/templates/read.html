@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ t.code }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/static/{{ crate::ASSET_VERSION }}/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/read.css">
+<title>{{ name }}</title>
+</head>
+<body>
+<main class="read">
+  <p class="read-kind">{{ field }}</p>
+  <h1 class="read-title">{{ name }}</h1>
+  <article class="read-text">{{ html|safe }}</article>
+</main>
+</body>
+</html>

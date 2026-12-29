@@ -60,6 +60,9 @@ pub fn add(
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
     crate::commands::user_fields::check_title(&def.title)?;
     notebook::normal(&mut def);
+    if def.options.reading == Some(false) {
+        def.options.reading = None;
+    }
     if def.options.notebook.is_some() {
         notebook::only(&mut own, &id);
     }
@@ -105,12 +108,14 @@ fn find<'a>(own: &'a mut Own, id: &str) -> Result<&'a mut FieldDef, ApiError> {
         .ok_or_else(|| ApiError::not_found("field"))
 }
 
-/// Title, required, the options of a choice field, the notebook of a long text.
+/// Title, required, the options of a choice field, the notebook of a long text, a long
+/// text to read.
 pub struct Change {
     pub title: Option<Title>,
     pub required: Option<bool>,
     pub options: Option<Vec<ChoiceInput>>,
     pub notebook: Option<bool>,
+    pub reading: Option<bool>,
 }
 
 pub fn update(
@@ -129,6 +134,20 @@ pub fn update(
         notebook::set(&mut own, field_id, on, &mut before, &mut after)?;
     }
     let def = find(&mut own, field_id)?;
+    if let Some(on) = change
+        .reading
+        .filter(|on| *on != (def.options.reading == Some(true)))
+    {
+        if on && def.type_id != "core.long_text" {
+            return Err(
+                ApiError::invalid("invalid_field", "only a long text is a text to read")
+                    .field("reading"),
+            );
+        }
+        before.insert("reading".into(), json!(!on));
+        after.insert("reading".into(), json!(on));
+        def.options.reading = on.then_some(true);
+    }
     if let Some(title) = change.title.filter(|x| *x != def.title) {
         crate::commands::user_fields::check_title(&title)?;
         before.insert("title".into(), serde_json::to_value(&def.title)?);

@@ -1,0 +1,34 @@
+/* A text alone on a white page, to read (docs/089): one narrow column, large type, room
+   between lines; nothing else on the page. Printed the same way. */
+
+html { background: #fff; color: #1d2d3e; }
+body { margin: 0; font: 19px/1.7 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+.read { max-width: 72ch; margin: 0 auto; padding: 48px 24px 96px; }
+.read-kind { margin: 0 0 4px; color: #5b6b7c; font-size: 15px; letter-spacing: 0.02em; }
+.read-title { margin: 0 0 32px; font-size: 32px; line-height: 1.25; }
+.read-text h1, .read-text h2, .read-text h3, .read-text h4 { line-height: 1.3; margin: 2em 0 0.6em; }
+.read-text h1 { font-size: 28px; }
+.read-text h2 { font-size: 25px; padding-bottom: 6px; border-bottom: 1px solid #e3e8ee; }
+.read-text h3 { font-size: 21px; }
+.read-text h4 { font-size: 19px; }
+.read-text p, .read-text ul, .read-text ol, .read-text table, .read-text blockquote, .read-text pre { margin: 0 0 1em; }
+.read-text ul, .read-text ol { padding-left: 1.4em; }
+.read-text li { margin: 0.25em 0; }
+.read-text li > p { margin: 0; }
+.read-text strong { font-weight: 650; }
+.read-text a { color: #0a6ed1; }
+.read-text blockquote { padding: 12px 18px; background: #f3f7fb; border-left: 4px solid #0a6ed1; }
+.read-text blockquote p:last-child { margin-bottom: 0; }
+.read-text code { padding: 1px 5px; background: #f2f4f7; border-radius: 4px; font-size: 0.9em; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.read-text pre { padding: 14px 16px; overflow-x: auto; background: #f2f4f7; border-radius: 6px; line-height: 1.5; }
+.read-text pre code { padding: 0; background: none; }
+.read-text table { width: 100%; border-collapse: collapse; font-size: 17px; display: block; overflow-x: auto; }
+.read-text th, .read-text td { padding: 8px 12px; border: 1px solid #d5dce4; text-align: left; vertical-align: top; }
+.read-text th { background: #f3f7fb; font-weight: 600; }
+.read-text hr { margin: 2.5em 0; border: 0; border-top: 1px solid #d5dce4; }
+
+@media print {
+  body { font-size: 12pt; }
+  .read { max-width: none; padding: 0; }
+  .read-text a { color: inherit; }
+}

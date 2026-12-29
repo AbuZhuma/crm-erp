@@ -104,7 +104,7 @@ export class RecordPage {
     const writable = !r.deleted_at && this.can("records.update") && !store.lockedByOther("record", r.id) && Boolean(book?.write);
     this.notebook = book ? new Notebook(app, r, book, writable && store.stateLets(collId, r, book)) : null;
     // Without a notebook the long texts take its place, to read.
-    const long = book ? [] : fields.filter((f) => f.type === "core.long_text" && r[f.source]?.[f.id]);
+    const long = book ? [] : fields.filter((f) => f.type === "core.long_text" && !f.reading && r[f.source]?.[f.id]);
     const skip = new Set([...name.fields, book?.id, ...long.map((f) => f.id)].filter(Boolean));
     const backButton = el("button", { type: "button", class: "btn btn-ghost btn-small record-page-back", onclick: () => this.back() }, icon("chevron-left"), t("back"));
     const main = this.notebook

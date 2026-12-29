@@ -81,6 +81,7 @@ function fieldMenu(b, c, f) {
   return [
     CHOICES.has(f.type) ? { label: t("field_options"), icon: "list", run: () => optionsDialog(app, c.id, f) } : null,
     notebook ? { label: f.notebook ? t("field_notebook_off") : t("field_notebook"), icon: "book", run: () => change(app, c.id, f.id, { notebook: !f.notebook }).catch((e) => toast(errorText(e), { kind: "error" })) } : null,
+    notebook ? { label: f.reading ? t("field_reading_off") : t("field_reading"), icon: "external", run: () => change(app, c.id, f.id, { reading: !f.reading }).catch((e) => toast(errorText(e), { kind: "error" })) } : null,
     { label: t("field_retype"), icon: "settings", run: () => retypeDialog(app, c.id, f) },
     "-",
     { label: t("field_remove"), icon: "trash", danger: true, run: () => removeOwn(app, c.id, f) },

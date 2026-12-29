@@ -10,3 +10,11 @@ Text of several lines. Options: `min_len`, `max_len` (100,000 by default, at mos
 - **On the left** the notebook, large. One writes at once: the text saves itself a second and a half after typing stops, on leaving the field and on leaving the page. Offline, the edit waits on the device.
 - **On the right** the record's other fields to read and its related records — records of other tables that refer to it, such as the sessions and mistakes of a topic.
 - **«Edit»** opens the usual record form.
+
+## Text to read
+
+`reading = true`: a text read as a whole, such as a lesson. The record's page does not print it on the right; a «read» link opens it in a new tab on a page of its own, `/read/{workspace}/{record}/{field}`: only the record's name and the text, on white, in large type.
+
+- The text is Markdown: `##` headings, lists, **bold**, tables, code. HTML inside shows as text.
+- Only those who may read the record and the field see the page.
+- In an own table it is set in the field's menu in the builder: «Text to read».

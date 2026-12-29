@@ -8,6 +8,8 @@ mod detail;
 mod engine;
 mod markdown;
 
+pub use markdown::whole_to_html as markdown_html;
+
 pub use detail::page;
 pub use engine::ENGINE;
 

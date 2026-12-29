@@ -6,6 +6,7 @@ pub mod invitations;
 pub mod market;
 pub mod pages;
 pub mod profile;
+pub mod read;
 pub mod ui;
 pub mod wiki;
 

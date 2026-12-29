@@ -6,15 +6,20 @@ import * as api from "../core/api.js";
 import { el, fill } from "../core/dom.js";
 import { t, title } from "../core/i18n.js";
 import { formatValue, typeOf } from "../fields/index.js";
+import { icon } from "../ui/icon.js";
 
 /** Records shown of each referring table; the rest only counted. */
 const RELATED_MAX = 10;
 
 const empty = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length);
 
-/** A value to read: long text whole, a link clickable, a reference by its title. */
-function valueNode(field, v, ctx) {
+/** A text to read is on a page of its own, opened beside this one (docs/089). */
+export const readPath = (ctx, record, field) => `/read/${ctx.store.ws.id}/${record.id}/${encodeURIComponent(field.id)}`;
+
+/** A value to read: long text whole (a text to read as a link), a link clickable, a reference by its title. */
+function valueNode(field, v, ctx, record) {
   const type = typeOf(field.type);
+  if (field.reading) return el("a", { class: "record-side-read", href: readPath(ctx, record, field), target: "_blank", rel: "noopener" }, icon("book"), t("read_open"));
   if (field.type === "core.long_text") return el("p", { class: "record-side-long" }, String(v));
   const node = el("div", { class: "record-side-value" }, type.cell?.(v, field, ctx) ?? type.view?.(v, ctx) ?? formatValue(field, v, ctx));
   if (type.async) type.async(v, ctx).then((s) => (node.textContent = s));
@@ -28,7 +33,7 @@ export function fieldList(app, record, fields, skip) {
     if (skip.has(f.id)) continue;
     const v = record[f.source]?.[f.id];
     if (empty(v)) continue;
-    rows.push(el("dt", {}, title(f.title)), el("dd", {}, valueNode(f, v, app.ctx)));
+    rows.push(el("dt", {}, title(f.title)), el("dd", {}, valueNode(f, v, app.ctx, record)));
   }
   return rows.length ? el("dl", { class: "record-side-fields" }, rows) : el("p", { class: "text-muted" }, t("record_page_no_fields"));
 }

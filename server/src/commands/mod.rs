@@ -55,6 +55,7 @@ pub mod pages;
 pub mod positions;
 pub mod processes;
 pub mod read;
+pub mod reading;
 mod record_state;
 pub mod records;
 pub mod roles;

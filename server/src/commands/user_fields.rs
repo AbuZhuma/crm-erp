@@ -35,6 +35,8 @@ pub struct UpdateInput {
     pub options: Option<Vec<own_fields::ChoiceInput>>,
     /// A long text of an own table becomes the notebook of the record's page (docs/081).
     pub notebook: Option<bool>,
+    /// A long text of an own table read on a page of its own (docs/089).
+    pub reading: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -200,10 +202,11 @@ pub fn update(
             required: input.required,
             options: input.options,
             notebook: input.notebook,
+            reading: input.reading,
         };
         return own_fields::update(conn, j, &env.reg, &a, &t, field_id, change);
     }
-    if input.options.is_some() || input.notebook.is_some() {
+    if input.options.is_some() || input.notebook.is_some() || input.reading.is_some() {
         return Err(ApiError::invalid(
             "invalid_field",
             "options of a user field are fixed once made",

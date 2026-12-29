@@ -48,6 +48,13 @@ pub fn retype(
     let mut def = FieldDef::from_json(field, false)
         .map_err(|m| ApiError::invalid("invalid_field", m).field("field"))?;
     super::notebook::keep(&mut own, &before, &mut def);
+    // Still a long text, a text to read stays one unless asked otherwise.
+    if def.options.reading.is_none() && def.type_id == "core.long_text" {
+        def.options.reading = before.options.reading;
+    }
+    if def.options.reading == Some(false) {
+        def.options.reading = None;
+    }
     if let Some(target) = &def.options.target {
         check_target(conn, reg, &a.ws.id, target)?;
     }
