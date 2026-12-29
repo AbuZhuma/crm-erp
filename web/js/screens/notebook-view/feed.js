@@ -4,7 +4,7 @@
 // a text takes one line until it is written. New records start in this part.
 
 import { el, fill } from "../../core/dom.js";
-import { t } from "../../core/i18n.js";
+import { t, title } from "../../core/i18n.js";
 import { errorText } from "../../core/errors.js";
 import { icon } from "../../ui/icon.js";
 import { Notebook } from "../notebook.js";
@@ -95,13 +95,14 @@ export class Feed {
 
   entry(r) {
     const name = this.name(r);
-    const day = this.s.date && r[this.s.date.source]?.[this.s.date.id];
+    // Every date the record has, named: «Дата урока 29 декабря».
+    const days = this.s.dates.filter((f) => r[f.source]?.[f.id]).map((f) => `${title(f.title)} ${dayText(r[f.source][f.id], this.app.ctx.lang)}`);
     const path = recordPath(this.store, this.collId, r.id);
     const head = el(
       "header",
       { class: "nb-entry-head" },
       el("h3", { class: "nb-entry-title" }, name),
-      day ? el("span", { class: "text-muted nb-entry-day" }, dayText(day, this.app.ctx.lang)) : null,
+      days.length ? el("span", { class: "text-muted nb-entry-day" }, days.join(" · ")) : null,
       path ? el("a", { class: "nb-entry-link", href: path, title: t("nb_record_page") }, icon("external"), t("nb_record_page")) : null,
     );
     const node = el("article", { class: "nb-entry", id: `nb-${r.id}`, dataset: { id: r.id } }, head);

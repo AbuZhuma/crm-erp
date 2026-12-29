@@ -15,8 +15,8 @@ export function notebookSettings(store, block, view) {
   const sortOf = block.sort ?? view.sort ?? null;
   const first = store.titleField(block.collection);
   const sort = sortOf ? `${sortOf.dir === "desc" ? "-" : ""}${sortOf.field}` : first ? first.id : "created_at";
-  const date = fields.find((f) => f.type === "core.date") ?? null;
-  return { fields, text, by, sort, date, filters: block.filters ?? view.filters ?? [] };
+  const dates = fields.filter((f) => f.type === "core.date");
+  return { fields, text, by, sort, dates, filters: block.filters ?? view.filters ?? [] };
 }
 
 /** List API pairs of the block's own filters. */
