@@ -1,0 +1,7 @@
+id = "core.any_notebook"
+title = { ru = "Тетрадь", en = "Notebook" }
+kind = "core.notebook"
+# Any table with a long text and a choice field (docs/091): the block names which, or
+# the notebook field and «Раздел»-like choice are found by themselves.
+requires = ["*"]
+columns = []

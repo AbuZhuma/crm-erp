@@ -86,7 +86,7 @@ pub struct View {
     pub id: String,
     pub package: String,
     pub title: I18n,
-    /// The view kind, `core.table` or `core.cards`.
+    /// The view kind, one of `views::VIEW_KINDS`.
     pub view_kind: String,
     pub requires: String,
     pub columns: Vec<String>,

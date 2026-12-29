@@ -172,6 +172,8 @@ pub(crate) fn block_shows(b: &PageBlock, coll_id: &str, field: &str) -> bool {
                         .as_ref()
                         .is_some_and(|fs| fs.iter().any(|f| f.field == field))
                     || v.badge.as_deref() == Some(field)
+                    || v.text.as_deref() == Some(field)
+                    || v.group_by.as_deref() == Some(field)
                     || v.export
                         .as_ref()
                         .is_some_and(|x| x.columns.iter().any(|c| c == field))

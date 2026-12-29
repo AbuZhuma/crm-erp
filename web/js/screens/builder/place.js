@@ -25,7 +25,7 @@ export function roomFor(store, page, n = 1) {
 }
 
 /** Palette cards that become blocks of a page. */
-export const BLOCK_KINDS = new Set(["new-table", "table", "schema", "widget"]);
+export const BLOCK_KINDS = new Set(["new-table", "table", "schema", "widget", "notebook"]);
 
 /** Put a block at place `at` of `page` (the end by default); without a page, a new «Главная». */
 export async function put(b, page, at, block) {
@@ -52,6 +52,7 @@ export async function dropItem(b, item, page, at = null) {
   if (item.kind === "table") return showTable(b, b.store.collections.get(item.id), target, at);
   if (item.kind === "schema") return addReadyTable(b, item, target, at);
   if (item.kind === "widget") return (await import("./widgets.js")).addWidget(b, item.id, target, at);
+  if (item.kind === "notebook") return (await import("./notebook.js")).addNotebook(b, target, at, put);
   return null;
 }
 

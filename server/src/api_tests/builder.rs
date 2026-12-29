@@ -355,6 +355,6 @@ async fn compatible_details_say_why_not() {
     assert!(view.get("missing").is_none());
     let catalog = u.get("/catalog").await.ok();
     assert_eq!(catalog["views"][0]["kind"], "view");
-    assert_eq!(catalog["view_kinds"].as_array().unwrap().len(), 3);
+    assert_eq!(catalog["view_kinds"].as_array().unwrap().len(), 4);
     assert!(u.get("/catalog/notes.notes").await.ok()["wiki"]["ru"].is_string());
 }

@@ -32,7 +32,7 @@ function matches(b, text) {
 function content(b) {
   if (!b.items) return [el("p", { class: "text-muted" }, t("loading"))];
   if (b.items.error) return [el("p", { class: "message message-error" }, b.items.error)];
-  const parts = [tables(b), widgets(b)].filter(Boolean);
+  const parts = [tables(b), views(b), widgets(b)].filter(Boolean);
   return parts.length ? parts : [el("p", { class: "text-muted" }, t("nothing_found"))];
 }
 
@@ -50,6 +50,12 @@ function tables(b) {
   const readyGroup = ready.length ? group(b, "ready", t("pal_ready_tables"), ready.reduce((n, g) => n + g.items.length, 0), ready.map((g) => subgroup(b, g))) : null;
   if (!fresh.length && !off.length && !readyGroup) return null;
   return el("section", { class: "pal-part" }, el("h3", { class: "pal-part-head" }, t("collections")), el("ul", { class: "pal-items" }, fresh, off), readyGroup);
+}
+
+/** Views over a table of any section: the notebook (docs/091). */
+function views(b) {
+  if (!matches(b, t("pal_notebook"))) return null;
+  return el("section", { class: "pal-part" }, el("h3", { class: "pal-part-head" }, t("pal_views")), el("ul", { class: "pal-items" }, card(b, { kind: "notebook", id: "notebook" }, t("pal_notebook"), "book", t("pal_notebook_hint"))));
 }
 
 function widgets(b) {

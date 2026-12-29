@@ -16,6 +16,7 @@ import { META } from "../table-state.js";
 import { setBlock } from "./ops.js";
 import { PageTabs } from "./page-tabs.js";
 import { viewIcon, widgetIcon } from "./names.js";
+import { notebookSettings } from "../notebook-view/settings.js";
 import { BLOCK_KINDS, copyBlock, dropBlock, dropItem, removeBlock } from "./place.js";
 import { isWidget, widgetOf } from "../../core/blocks.js";
 
@@ -117,10 +118,10 @@ export class Canvas {
     const columns = (listed.length ? listed : fields.map((f) => f.id)).map(label);
     const filters = (block.filters ?? view?.filters ?? []).length;
     const form = block.groups ? t("form_block") : block.form ? title(store.packageForms.get(block.form)?.title) || store.forms.get(block.form)?.name : null;
-    const facts = [filters ? t("block_filters_n", { n: filters }) : null, form ? t("block_form", { name: form }) : null].filter(Boolean);
+    const facts = [notebookFact(store, block, view), filters ? t("block_filters_n", { n: filters }) : null, form ? t("block_form", { name: form }) : null].filter(Boolean);
     return {
       icon: viewIcon(view),
-      name: coll?.name ?? block.collection,
+      name: coll.section_id === this.b.id ? coll.name : `${coll.name} · ${store.sections.get(coll.section_id)?.name ?? t("section_hidden")}`,
       kind: title(view?.title) || block.view,
       body: el(
         "div",
@@ -251,4 +252,11 @@ export class Canvas {
     if (p.type === "block") return dropBlock(this.b, p.page, p.n, page, hint.at);
     return dropItem(this.b, p.item, page, hint.at);
   }
+}
+
+/** What a notebook block shows: its text, by which choice. */
+function notebookFact(store, block, view) {
+  if (view?.view_kind !== "core.notebook") return null;
+  const s = notebookSettings(store, block, view);
+  return s ? t("nb_facts", { text: title(s.text.title), by: title(s.by.title) }) : t("nb_needs");
 }

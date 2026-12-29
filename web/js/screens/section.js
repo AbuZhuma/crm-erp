@@ -114,6 +114,7 @@ export class SectionScreen {
     this.pageId = page.id;
     // A changed page (new revision) is drawn again; the same one keeps its tables.
     if (this.view?.page !== page) this.show(new PageView(this.app, page, { onOpen: (row, b, field) => this.openRecord(row.id, b.collId, field), onNew: (b, start) => this.newRecord(b.collId, start) }));
+    else this.view.update(query);
     // A record a widget opened may be of a table no block shows: `c` says which.
     const asked = query.get("record") && query.get("c");
     this.current = (asked && this.store.collections.has(asked) ? asked : null) ?? this.view.active?.collId ?? this.view.blocks[0]?.collId ?? null;

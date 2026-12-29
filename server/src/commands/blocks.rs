@@ -10,7 +10,9 @@ use crate::db::forms;
 use crate::error::ApiError;
 use crate::fields::{Field, Title};
 use crate::packages::Registry;
-use crate::views::{Block, ExportFormat, Fields, Group, PageBlock, FORM_KIND, MAX_BLOCKS};
+use crate::views::{
+    Block, ExportFormat, Fields, Group, PageBlock, FORM_KIND, MAX_BLOCKS, NOTEBOOK_KIND,
+};
 
 pub(super) fn bad(field: String, message: impl Into<String>) -> ApiError {
     ApiError::invalid("invalid_block", message).field(field)
@@ -71,8 +73,10 @@ fn check_view(
         .views
         .get(&b.view)
         .ok_or_else(|| bad(at("view"), format!("no view `{}`", b.view)))?;
+    let notebook = view.view_kind == NOTEBOOK_KIND;
+    // A notebook may gather the texts of a table of another section (docs/091).
     let coll = collections::get(conn, ws_id, &b.collection)?
-        .filter(|c| c.section_id == section_id)
+        .filter(|c| notebook || c.section_id == section_id)
         .ok_or_else(|| bad(at("collection"), "no such collection in this section"))?;
     if !reg.fits_collection(&coll, &view.requires) {
         return Err(bad(
@@ -101,7 +105,21 @@ fn check_view(
     if b.badge.is_some() && view.view_kind != "core.cards" {
         return Err(bad(at("badge"), "a badge is for cards"));
     }
+    if !notebook && (b.text.is_some() || b.group_by.is_some()) {
+        return Err(bad(
+            format!("blocks.{n}"),
+            "`text` and `group_by` are for a notebook",
+        ));
+    }
     let fields = collection_fields(reg, &coll)?;
+    if let Some(text) = &b.text {
+        fields.check_text(text).map_err(|m| bad(at("text"), m))?;
+    }
+    if let Some(by) = &b.group_by {
+        fields
+            .check_group_by(by)
+            .map_err(|m| bad(at("group_by"), m))?;
+    }
     fields
         .check_block(b)
         .map_err(|m| bad(format!("blocks.{n}"), m))?;

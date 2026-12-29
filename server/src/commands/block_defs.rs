@@ -6,7 +6,7 @@ use crate::metrics::def::{MetricDef, MetricSpec, FIELD_SERIES};
 use crate::metrics::widget::{WidgetBlock, WidgetDef, WidgetSpec};
 use crate::packages::registry::package_of;
 use crate::packages::Registry;
-use crate::views::{Block, PageBlock, FORM_KIND};
+use crate::views::{Block, PageBlock, FORM_KIND, NOTEBOOK_KIND};
 
 const CORE: &str = "core";
 
@@ -65,6 +65,7 @@ fn core_view(view_kind: &str) -> Option<&'static str> {
         "core.table" => Some("core.any_table"),
         "core.cards" => Some("core.any_cards"),
         FORM_KIND => Some("core.any_form"),
+        NOTEBOOK_KIND => Some("core.any_notebook"),
         _ => None,
     }
 }

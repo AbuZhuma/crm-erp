@@ -85,7 +85,7 @@ pub struct RoleFile {
 pub struct ViewFile {
     pub id: String,
     pub title: I18n,
-    /// A view kind: `core.table`, `core.cards`.
+    /// A view kind, one of `views::VIEW_KINDS`.
     pub kind: String,
     /// The one schema or interface whose records it shows.
     pub requires: Vec<String>,

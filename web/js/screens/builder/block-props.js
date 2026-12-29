@@ -10,6 +10,7 @@ import { openColumns } from "../columns.js";
 import { askFilter, rawChips, rawFilter } from "../filters.js";
 import { setBlock } from "./ops.js";
 import { icon } from "../../ui/icon.js";
+import { notebookFields } from "./notebook.js";
 
 const DIRS = [
   { id: "asc", label: "sort_asc" },
@@ -24,6 +25,7 @@ function patched(block, patch) {
 }
 
 const isForm = (view) => view?.view_kind === "core.form";
+const isNotebook = (view) => view?.view_kind === "core.notebook";
 
 const KEPT_FORM = "@block";
 
@@ -48,7 +50,7 @@ export function viewSettings(b, page, n) {
 
   const views = [...store.views.values()].filter((v) => coll && store.fits(coll.schema, v.requires));
   const kindName = (v) => t(`kind_${v.view_kind.replace("core.", "")}`);
-  const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: kindName(v) })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save(isForm(store.views.get(id)) ? { view: id, columns: undefined, sort: undefined, filters: undefined } : { view: id }) });
+  const viewSelect = new Select({ options: views.map((v) => ({ id: v.id, label: title(v.title), hint: kindName(v) })), value: block.view, label: t("kind_view"), allowClear: false, onChange: (id) => save(changeView(store.views.get(id), id)) });
   const packageForms = [...store.packageForms.values()].filter((f) => coll && store.fits(coll.schema, f.requires));
   // The form a block keeps (docs/070) stays chosen until another is picked.
   const kept = block.groups ? [{ id: KEPT_FORM, label: t("form_block") }] : [];
@@ -59,8 +61,17 @@ export function viewSettings(b, page, n) {
     field(t("kind_view"), viewSelect.node),
     field(t("kind_form"), formSelect.node),
     // A form shows no records, so it has nothing to sort or filter (docs/056).
-    ...(view && coll && !isForm(view) ? [columnsSetting(block, view, fields, save, own), sortSetting(block, view, fields, save, own), filtersSetting(block, view, fields, save, own, app.ctx)] : []),
+    ...(isNotebook(view) && coll ? [...notebookFields(store, block, save), sortSetting(block, view, fields, save, own), filtersSetting(block, view, fields, save, own, app.ctx)] : []),
+    ...(view && coll && !isForm(view) && !isNotebook(view) ? [columnsSetting(block, view, fields, save, own), sortSetting(block, view, fields, save, own), filtersSetting(block, view, fields, save, own, app.ctx)] : []),
   ];
+}
+
+/** A block turned into another view: a form keeps no list settings, only a notebook keeps its text and parts. */
+function changeView(view, id) {
+  const next = { view: id };
+  if (!isNotebook(view)) Object.assign(next, { text: undefined, group_by: undefined });
+  if (isForm(view)) Object.assign(next, { columns: undefined, sort: undefined, filters: undefined });
+  return next;
 }
 
 const labelOf = (fields) => (id) => {

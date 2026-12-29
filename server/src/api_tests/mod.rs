@@ -28,6 +28,7 @@ mod market_system;
 mod members;
 mod metrics;
 mod notebook;
+mod notebook_blocks;
 mod offline;
 mod own_interfaces;
 mod own_pages;

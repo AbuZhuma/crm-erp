@@ -201,7 +201,9 @@ fn first_of_page(
     let found = page.blocks.iter().enumerate().find_map(|(n, b)| {
         let b = b.view()?;
         let view = env.reg.views.get(&b.view)?;
-        readable(&b.collection).then_some((n, b, view))
+        // A form and a notebook do not open with a page of the list.
+        let listed = matches!(view.view_kind.as_str(), "core.table" | "core.cards");
+        (listed && readable(&b.collection)).then_some((n, b, view))
     });
     let Some((n, block, view)) = found else {
         return Ok(None);

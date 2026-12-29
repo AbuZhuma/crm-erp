@@ -8,11 +8,14 @@ use crate::fields::{relative, Field, Op, Title};
 
 /// Kinds of views the code can draw. A view file picks one; a package with code adds its
 /// own here, like field types.
-pub const VIEW_KINDS: &[&str] = &["core.table", "core.cards", FORM_KIND];
+pub const VIEW_KINDS: &[&str] = &["core.table", "core.cards", FORM_KIND, NOTEBOOK_KIND];
 
 /// A view kind that shows no records: a form that adds one (docs/056). Its block names no
 /// columns, sort or filters; the form it shows is the block's `form`.
 pub const FORM_KIND: &str = "core.form";
+/// A view kind that shows one long text of every record one after another, parted by a
+/// choice field (docs/091). Its block may show a table of another section.
+pub const NOTEBOOK_KIND: &str = "core.notebook";
 pub const MAX_COLUMNS: usize = 60;
 pub const MAX_FILTERS: usize = 20;
 pub const MAX_GROUPS: usize = 20;
@@ -75,6 +78,12 @@ pub struct Block {
     pub export: Option<ExportFormat>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub groups: Option<Vec<Group>>,
+    /// A notebook only: the long text it shows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// A notebook only: the choice field it is parted by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_by: Option<String>,
 }
 
 /// A block of a page: a view over a collection, or a widget (docs/023). A widget block
@@ -245,6 +254,24 @@ impl Fields {
             Some(f) if f.def.type_id == "core.choice" => Ok(()),
             Some(_) => Err(format!("badge `{id}` must be a choice field")),
             None => Err(format!("badge: unknown field `{id}`")),
+        }
+    }
+
+    /// The long text a notebook shows.
+    pub fn check_text(&self, id: &str) -> Result<(), String> {
+        match self.get(id) {
+            Some(f) if f.def.type_id == "core.long_text" => Ok(()),
+            Some(_) => Err(format!("text `{id}` must be a long text")),
+            None => Err(format!("text: unknown field `{id}`")),
+        }
+    }
+
+    /// The field a notebook is parted by.
+    pub fn check_group_by(&self, id: &str) -> Result<(), String> {
+        match self.get(id) {
+            Some(f) if f.def.type_id == "core.choice" => Ok(()),
+            Some(_) => Err(format!("group_by `{id}` must be a choice field")),
+            None => Err(format!("group_by: unknown field `{id}`")),
         }
     }
 

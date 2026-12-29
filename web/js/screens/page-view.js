@@ -13,10 +13,14 @@ import { WidgetBlock } from "./widget-block.js";
 import { FormBlock } from "./form-block.js";
 import { formOf, isWidget, viewOf, widgetOf } from "../core/blocks.js";
 
-/** The block's heading: the table, and the view's name only when it says more than the table's: not «Темы Темы». */
-function blockHead(view, coll) {
+/**
+ * The block's heading: the table, with its section when it is another's (a notebook,
+ * docs/091), and the view's name only when it says more than the table's: not «Темы Темы».
+ */
+function blockHead(view, coll, store = null, sectionId = null) {
   const viewName = title(view.title);
-  return el("header", { class: "page-block-head" }, el("h2", { class: "page-block-title" }, coll.name), viewName && viewName !== coll.name ? el("span", { class: "text-muted" }, viewName) : null);
+  const other = store && coll.section_id !== sectionId ? store.sections.get(coll.section_id)?.name : null;
+  return el("header", { class: "page-block-head" }, el("h2", { class: "page-block-title" }, other ? `${coll.name} · ${other}` : coll.name), viewName && viewName !== coll.name ? el("span", { class: "text-muted" }, viewName) : null);
 }
 
 export class PageView {
@@ -28,14 +32,15 @@ export class PageView {
     this.blocks = [];
     this.widgets = [];
     this.forms = [];
+    this.notebooks = [];
     this.active = null;
     this.node = el("div", { class: "page-blocks" });
     this.range = null;
     const counts = page.blocks.some((b) => isWidget(b) && countsDays(widgetOf(app.store, b)));
     this.ranged = counts ? this.rangeBar() : null;
     page.blocks.forEach((b, n) => (isWidget(b) ? this.addWidget(b, n, onOpen, onNew) : this.add(b, n, onOpen, onNew)));
-    this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length && !this.forms.length);
-    if (!this.blocks.length && !this.widgets.length && !this.forms.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
+    this.node.classList.toggle("is-single", this.blocks.length === 1 && !this.widgets.length && !this.forms.length && !this.notebooks.length);
+    if (!this.blocks.length && !this.widgets.length && !this.forms.length && !this.notebooks.length) fill(this.node, el("div", { class: "empty-state" }, el("h2", {}, t("page_empty")), el("p", { class: "text-muted" }, t("page_empty_text"))));
   }
 
   /** A block whose view or collection the person cannot see is left out quietly. */
@@ -45,6 +50,7 @@ export class PageView {
     const coll = store.collections.get(b.collection);
     if (!view || !coll || !store.canCollection("records.read", coll.id)) return;
     if (view.view_kind === "core.form") return this.addForm(b, view, coll);
+    if (view.view_kind === "core.notebook") return this.addNotebook(b, n, view, coll, onNew);
     const block = { n, collId: coll.id, form: formOf(b) };
     const use = () => (this.active = block);
     block.view = new CollectionView(this.app, coll.id, {
@@ -68,6 +74,34 @@ export class PageView {
     const form = new FormBlock(this.app, coll.id, formOf(b));
     this.node.append(el("section", { class: "page-block page-block-form" }, blockHead(view, coll), form.node));
     this.forms.push(form);
+  }
+
+  /**
+   * A notebook (docs/091), its module loaded with it. An open part takes the page: the
+   * other blocks step aside until it is closed.
+   */
+  addNotebook(b, n, view, coll, onNew) {
+    const section = el("section", { class: "page-block page-block-notebook" }, blockHead(view, coll, this.app.store, this.page.section_id));
+    const holder = { collId: coll.id, form: formOf(b), block: null };
+    this.node.append(section);
+    this.notebooks.push(holder);
+    import("./notebook-view/index.js").then(({ NotebookBlock }) => {
+      if (this.gone) return;
+      holder.block = new NotebookBlock(this.app, b, n, view, {
+        onNew: (start) => onNew({ n, collId: coll.id, form: formOf(b) }, start),
+        onOpen: (open) => {
+          section.classList.toggle("is-open", open);
+          this.node.classList.toggle("is-reading", this.node.querySelector(".page-block-notebook.is-open") !== null);
+        },
+      });
+      section.append(holder.block.node);
+      holder.block.update(new URLSearchParams(location.search));
+    });
+  }
+
+  /** The address changed: a notebook may open or close a part. */
+  update(query) {
+    for (const nb of this.notebooks) nb.block?.update(query);
   }
 
   /** A widget; its records open in the panel like those of a table on the page. */
@@ -117,7 +151,7 @@ export class PageView {
 
   /** The form the panel shows records of a collection with. */
   formFor(collId) {
-    return this.blockFor(collId)?.form ?? null;
+    return this.blockFor(collId)?.form ?? this.notebooks.find((nb) => nb.collId === collId)?.form ?? null;
   }
 
   markOpen(id) {
@@ -129,6 +163,8 @@ export class PageView {
   }
 
   destroy() {
+    this.gone = true;
+    for (const nb of this.notebooks) nb.block?.destroy();
     for (const b of this.blocks) b.view.destroy();
     for (const f of this.forms) f.destroy();
     for (const w of this.widgets) w.destroy();
