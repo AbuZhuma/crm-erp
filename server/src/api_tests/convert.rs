@@ -374,3 +374,37 @@ fn check_without_dry(check: &Json) -> Json {
     c["dry"] = json!(false);
     c
 }
+
+/// At start the server moves the workspaces left on packages by itself, archived ones too.
+#[tokio::test]
+async fn workspaces_left_move_at_start() {
+    let app = TestApp::new("convert-left").await;
+    let a = app.user("AZ-00000001").await;
+    let mut made = Vec::new();
+    for name in ["Живое", "Архив"] {
+        let body = json!({ "name": name, "template": "study.ort_ielts" });
+        made.push(id(&a.post("/workspaces", body).await.ok()));
+    }
+    let colls = collections(&a, &made[0]).await;
+    let things = colls.iter().find(|c| c["name"] == "Важные дела").unwrap();
+    add(&a, &made[0], &id(things), json!({ "title": "Паспорт" })).await;
+    a.post(&format!("/workspaces/{}/archive", made[1]), json!({}))
+        .await
+        .ok();
+    let before = seen(&a, &made[0]).await;
+
+    let left = || crate::commands::convert::convert_left(&app.state.db, &app.state.registry);
+    assert_eq!(left().await.unwrap(), (2, 0));
+    left_the_packages(&a, &made[0]).await;
+    same(
+        &before,
+        &seen(&a, &made[0]).await,
+        "the live one reads the same",
+    );
+
+    a.post(&format!("/workspaces/{}/restore", made[1]), json!({}))
+        .await
+        .ok();
+    left_the_packages(&a, &made[1]).await;
+    assert_eq!(left().await.unwrap(), (0, 0), "nothing is left");
+}

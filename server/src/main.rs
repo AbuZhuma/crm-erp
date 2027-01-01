@@ -59,6 +59,7 @@ async fn main() -> anyhow::Result<()> {
         registry.schemas.len(),
         started.elapsed().as_millis()
     );
+    commands::convert::convert_left(&db, &registry).await?;
     let bind = config.bind.clone();
     let state = AppState::new(config, db, registry)?;
     // Uploads never attached, left from before a restart (docs/034).

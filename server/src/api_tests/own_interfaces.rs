@@ -177,7 +177,7 @@ async fn own_tables_make_a_section_of_the_day_plan() {
             assert_eq!(r.status, 201, "{}", r.body);
         }
     };
-    let today = chrono::Utc::now().date_naive();
+    let today = crate::testkit::today();
     let d = |n: i64| (today + chrono::Duration::days(n)).to_string();
     let periods = declare(table(&u, &ws, &sec, "Недели").await, "core.period").await;
     let lessons = table(&u, &ws, &sec, "Уроки").await;

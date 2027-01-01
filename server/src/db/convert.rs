@@ -180,3 +180,15 @@ pub fn package_roles(conn: &Connection, workspace_id: &str) -> Result<Vec<String
     let rows = stmt.query_map([workspace_id], |r| r.get(0))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
+
+/// Workspaces with a table still made from a package schema, or a section that still
+/// names its package template.
+pub fn on_packages(conn: &Connection) -> Result<Vec<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT workspace_id FROM collections WHERE own IS NULL
+         UNION SELECT workspace_id FROM sections WHERE template_id IS NOT NULL
+         ORDER BY 1",
+    )?;
+    let rows = stmt.query_map([], |r| r.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}

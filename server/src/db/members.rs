@@ -109,6 +109,17 @@ pub fn find_by_user(
         .optional()?)
 }
 
+/// The member ID of the workspace's owner.
+pub fn owner(conn: &Connection, workspace_id: &str) -> Result<String> {
+    Ok(conn.query_row(
+        "SELECT m.id FROM members m JOIN workspaces w
+           ON w.id = m.workspace_id AND w.owner_user_id = m.user_id
+         WHERE w.id = ?1",
+        [workspace_id],
+        |r| r.get(0),
+    )?)
+}
+
 pub fn list(conn: &Connection, workspace_id: &str, now: i64) -> Result<Vec<Member>> {
     let mut stmt = conn.prepare_cached(&format!(
         "SELECT {COLS} {FROM} WHERE m.workspace_id = ?1 ORDER BY m.joined_at, m.id"

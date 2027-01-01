@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 mod blocks;
+mod left;
 mod logic;
 mod plan;
 mod tables;
@@ -21,6 +22,7 @@ use crate::access::Scope;
 use crate::db::{self, collections, convert as sql, pages, rules as db_rules};
 use crate::error::ApiError;
 use crate::packages::Registry;
+pub use left::convert_left;
 use plan::Plan;
 
 #[derive(Deserialize)]

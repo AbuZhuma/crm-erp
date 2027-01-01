@@ -187,7 +187,14 @@ async fn the_day_plan_has_a_group_per_direction() {
         )
         .await
         .ok();
-    assert_eq!(fin["closed"]["record"]["fields"]["closed_on"], d(0));
+    // The day work began: right after midnight that is yesterday.
+    let began = (Utc::now() - Duration::minutes(30))
+        .with_timezone(&chrono_tz::Asia::Bishkek)
+        .date_naive();
+    assert_eq!(
+        fin["closed"]["record"]["fields"]["closed_on"],
+        began.to_string()
+    );
     let plan = a.get(&format!("/workspaces/{ws}/course/day")).await.ok();
     let ort = group(&plan, &c.section("ОРТ"));
     let om1_row = &ort["lessons"][0];
