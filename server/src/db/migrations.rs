@@ -15,11 +15,11 @@ mod code;
 const MIGRATIONS: &[&str] = &[
     // 1: accounts known to this service and their browser sessions.
     "CREATE TABLE users (
-         public_id TEXT PRIMARY KEY,           -- ecosystem ID from abuzhuma: AZ-XXXXXXXX
-         username TEXT NOT NULL,               -- copy, refreshed at every sign-in
+         public_id TEXT PRIMARY KEY,           -- U-XXXXXXXX; AZ-XXXXXXXX from before docs/051
+         username TEXT NOT NULL,               -- the login (docs/051)
          timezone TEXT NOT NULL,               -- IANA name
          lang TEXT,                            -- NULL: chosen by the browser
-         account_created_at TEXT NOT NULL,     -- when the abuzhuma account was made
+         account_created_at TEXT NOT NULL,     -- when the account was made
          first_seen_at INTEGER NOT NULL,       -- ms UTC
          last_login_at INTEGER NOT NULL
      ) STRICT;
@@ -398,6 +398,47 @@ const MIGRATIONS: &[&str] = &[
     // paused before, which the session does not count.
     "ALTER TABLE stopwatches ADD COLUMN paused_at INTEGER;
      ALTER TABLE stopwatches ADD COLUMN paused_ms INTEGER NOT NULL DEFAULT 0;",
+    // 19: own accounts (docs/051). `username` is the login; accounts that came from
+    // abuzhuma keep theirs and have no password until a reset link sets one.
+    "ALTER TABLE users ADD COLUMN display_name TEXT;
+     ALTER TABLE users ADD COLUMN password_hash TEXT;      -- Argon2id PHC string
+     ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;
+     ALTER TABLE users ADD COLUMN blocked_at INTEGER;
+     ALTER TABLE users ADD COLUMN password_changed_at INTEGER;
+     CREATE UNIQUE INDEX users_login ON users(lower(username));
+     -- One-time links: an invitation into a workspace, or a new password.
+     CREATE TABLE auth_links (
+         id TEXT PRIMARY KEY,
+         code_hash TEXT NOT NULL UNIQUE,       -- SHA-256 of the code in the link
+         kind TEXT NOT NULL,                   -- invite | reset
+         user_id TEXT REFERENCES users(public_id),         -- reset: whose password
+         workspace_id TEXT REFERENCES workspaces(id),      -- invite: where to
+         roles TEXT NOT NULL DEFAULT '[]',     -- invite: JSON list of role IDs
+         positions TEXT NOT NULL DEFAULT '[]', -- invite: JSON list of position IDs
+         created_by TEXT,                      -- user ID; NULL: the server's command line
+         created_at INTEGER NOT NULL,
+         expires_at INTEGER NOT NULL,
+         used_at INTEGER,
+         used_by TEXT,
+         revoked_at INTEGER
+     ) STRICT;
+     CREATE INDEX auth_links_workspace ON auth_links(workspace_id) WHERE workspace_id IS NOT NULL;
+     CREATE INDEX auth_links_user ON auth_links(user_id) WHERE user_id IS NOT NULL;
+     -- Failed sign-ins and registrations, for the limits; old rows are dropped.
+     CREATE TABLE login_attempts (
+         key TEXT NOT NULL,                    -- login:<login>, ip:<address>, register:<address>
+         at INTEGER NOT NULL
+     ) STRICT;
+     CREATE INDEX login_attempts_key ON login_attempts(key, at);
+     CREATE INDEX login_attempts_at ON login_attempts(at);
+     -- What server administrators did to accounts.
+     CREATE TABLE admin_log (
+         id INTEGER PRIMARY KEY,
+         at INTEGER NOT NULL,
+         admin_id TEXT,                        -- NULL: the server's command line
+         action TEXT NOT NULL,
+         target_id TEXT NOT NULL
+     ) STRICT;",
 ];
 
 /// A migration written in code.

@@ -282,7 +282,7 @@ fn members_by_login(
         if !map.contains_key(&login_key(login)) {
             return Err(ApiError::invalid(
                 "member_not_found",
-                "No active member of the workspace has this abuzhuma login or ID.",
+                "No active member of the workspace has this login or ID.",
             )
             .field(f));
         }

@@ -1,6 +1,7 @@
 // Members of the workspace (`/w/{ws}/people`): who is in, who is invited, who left, with
 // their positions. Invite, set positions, revoke, remove, leave and hand over are in
-// member-dialogs.js; each button shows only to those whose rights allow it.
+// member-dialogs.js, invitation links in invite-links.js; each button shows only to
+// those whose rights allow it.
 
 import { el, fill } from "../../core/dom.js";
 import { t } from "../../core/i18n.js";
@@ -10,6 +11,7 @@ import { menuButton } from "../../ui/menu.js";
 import { tabs } from "../../ui/tabs.js";
 import { loadOrg, positionName, table } from "./org.js";
 import { inviteDialog, leaveDialog, positionsDialog, removeDialog, revokeInvitation, transferDialog } from "./member-dialogs.js";
+import { linkDialog, linksSection, loadLinks } from "./invite-links.js";
 import { icon } from "../../ui/icon.js";
 
 const GROUPS = {
@@ -50,7 +52,7 @@ export class MembersScreen {
 
   async load() {
     try {
-      this.org = await loadOrg(this.store);
+      [this.org, this.links] = await Promise.all([loadOrg(this.store), loadLinks(this.store)]);
       this.error = null;
       this.share();
     } catch (e) {
@@ -70,6 +72,7 @@ export class MembersScreen {
     fill(
       this.app.actions,
       live && this.org && !store.mine.owner ? el("button", { type: "button", class: "btn", onclick: () => leaveDialog(this.app, this.org) }, t("leave")) : null,
+      live && this.org && store.canWorkspace("members.invite") ? el("button", { type: "button", class: "btn", onclick: () => linkDialog(this.app, this.org, () => this.load()) }, icon("link"), t("invite_link")) : null,
       live && this.org && store.canWorkspace("members.invite") ? el("button", { type: "button", class: "btn btn-primary", onclick: () => inviteDialog(this.app, this.org, () => this.load()) }, icon("plus"), t("invite")) : null,
     );
   }
@@ -94,7 +97,8 @@ export class MembersScreen {
       at(m.status === "invited" ? m.invited_at : m.left_at ?? m.joined_at),
       { cls: "table-actions", node: this.menu(m) },
     ]);
-    fill(this.list, table([t("member"), t("status"), t("positions"), t("since"), ""], rows, this.q ? t("nothing_found") : t(`members_none_${this.group}`)));
+    const links = this.group === "invited" ? linksSection(this.app, this.org, this.links, () => this.load()) : null;
+    fill(this.list, table([t("member"), t("status"), t("positions"), t("since"), ""], rows, this.q ? t("nothing_found") : t(`members_none_${this.group}`)), links);
   }
 
   menu(m) {

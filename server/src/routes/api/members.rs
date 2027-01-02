@@ -1,4 +1,4 @@
-//! Members of a workspace and the caller's own invitations.
+//! Members of a workspace, invitation links (docs/051) and the caller's own invitations.
 
 use axum::{
     extract::{Path, State},
@@ -6,12 +6,8 @@ use axum::{
 };
 
 use super::{command, json, query, read, ApiCaller, Cmd, Empty};
-use crate::access::atoms::MEMBERS_INVITE;
-use crate::access::Scope;
-use crate::auth::accounts;
-use crate::commands::access::Need;
-use crate::commands::{members as cmd, read as q};
-use crate::error::{ApiError, ApiResult};
+use crate::commands::{invite_links, members as cmd, read as q};
+use crate::error::ApiResult;
 use crate::AppState;
 
 pub async fn list(
@@ -30,44 +26,62 @@ pub async fn get(
     query(&state, move |conn, env| q::member(conn, env, &c, &ws, &id)).await
 }
 
-/// Invite by abuzhuma username or ID. The account service is asked only for callers who
-/// may invite, so the method cannot be used to probe for accounts.
 pub async fn invite(
     State(state): State<AppState>,
     ApiCaller(c): ApiCaller,
     Path(ws): Path<String>,
     body: Cmd<cmd::InviteInput>,
 ) -> ApiResult {
-    let (env, check, ws_id) = (state.env(), c.clone(), ws.clone());
-    read(&state, move |conn| {
-        q::access(conn, &env, &check, &ws_id, Need::Write)?
-            .require(MEMBERS_INVITE, &Scope::Workspace)
-    })
-    .await?;
-    let wanted = body.body.user.trim().to_string();
-    let who = accounts::lookup_user(&state.http, &state.config, &wanted)
-        .await
-        .map_err(|e| {
-            tracing::warn!("{e:#}");
-            ApiError::new(
-                StatusCode::BAD_GATEWAY,
-                "accounts_unavailable",
-                "The account service did not answer; try again later.",
-            )
-        })?
-        .ok_or_else(|| {
-            ApiError::invalid(
-                "unknown_user",
-                "No abuzhuma account with this username or ID.",
-            )
-            .field("user")
-        })?;
     command(
         &state,
         &c,
         body.key,
         StatusCode::CREATED,
-        move |tx, j, env, c| cmd::invite(tx, j, env, c, &ws, body.body, &who),
+        move |tx, j, env, c| cmd::invite(tx, j, env, c, &ws, body.body),
+    )
+    .await
+}
+
+pub async fn links(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+) -> ApiResult {
+    query(&state, move |conn, env| {
+        invite_links::list(conn, env, &c, &ws)
+    })
+    .await
+}
+
+pub async fn create_link(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path(ws): Path<String>,
+    body: Cmd<invite_links::CreateInput>,
+) -> ApiResult {
+    let public_url = state.config.public_url.clone();
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::CREATED,
+        move |tx, j, env, c| invite_links::create(tx, j, env, c, &ws, body.body, &public_url),
+    )
+    .await
+}
+
+pub async fn revoke_link(
+    State(state): State<AppState>,
+    ApiCaller(c): ApiCaller,
+    Path((ws, id)): Path<(String, String)>,
+    body: Cmd<Empty>,
+) -> ApiResult {
+    command(
+        &state,
+        &c,
+        body.key,
+        StatusCode::OK,
+        move |tx, j, env, c| invite_links::revoke(tx, j, env, c, &ws, &id),
     )
     .await
 }

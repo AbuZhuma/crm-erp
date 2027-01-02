@@ -1,0 +1,22 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ t.auth_reset_title }}{% endblock %}
+{% block heading %}{{ t.auth_reset_title }}{% endblock %}
+{% block content %}
+<p>{{ t.auth_reset_for }} <b>{{ account }}</b></p>
+{%- if let Some(e) = error %}
+<p class="message message-error" role="alert">{{ e }}</p>
+{%- endif %}
+<form method="post" action="/auth/reset/{{ code }}" class="form">
+  <input type="text" name="login" value="{{ account }}" autocomplete="username" hidden>
+  <label class="field">
+    <span class="field-label">{{ t.auth_password }}</span>
+    <input class="input" type="password" name="password" required minlength="10" maxlength="200" autocomplete="new-password" autofocus>
+    <span class="text-muted">{{ t.auth_password_hint }}</span>
+  </label>
+  <label class="field">
+    <span class="field-label">{{ t.auth_password_repeat }}</span>
+    <input class="input" type="password" name="password2" required minlength="10" maxlength="200" autocomplete="new-password">
+  </label>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.auth_reset_button }}</button></div>
+</form>
+{% endblock %}

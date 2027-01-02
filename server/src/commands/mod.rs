@@ -41,6 +41,7 @@ pub mod flashcards;
 pub mod forms;
 pub mod goals;
 pub mod grants;
+pub mod invite_links;
 mod journal;
 mod leaving;
 pub mod list;

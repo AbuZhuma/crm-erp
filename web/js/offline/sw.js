@@ -54,7 +54,7 @@ self.addEventListener("fetch", (e) => {
   const path = url.pathname;
   if (path.startsWith(`/static/`) || path.startsWith(`/ui/`)) return e.respondWith(fixed(req, path));
   if (req.mode === "navigate") {
-    if (path === "/auth/signed-out") return e.respondWith(wipe().then(() => fetch(req)));
+    if (path === "/auth/login" && url.searchParams.has("out")) return e.respondWith(wipe().then(() => fetch(req)));
     if (path === "/" || path.startsWith("/w/")) return e.respondWith(page(req, path));
     return;
   }

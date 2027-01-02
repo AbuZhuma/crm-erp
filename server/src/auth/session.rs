@@ -1,13 +1,10 @@
-//! Cookies of this service: the session (`crm_sid`) and the short-lived sign-in state
-//! (`crm_signin`). Names differ from abuzhuma's, so both can run on localhost side by side.
+//! The session cookie of this service (`crm_sid`). Only the hash of its token is stored.
 
 use axum::http::{header, HeaderMap, HeaderValue};
 use sha2::{Digest, Sha256};
 
 pub const SESSION_COOKIE: &str = "crm_sid";
 pub const SESSION_DAYS: i64 = 180;
-const SIGNIN_COOKIE: &str = "crm_signin";
-const SIGNIN_MAX_AGE_SECS: u32 = 600;
 
 /// A random token for a cookie, and its hash for the database.
 pub fn new_token() -> (String, String) {
@@ -64,43 +61,9 @@ pub fn clear_session_cookie() -> HeaderValue {
     ))
 }
 
-/// Sign-in in progress: the `state` sent to the account service and the page to return to.
-/// `SameSite=Lax` is enough: the browser comes back by a top-level navigation.
-pub fn set_signin_cookie(state: &str, next: &str, secure: bool) -> HeaderValue {
-    header_value(format!(
-        "{SIGNIN_COOKIE}={state}.{}; Path=/auth; HttpOnly; SameSite=Lax; Max-Age={SIGNIN_MAX_AGE_SECS}{}",
-        hex::encode(next),
-        secure_flag(secure)
-    ))
-}
-
-pub fn clear_signin_cookie() -> HeaderValue {
-    header_value(format!(
-        "{SIGNIN_COOKIE}=; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=0"
-    ))
-}
-
-/// (state, next page) of the sign-in in progress.
-pub fn signin_state(headers: &HeaderMap) -> Option<(String, String)> {
-    let (state, next) = cookie(headers, SIGNIN_COOKIE)?.split_once('.')?;
-    let next = String::from_utf8(hex::decode(next).ok()?).ok()?;
-    Some((state.to_string(), next))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn signin_state_round_trip() {
-        let set = set_signin_cookie("abc", "/profile?x=1&y=ж", true);
-        let value = set.to_str().unwrap().split(';').next().unwrap().to_string();
-        let mut headers = HeaderMap::new();
-        headers.insert(header::COOKIE, HeaderValue::from_str(&value).unwrap());
-        let (state, next) = signin_state(&headers).unwrap();
-        assert_eq!(state, "abc");
-        assert_eq!(next, "/profile?x=1&y=ж");
-    }
 
     #[test]
     fn tokens_hash_consistently() {

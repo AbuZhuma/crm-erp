@@ -14,10 +14,11 @@ use crate::access::atoms::{ACCESS_MANAGE, MEMBERS_INVITE, MEMBERS_MANAGE};
 use crate::access::Scope;
 use crate::db::grants::{self, Assignment};
 use crate::db::members::{self, Member};
-use crate::db::users::{self, SignedIn};
+use crate::db::users;
 use crate::db::{self, new_id, positions, roles};
 use crate::error::ApiError;
 
+pub use super::invite_links::join;
 pub use super::leaving::{leave, remove, LeaveInput};
 
 /// Active members and open invitations together.
@@ -27,7 +28,7 @@ pub const MAX_PENDING: i64 = 100;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InviteInput {
-    /// abuzhuma username or public ID (`AZ-...`).
+    /// Login or user ID of an account of this server.
     pub user: String,
     /// Positions to hold once they accept (needs `members.manage`).
     #[serde(default)]
@@ -48,7 +49,11 @@ pub(super) fn find(conn: &Connection, a: &Access, id: &str) -> Result<Member, Ap
     members::get(conn, &a.ws.id, id, db::now_ms())?.ok_or_else(|| ApiError::not_found("member"))
 }
 
-fn check_positions(conn: &Connection, ws: &str, list: &[String]) -> Result<Vec<String>, ApiError> {
+pub(super) fn check_positions(
+    conn: &Connection,
+    ws: &str,
+    list: &[String],
+) -> Result<Vec<String>, ApiError> {
     let mut out = Vec::new();
     for p in list {
         let live = positions::get(conn, ws, p)?.is_some_and(|x| x.archived_at.is_none());
@@ -80,6 +85,58 @@ pub fn check_role(conn: &Connection, env: &Env, ws: &str, role: &str) -> Result<
     }
 }
 
+/// May invite, and give these positions and roles on joining.
+pub(super) fn may_invite(
+    a: &Access,
+    positions: &[String],
+    roles: &[String],
+) -> Result<(), ApiError> {
+    a.require(MEMBERS_INVITE, &Scope::Workspace)?;
+    if !positions.is_empty() {
+        a.require(MEMBERS_MANAGE, &Scope::Workspace)?;
+    }
+    if !roles.is_empty() {
+        a.require(ACCESS_MANAGE, &Scope::Workspace)?;
+    }
+    Ok(())
+}
+
+/// No more members and open invitations than the limits allow.
+pub(super) fn check_room(conn: &Connection, ws_id: &str, now: i64) -> Result<(), ApiError> {
+    let (active, pending) = members::count_taken(conn, ws_id, now)?;
+    let links = db::auth_links::open_invite_count(conn, ws_id, now)?;
+    if active + pending + links >= MAX_MEMBERS || pending + links >= MAX_PENDING {
+        return Err(ApiError::conflict(
+            "limit_reached",
+            format!("At most {MAX_MEMBERS} members and {MAX_PENDING} open invitations."),
+        ));
+    }
+    Ok(())
+}
+
+/// Roles on the whole workspace for a member.
+pub(super) fn give_roles(
+    conn: &Connection,
+    ws_id: &str,
+    member_id: &str,
+    roles: &[String],
+    now: i64,
+) -> Result<(), ApiError> {
+    for role in roles {
+        let given = Assignment {
+            id: new_id(),
+            role: role.clone(),
+            subject: format!("member:{member_id}"),
+            scope: "workspace".into(),
+            created_at: now,
+        };
+        grants::insert_assignment(conn, ws_id, &given)?;
+    }
+    Ok(())
+}
+
+/// Invite an account of this server by its login or ID (docs/051). It is looked up only
+/// for callers who may invite, so the method cannot be used to probe for accounts.
 pub fn invite(
     conn: &Connection,
     j: &mut Journal,
@@ -87,18 +144,13 @@ pub fn invite(
     caller: &Caller,
     ws_id: &str,
     input: InviteInput,
-    who: &SignedIn,
 ) -> Result<Member, ApiError> {
     let a = access::workspace(conn, env, caller, ws_id, Need::Write)?;
-    a.require(MEMBERS_INVITE, &Scope::Workspace)?;
-    if !input.positions.is_empty() {
-        a.require(MEMBERS_MANAGE, &Scope::Workspace)?;
-    }
-    if !input.roles.is_empty() {
-        a.require(ACCESS_MANAGE, &Scope::Workspace)?;
-    }
+    may_invite(&a, &input.positions, &input.roles)?;
     let now = j.now;
-    users::remember(conn, who, &env.default_timezone)?;
+    let who = users::find(conn, &input.user)?.ok_or_else(|| {
+        ApiError::invalid("unknown_user", "No account with this login or ID.").field("user")
+    })?;
     if let Some(m) = members::find_by_user(conn, ws_id, &who.public_id, now)? {
         if m.is("active") || m.is("invited") {
             let code = if m.is("active") {
@@ -113,29 +165,14 @@ pub fn invite(
             .details(json!({ "member": m.id })));
         }
     }
-    let (active, pending) = members::count_taken(conn, ws_id, now)?;
-    if active + pending >= MAX_MEMBERS || pending >= MAX_PENDING {
-        return Err(ApiError::conflict(
-            "limit_reached",
-            format!("At most {MAX_MEMBERS} members and {MAX_PENDING} open invitations."),
-        ));
-    }
+    check_room(conn, ws_id, now)?;
     let positions = check_positions(conn, ws_id, &input.positions)?;
     for r in &input.roles {
         check_role(conn, env, ws_id, r).map_err(|e| e.field("roles"))?;
     }
     let id = members::invite(conn, &new_id(), ws_id, &who.public_id, &a.member_id, now)?;
     members::set_positions(conn, &id, &positions)?;
-    for role in &input.roles {
-        let given = Assignment {
-            id: new_id(),
-            role: role.clone(),
-            subject: format!("member:{id}"),
-            scope: "workspace".into(),
-            created_at: now,
-        };
-        grants::insert_assignment(conn, ws_id, &given)?;
-    }
+    give_roles(conn, ws_id, &id, &input.roles, now)?;
     db::access::bump(conn, ws_id)?;
     j.record(
         conn,

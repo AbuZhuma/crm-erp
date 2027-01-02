@@ -20,14 +20,15 @@ COOKIE = "s" * 64
 
 
 def sign_in():
-    """The user and a browser session straight in the stand database: no abuzhuma here."""
+    """The user, a server administrator, and a browser session straight in the stand
+    database: no password needed."""
     now = int(time.time() * 1000)
     db = sqlite3.connect(f"{DIR}/crm.db")
     db.execute(
         # Russian: sections get their names in the user's language, and records() looks
         # them up by name.
-        "INSERT OR IGNORE INTO users (public_id, username, timezone, lang, account_created_at, first_seen_at, last_login_at)"
-        " VALUES (?, 'stand', 'Asia/Bishkek', 'ru', '2026-01-01T00:00:00Z', ?, ?)",
+        "INSERT OR IGNORE INTO users (public_id, username, timezone, lang, account_created_at, first_seen_at, last_login_at, is_admin)"
+        " VALUES (?, 'stand', 'Asia/Bishkek', 'ru', '2026-01-01T00:00:00Z', ?, ?, 1)",
         (USER, now, now),
     )
     db.execute(

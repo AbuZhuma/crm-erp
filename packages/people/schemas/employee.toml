@@ -43,7 +43,7 @@ index = true
 [[fields]]
 id = "account"
 type = "core.text"
-title = { ru = "Логин abuzhuma", en = "abuzhuma login" }
+title = { ru = "Логин", en = "Login" }
 max_len = 100
 
 [[fields]]

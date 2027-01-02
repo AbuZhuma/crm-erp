@@ -6,6 +6,7 @@
 //! runtime. Every write runs in one `IMMEDIATE` transaction: all of it or nothing.
 
 pub mod access;
+pub mod auth_links;
 pub mod changes;
 pub mod collections;
 pub mod commands;

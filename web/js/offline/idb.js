@@ -1,4 +1,4 @@
-// IndexedDB of one person on this device (docs/019): `crm-<abuzhuma ID>`, so after a
+// IndexedDB of one person on this device (docs/019): `crm-<user ID>`, so after a
 // sign-in as someone else nothing of the previous person is read. Signing out wipes
 // every such database (the service worker does it, see sw.js).
 //

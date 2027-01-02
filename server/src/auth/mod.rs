@@ -1,15 +1,21 @@
-//! Who is making the request. This service has no accounts of its own: people sign in
-//! through abuzhuma (`accounts.rs`) and get a session of this service (`session.rs`).
+//! Who is making the request. Accounts are this service's own (docs/051): a login and a
+//! password (`local.rs`), a browser session (`session.rs`) or an API token (`caller.rs`).
 //!
 //! Handlers declare what they need by extractor:
 //! - [`PageUser`]: a page for signed-in people; others are sent to sign in and come back;
 //! - [`ApiCaller`]: an API call, by session or API token; others get `401` JSON.
 
-pub mod accounts;
+pub mod admin;
 pub mod caller;
+pub mod client_ip;
+pub mod limits;
+pub mod links;
+pub mod local;
+pub mod password;
 pub mod session;
 
 pub use caller::ApiCaller;
+pub use client_ip::ClientIp;
 
 use axum::{
     extract::{FromRequestParts, OriginalUri},

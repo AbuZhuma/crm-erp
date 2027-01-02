@@ -10,7 +10,7 @@ use axum::{
     Router,
 };
 use std::sync::Arc;
-use std::time::Duration;
+
 use tower::ServiceBuilder;
 use tower_http::{
     compression::CompressionLayer, services::ServeDir, set_header::SetResponseHeaderLayer,
@@ -42,8 +42,6 @@ pub struct AppState {
     /// Counted metrics (docs/023).
     pub metrics: Arc<crate::metrics::cache::Cache>,
     pub limiter: Arc<Limiter>,
-    /// HTTP client for calls to the account service.
-    pub http: reqwest::Client,
     /// Runs rules after the changes that set them off (docs/021).
     pub rules: Arc<crate::rules::Runner>,
     /// Scheduled rules, timed steps, retries.
@@ -52,10 +50,6 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(config: Config, db: Arc<Db>, registry: Arc<Registry>) -> anyhow::Result<Self> {
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .user_agent(concat!("crm/", env!("CARGO_PKG_VERSION")))
-            .build()?;
         let catalog = Arc::new(crate::catalog::build(&registry).to_string());
         let limiter = Arc::new(Limiter::new(config.rate_limit_per_minute));
         let events = Arc::new(Bus::new());
@@ -77,7 +71,6 @@ impl AppState {
             locks,
             metrics,
             limiter,
-            http,
             rules,
             jobs,
         })
@@ -144,10 +137,30 @@ pub fn router(state: AppState) -> Router {
             "/invitations/{id}/{answer}",
             post(routes::invitations::answer),
         )
-        .route("/auth/login", get(routes::auth::login))
-        .route("/auth/callback", get(routes::auth::callback))
+        .route("/profile/password", post(routes::profile::password))
+        .route("/profile/sessions", post(routes::profile::sessions))
+        .route(
+            "/auth/login",
+            get(routes::auth::login_page).post(routes::auth::login),
+        )
+        .route(
+            "/auth/register",
+            get(routes::auth::register_page).post(routes::auth::register),
+        )
+        .route(
+            "/auth/join/{code}",
+            get(routes::auth_links::join_page).post(routes::auth_links::join),
+        )
+        .route(
+            "/auth/reset/{code}",
+            get(routes::auth_links::reset_page).post(routes::auth_links::reset),
+        )
         .route("/auth/logout", post(routes::auth::logout))
-        .route("/auth/signed-out", get(routes::auth::signed_out))
+        .route(
+            "/admin/users",
+            get(routes::admin::show).post(routes::admin::create),
+        )
+        .route("/admin/users/{id}/{action}", post(routes::admin::act))
         .route("/lang/{code}", get(routes::pages::switch_lang))
         .route("/api/docs", get(routes::pages::api_docs))
         .route("/read/{ws}/{record}/{field}", get(routes::read::show))
@@ -198,8 +211,8 @@ pub fn router(state: AppState) -> Router {
 }
 
 /// Requests that change something must come from this service's own pages. Browsers send
-/// `Origin` with every such request; a foreign one (even another abuzhuma subdomain) is
-/// refused. Requests without `Origin` (API clients, curl) are not from a browser page.
+/// `Origin` with every such request; a foreign one (even another subdomain) is refused.
+/// Requests without `Origin` (API clients, curl) are not from a browser page.
 async fn same_origin_writes(State(state): State<AppState>, req: Request, next: Next) -> Response {
     let changes = !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
     let origin = req

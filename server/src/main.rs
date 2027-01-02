@@ -1,4 +1,4 @@
-//! crm.abuzhuma.com: a CRM/ERP builder. See `docs/` for the design.
+//! A CRM/ERP builder. See `docs/` for the design.
 
 mod access;
 #[cfg(test)]
@@ -6,6 +6,7 @@ mod api_tests;
 mod app;
 mod auth;
 mod catalog;
+mod cli;
 mod commands;
 mod config;
 mod db;
@@ -46,6 +47,10 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        return cli::run(&args).await;
+    }
     let started = std::time::Instant::now();
     let config = config::Config::from_env()?;
     let registry = packages::load(&config.packages_dir).map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -73,6 +78,8 @@ async fn main() -> anyhow::Result<()> {
 
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     tracing::info!("listening on http://{bind}");
+    // The peer's address, for the limits on signing in (docs/051).
+    let app = app.into_make_service_with_connect_info::<std::net::SocketAddr>();
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;

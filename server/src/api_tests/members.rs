@@ -28,6 +28,8 @@ async fn invitations_are_answered_revoked_and_expire() {
 
     let r = a.post(&members, json!({ "user": "nobody" })).await;
     assert_eq!((r.status.as_u16(), r.code()), (422, "unknown_user"));
+    // An account of this server, by its login or its ID in any case.
+    let b = app.user("AZ-00000002").await;
     let m = a.post(&members, json!({ "user": "az-00000002" })).await;
     assert_eq!(m.status, 201);
     let m = m.body;
@@ -37,7 +39,6 @@ async fn invitations_are_answered_revoked_and_expire() {
     assert_eq!((r.status.as_u16(), r.code()), (409, "already_invited"));
 
     // Until they accept, the workspace does not exist for them.
-    let b = app.user("AZ-00000002").await;
     assert_eq!(b.get(&format!("/workspaces/{ws}")).await.status, 404);
     let inv = b.get("/invitations").await.ok();
     assert_eq!(inv[0]["id"], m["id"]);

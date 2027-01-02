@@ -1,6 +1,8 @@
 //! Tests of the JSON API through the real router (docs/011, "checks").
 
 mod access;
+mod accounts;
+mod accounts_links;
 mod actions;
 mod analytics;
 mod builder;

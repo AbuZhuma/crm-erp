@@ -103,7 +103,7 @@ impl ApiError {
         )
     }
 
-    fn internal(e: anyhow::Error) -> Self {
+    pub fn internal(e: anyhow::Error) -> Self {
         tracing::error!("{e:#}");
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,

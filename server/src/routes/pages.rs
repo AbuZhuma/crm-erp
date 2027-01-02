@@ -57,11 +57,10 @@ pub async fn switch_lang(
         return Ok(Redirect::to(&next).into_response());
     };
     if let Some(user) = user {
-        let tz = user.timezone.clone();
         let id = user.public_id.clone();
         state
             .db
-            .write(move |c| users::save_settings(c, &id, &tz, Some(lang.code())))
+            .write(move |c| users::save_lang(c, &id, lang.code()))
             .await?;
     }
     let mut resp = Redirect::to(&next).into_response();

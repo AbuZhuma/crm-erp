@@ -45,7 +45,7 @@ pub fn add(doc: &mut Json) {
     paths["/workspaces/{ws}/leave"] = json!({ "post": op("workspaces.leave", TAG, "Leave the workspace; your records go to `records_to` or the owner", vec![ws(), key()], Some(reference("RecordsTo")), vec![ok("200", "You as a member", reference("Member"))]) });
     paths["/workspaces/{ws}/members"] = json!({
         "get": op("members.list", TAG, "Members you can see", vec![ws()], None, vec![ok("200", "Members", arr("Member"))]),
-        "post": op("members.invite", TAG, "Invite an abuzhuma user (members.invite)", vec![ws(), key()], Some(reference("InviteInput")), vec![ok("201", "The invited member", reference("Member"))]),
+        "post": op("members.invite", TAG, "Invite an account of this server by its login or ID (members.invite)", vec![ws(), key()], Some(reference("InviteInput")), vec![ok("201", "The invited member", reference("Member"))]),
     });
     paths["/workspaces/{ws}/members/{id}"] = json!({
         "get": op("members.get", TAG, "A member", vec![ws(), id("Member")], None, vec![ok("200", "The member", reference("Member"))]),
@@ -53,6 +53,11 @@ pub fn add(doc: &mut Json) {
     });
     paths["/workspaces/{ws}/members/{id}/revoke"] = json!({ "post": op("members.revoke", TAG, "Take back an invitation", vec![ws(), id("Member"), key()], None, vec![ok("200", "The member", reference("Member"))]) });
     paths["/workspaces/{ws}/members/{id}/remove"] = json!({ "post": op("members.remove", TAG, "Remove a member; their records go to `records_to` or you", vec![ws(), id("Member"), key()], Some(reference("RecordsTo")), vec![ok("200", "The member", reference("Member"))]) });
+    paths["/workspaces/{ws}/invite-links"] = json!({
+        "get": op("invite_links.list", TAG, "Open invitation links, without their addresses (members.invite)", vec![ws()], None, vec![ok("200", "Links", arr("InviteLink"))]),
+        "post": op("invite_links.create", TAG, "Make a one-time link to join, valid 7 days; its `url` is shown only now (members.invite; positions need members.manage, roles access.manage)", vec![ws(), key()], Some(reference("InviteLinkInput")), vec![ok("201", "The link with its `url`", reference("InviteLink"))]),
+    });
+    paths["/workspaces/{ws}/invite-links/{id}/revoke"] = json!({ "post": op("invite_links.revoke", TAG, "Revoke an open invitation link", vec![ws(), id("Invitation link"), key()], None, vec![ok("200", "Revoked", json!({ "type": "object" }))]) });
     paths["/invitations"] = json!({ "get": op("invitations.list", TAG, "Invitations waiting for you", vec![], None, vec![ok("200", "Invitations", arr("Invitation"))]) });
     for (verb, summary) in [("accept", "Join the workspace"), ("decline", "Decline")] {
         paths[format!("/invitations/{{id}}/{verb}")] = json!({ "post": op(&format!("invitations.{verb}"), TAG, summary, vec![id("Invitation"), key()], None, vec![ok("200", "You as a member", reference("Member"))]) });
@@ -138,7 +143,9 @@ pub fn schemas() -> Json {
             "owner": { "type": "boolean" }, "positions": strings(), "revision": int(),
             "invited_by": s_null(), "invited_at": time_null(), "joined_at": time(), "left_at": time_null(),
         }), &["id", "user", "status", "owner", "positions", "revision"]),
-        "InviteInput": object(json!({ "user": { "type": "string", "description": "abuzhuma username or public ID (AZ-...)" }, "positions": strings(), "roles": strings() }), &["user"]),
+        "InviteInput": object(json!({ "user": { "type": "string", "description": "Login or user ID of an account of this server" }, "positions": strings(), "roles": strings() }), &["user"]),
+        "InviteLinkInput": object(json!({ "positions": strings(), "roles": strings() }), &[]),
+        "InviteLink": object(json!({ "id": s(), "workspace_id": s(), "roles": strings(), "positions": strings(), "created_by": s_null(), "created_at": time(), "expires_at": time(), "url": { "type": "string", "description": "Only in the answer that made the link" } }), &["id", "roles", "positions", "created_at", "expires_at"]),
         "MemberUpdate": object(json!({ "revision": int(), "positions": strings() }), &["revision", "positions"]),
         "RecordsTo": object(json!({ "records_to": { "type": "string", "description": "Member ID" } }), &[]),
         "TransferInput": object(json!({ "member": s() }), &["member"]),

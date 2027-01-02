@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ t.admin_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/controls.css">
+<link rel="stylesheet" href="/static/{{ crate::ASSET_VERSION }}/css/admin.css">{% endblock %}
+{% block heading %}{{ t.admin_title }}{% endblock %}
+{% block content %}
+{%- if let Some(n) = notice %}
+<p class="message message-success" role="status">{{ n }}</p>
+{%- endif %}
+{%- if let Some(e) = error %}
+<p class="message message-error" role="alert">{{ e }}</p>
+{%- endif %}
+{%- if let Some((whose, url)) = link %}
+<div class="message message-success" role="status">
+  <p>{{ t.admin_link_for }} <b>{{ whose }}</b>. {{ t.admin_link_text }}</p>
+  <p><code class="id-code admin-link">{{ url }}</code></p>
+</div>
+{%- endif %}
+<div class="panel-grid">
+  <section class="panel panel-wide">
+    <table class="table admin-table">
+      <thead>
+        <tr>
+          <th>{{ t.auth_login }}</th>
+          <th>{{ t.auth_name }}</th>
+          <th>{{ t.profile_id }}</th>
+          <th>{{ t.admin_state }}</th>
+          <th>{{ t.admin_created }}</th>
+          <th>{{ t.admin_last_login }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for a in accounts %}
+        <tr{% if a.blocked %} class="is-muted"{% endif %}>
+          <td><b>{{ a.login }}</b>{% if a.me %} <span class="text-muted">({{ t.admin_you }})</span>{% endif %}</td>
+          <td>{% if let Some(n) = a.name %}{{ n }}{% endif %}</td>
+          <td><code class="id-code">{{ a.id }}</code></td>
+          <td>
+            {%- if a.admin %}<span class="badge badge-auto">{{ t.admin_is_admin }}</span> {% endif %}
+            {%- if a.blocked %}<span class="badge badge-danger">{{ t.admin_is_blocked }}</span> {% endif %}
+            {%- if !a.has_password %}<span class="badge">{{ t.admin_no_password }}</span>{% endif %}
+          </td>
+          <td>{{ a.created }}</td>
+          <td>{% if let Some(d) = a.last_login %}{{ d }}{% else %}<span class="text-muted">{{ t.admin_never }}</span>{% endif %}</td>
+          <td class="admin-actions">
+            <form method="post" action="/admin/users/{{ a.id }}/reset"><button type="submit" class="btn btn-small">{{ t.admin_reset }}</button></form>
+            {%- if !a.me %}
+            {%- if a.blocked %}
+            <form method="post" action="/admin/users/{{ a.id }}/unblock"><button type="submit" class="btn btn-small">{{ t.admin_unblock }}</button></form>
+            {%- else %}
+            <form method="post" action="/admin/users/{{ a.id }}/block"><button type="submit" class="btn btn-small btn-danger">{{ t.admin_block }}</button></form>
+            {%- endif %}
+            {%- if a.admin %}
+            <form method="post" action="/admin/users/{{ a.id }}/unadmin"><button type="submit" class="btn btn-small">{{ t.admin_remove_admin }}</button></form>
+            {%- else %}
+            <form method="post" action="/admin/users/{{ a.id }}/admin"><button type="submit" class="btn btn-small">{{ t.admin_make_admin }}</button></form>
+            {%- endif %}
+            {%- endif %}
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2 class="panel-title">{{ t.admin_new_title }}</h2>
+    <form method="post" action="/admin/users" class="form">
+      <label class="field">
+        <span class="field-label">{{ t.auth_login }}</span>
+        <input class="input" name="login" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]+">
+        <span class="text-muted">{{ t.auth_login_hint }}</span>
+      </label>
+      <label class="field">
+        <span class="field-label">{{ t.auth_name }}</span>
+        <input class="input" name="name" maxlength="100">
+      </label>
+      <p class="text-muted">{{ t.admin_new_hint }}</p>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.admin_create }}</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2 class="panel-title">{{ t.admin_log_title }}</h2>
+    {%- if log.is_empty() %}
+    <p class="text-muted">{{ t.admin_log_empty }}</p>
+    {%- else %}
+    <ul class="admin-log">
+      {%- for e in log %}
+      <li><span class="text-muted">{{ e.at }}</span> · {{ e.by }}: {{ e.what }} — <b>{{ e.whom }}</b></li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+  </section>
+</div>
+{% endblock %}

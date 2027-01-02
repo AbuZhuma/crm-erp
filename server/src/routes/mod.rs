@@ -1,7 +1,9 @@
 //! HTTP handlers. They check input, call the database layer and render; no SQL here.
 
+pub mod admin;
 pub mod api;
 pub mod auth;
+pub mod auth_links;
 pub mod invitations;
 pub mod market;
 pub mod pages;

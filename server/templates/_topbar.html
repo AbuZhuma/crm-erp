@@ -26,7 +26,7 @@
     <div class="stopwatch" id="stopwatch"></div>
 {%- endif %}
     <a class="topbar-user" href="/profile">
-      <span class="topbar-user-name">{{ shell.user.username }}</span>
+      <span class="topbar-user-name">{{ shell.user.name() }}</span>
       <span class="topbar-user-id">{{ shell.user.public_id }}</span>
     </a>
     <form method="post" action="/auth/logout"><button type="submit" class="btn btn-ghost btn-on-dark">{{ t.sign_out }}</button></form>

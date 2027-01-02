@@ -136,6 +136,10 @@ button.stopwatch-face { padding: 0; border: 0; background: none; font: inherit; 
 body.plain { display: grid; place-items: center; min-height: 100vh; padding: var(--s4); }
 .plain-card { width: min(480px, 100%); }
 .plain-card .page-title { margin-bottom: var(--s3); }
+/* Signing in, registering, joining by a link (docs/051) */
+.auth-card .input { max-width: none; }
+.auth-card .field .text-muted { font-size: var(--fs-sm); }
+.auth-aside { margin: var(--s4) 0 0; }
 
 /* The real-time connection mark (live-status.js) */
 .live-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--c-shell-muted); white-space: nowrap; }

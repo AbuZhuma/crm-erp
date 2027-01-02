@@ -8,13 +8,11 @@ pub struct Config {
     pub bind: String,
     pub database_path: PathBuf,
     pub static_dir: PathBuf,
-    /// Public address of this service: `https://crm.abuzhuma.com`.
+    /// Public address of this service: `https://crm.example.com`. Links to join a
+    /// workspace or set a password are made with it.
     pub public_url: String,
-    /// Address of the account service: `https://abuzhuma.com`.
-    pub accounts_url: String,
-    /// Credentials of this service at `accounts_url/admin/services`.
-    pub client_id: String,
-    pub client_secret: String,
+    /// Proxies whose `X-Forwarded-For` names the client (docs/051).
+    pub trusted_proxies: Vec<crate::auth::client_ip::Net>,
     /// Time zone for new users until they choose one.
     pub default_timezone: chrono_tz::Tz,
     /// Folder of packages (docs/004).
@@ -54,6 +52,21 @@ fn required(key: &str) -> Result<String> {
     var(key).with_context(|| format!("{key} is not set"))
 }
 
+/// The host itself and Docker's private networks, where a proxy in front of the
+/// container comes from.
+const DEFAULT_PROXIES: &str = "127.0.0.1, ::1, 172.16.0.0/12";
+
+fn trusted_proxies(list: &str) -> Result<Vec<crate::auth::client_ip::Net>> {
+    list.split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            crate::auth::client_ip::Net::parse(s)
+                .with_context(|| format!("TRUSTED_PROXIES: {s:?} is not an address or a network"))
+        })
+        .collect()
+}
+
 fn without_trailing_slash(url: String) -> String {
     url.trim_end_matches('/').to_string()
 }
@@ -82,9 +95,7 @@ impl Config {
             database_path,
             static_dir: var_or("STATIC_DIR", "web").into(),
             public_url: without_trailing_slash(required("PUBLIC_URL")?),
-            accounts_url: without_trailing_slash(var_or("ACCOUNTS_URL", "https://abuzhuma.com")),
-            client_id: var_or("CLIENT_ID", "crm"),
-            client_secret: required("CLIENT_SECRET")?,
+            trusted_proxies: trusted_proxies(&var_or("TRUSTED_PROXIES", DEFAULT_PROXIES))?,
             default_timezone,
             packages_dir: var_or("PACKAGES_DIR", "packages").into(),
             max_own_workspaces: number("MAX_OWN_WORKSPACES", 50)?,
@@ -105,17 +116,5 @@ impl Config {
             bail!("PUBLIC_URL must be https outside DEV=1");
         }
         Ok(config)
-    }
-
-    /// Where the account service sends the browser back after sign-in. Must be registered
-    /// for this service at `accounts_url/admin/services`.
-    pub fn callback_url(&self) -> String {
-        format!("{}/auth/callback", self.public_url)
-    }
-
-    /// Where the account service sends the browser back after signing out. It must be on
-    /// the same site as `callback_url` (docs/028).
-    pub fn signed_out_url(&self) -> String {
-        format!("{}/auth/signed-out", self.public_url)
     }
 }

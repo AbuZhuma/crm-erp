@@ -67,7 +67,8 @@ pub fn find_live(conn: &Connection, token_hash: &str, now: i64) -> Result<Option
     Ok(conn
         .prepare_cached(&format!(
             "SELECT {COLS}, {user_cols} FROM api_tokens t JOIN users u ON u.public_id = t.user_id
-             WHERE t.token_hash = ?1 AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > ?2)"
+             WHERE t.token_hash = ?1 AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > ?2)
+               AND u.blocked_at IS NULL"
         ))?
         .query_row(params![token_hash, now], |r| {
             let token = from_row(r)?;

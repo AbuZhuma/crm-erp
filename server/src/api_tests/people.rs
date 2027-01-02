@@ -1,5 +1,5 @@
 //! «Сотрудники» through the API (docs/023, 6.4): departments, an employee through the
-//! «Employment» process, the link to a member by abuzhuma login, and people counted by
+//! «Employment» process, the link to a member by login, and people counted by
 //! department.
 
 use serde_json::{json, Value as Json};

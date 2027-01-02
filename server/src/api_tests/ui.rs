@@ -260,31 +260,25 @@ async fn wiki_pages() {
     assert_eq!(anon.page(Method::GET, "/wiki").await.status, 303);
 }
 
-/// «Выйти» closes the CRM session and sends the browser, still with a POST, to abuzhuma
-/// to close its session too; abuzhuma brings it back to «signed out» (docs/028).
+/// «Выйти» closes the session and goes to the sign-in page, which says so; the service
+/// worker wipes this device on the way there (docs/051).
 #[tokio::test]
-async fn signing_out_signs_out_of_abuzhuma_too() {
+async fn signing_out_ends_the_session() {
     let app = TestApp::new("ui-sign-out").await;
     let a = app.user("AZ-00000001").await;
     let r = a.page(Method::POST, "/auth/logout").await;
-    assert_eq!(r.status, StatusCode::TEMPORARY_REDIRECT);
-    let accounts = &app.state.config.accounts_url;
-    assert_eq!(
-        r.headers[header::LOCATION],
-        format!(
-            "{accounts}/oauth/logout?client_id=crm&next=http%3A%2F%2Flocalhost%3A8080%2Fauth%2Fsigned-out"
-        )
-    );
+    assert_eq!(r.status, StatusCode::SEE_OTHER);
+    assert_eq!(r.headers[header::LOCATION], "/auth/login?out=1");
     assert!(r.headers[header::SET_COOKIE]
         .to_str()
         .unwrap()
         .contains("Max-Age=0"));
-    assert_eq!(a.get("/me").await.status, 401, "the CRM session is gone");
+    assert_eq!(a.get("/me").await.status, 401, "the session is gone");
 
     let back = app
         .client(crate::testkit::Auth::None)
-        .page(Method::GET, "/auth/signed-out")
+        .page(Method::GET, "/auth/login?out=1")
         .await;
     assert_eq!(back.status, 200);
-    assert!(html(&back).contains("логин и пароль"), "{}", html(&back));
+    assert!(html(&back).contains("Вы вышли"), "{}", html(&back));
 }

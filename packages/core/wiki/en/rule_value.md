@@ -10,7 +10,7 @@ What rule steps, steps of processes (`set`) and buttons fill fields with. Beside
 | `@record.id` | The ID of the record that set the rule off |
 | `@record.<field>` | A field of that record |
 | `@input.<field>` | What the person entered in the button's dialog |
-| `@member.<field>` | The workspace member whose abuzhuma login or ID is in a text field of the record |
+| `@member.<field>` | The workspace member whose login or ID is in a text field of the record |
 
 In text, words go in braces: `"Payment for {record.title}"`, `"Report for {today}"`, `"{input.note}"`. Braces themselves are `{{` and `}}`.
 

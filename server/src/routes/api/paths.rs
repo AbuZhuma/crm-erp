@@ -90,6 +90,14 @@ pub fn router() -> Router<AppState> {
             &format!("{ws}/members/{{id}}/remove"),
             post(members::remove),
         )
+        .route(
+            &format!("{ws}/invite-links"),
+            get(members::links).post(members::create_link),
+        )
+        .route(
+            &format!("{ws}/invite-links/{{id}}/revoke"),
+            post(members::revoke_link),
+        )
         .route("/invitations", get(members::invitations))
         .route("/invitations/{id}/accept", post(members::accept))
         .route("/invitations/{id}/decline", post(members::decline))

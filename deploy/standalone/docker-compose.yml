@@ -1,0 +1,27 @@
+# crm on one machine of your own (docs/051): `docker compose up -d` next to this file.
+# Put HTTPS in front with your proxy to 127.0.0.1:8080 and pass X-Forwarded-For; the
+# first account registered at /auth/register becomes the server administrator.
+name: crm
+
+services:
+  web:
+    # Or build from the repository: `build: ../..` instead of `image`.
+    image: ghcr.io/abuzhuma/crm:latest
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://crm.example.com   # your address; links are made with it
+      DEFAULT_TIMEZONE: UTC                 # time zone of new accounts
+      # TRUSTED_PROXIES: 127.0.0.1, ::1, 172.16.0.0/12
+      # MAX_OWN_WORKSPACES: 50
+      RUST_LOG: info
+    ports:
+      - "127.0.0.1:8080:8080"   # only the proxy on this machine reaches it
+    volumes:
+      - ./data:/app/data        # the database and files: back this folder up
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

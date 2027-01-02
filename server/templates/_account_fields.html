@@ -1,0 +1,19 @@
+  <label class="field">
+    <span class="field-label">{{ t.auth_login }}</span>
+    <input class="input" name="login" value="{{ form.login }}" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]+" autocomplete="username" autofocus>
+    <span class="text-muted">{{ t.auth_login_hint }}</span>
+  </label>
+  <label class="field">
+    <span class="field-label">{{ t.auth_name }}</span>
+    <input class="input" name="name" value="{{ form.name }}" maxlength="100" autocomplete="name">
+    <span class="text-muted">{{ t.auth_name_hint }}</span>
+  </label>
+  <label class="field">
+    <span class="field-label">{{ t.auth_password }}</span>
+    <input class="input" type="password" name="password" required minlength="10" maxlength="200" autocomplete="new-password">
+    <span class="text-muted">{{ t.auth_password_hint }}</span>
+  </label>
+  <label class="field">
+    <span class="field-label">{{ t.auth_password_repeat }}</span>
+    <input class="input" type="password" name="password2" required minlength="10" maxlength="200" autocomplete="new-password">
+  </label>

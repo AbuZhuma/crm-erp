@@ -1,0 +1,25 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ t.auth_join_title }}{% endblock %}
+{% block heading %}{{ t.auth_join_title }}{% endblock %}
+{% block content %}
+<p>{{ t.auth_join_text }} <b>{{ invited_to }}</b></p>
+{%- if let Some(by) = from %}
+<p class="text-muted">{{ t.auth_join_from }} {{ by }}</p>
+{%- endif %}
+{%- if let Some(e) = error %}
+<p class="message message-error" role="alert">{{ e }}</p>
+{%- endif %}
+{%- if let Some(name) = me %}
+<p>{{ t.auth_join_as }} <b>{{ name }}</b></p>
+<form method="post" action="/auth/join/{{ code }}" class="form">
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.auth_join_button }}</button></div>
+</form>
+{%- else %}
+<p>{{ t.auth_join_register }}</p>
+<form method="post" action="/auth/join/{{ code }}" class="form">
+{% include "_account_fields.html" %}
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t.auth_join_register_button }}</button></div>
+</form>
+<p class="auth-aside">{{ t.auth_have_account }} <a href="/auth/login?next=/auth/join/{{ code }}">{{ t.auth_sign_in }}</a></p>
+{%- endif %}
+{% endblock %}

@@ -16,6 +16,9 @@
     <a class="sidebar-item{% if shell.active == "invitations" %} is-active{% endif %}" href="/invitations"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-mail"/></svg><span>{{ t.nav_invitations }}</span></a>
     <a class="sidebar-item{% if shell.active == "api" %} is-active{% endif %}" href="/api/docs"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-code"/></svg><span>{{ t.nav_api }}</span></a>
     <a class="sidebar-item{% if shell.active == "wiki" %} is-active{% endif %}" href="/wiki"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-book"/></svg><span>{{ t.nav_wiki }}</span></a>
+{%- if shell.user.is_admin %}
+    <a class="sidebar-item{% if shell.active == "admin" %} is-active{% endif %}" href="/admin/users"><svg class="icon" aria-hidden="true"><use href="/static/{{ crate::ASSET_VERSION }}/icons.svg#i-lock"/></svg><span>{{ t.nav_admin }}</span></a>
+{%- endif %}
   </nav>
   <main class="content">
     <header class="page-header"><h1 class="page-title">{% block heading %}{% endblock %}</h1></header>

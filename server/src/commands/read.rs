@@ -4,7 +4,7 @@
 use rusqlite::Connection;
 use serde::Serialize;
 
-use super::access::{self, Access, Need};
+use super::access::{self, Need};
 use super::{journal, records as record_cmds, Caller, Env};
 use crate::access::atoms::{self, ACCESS_MANAGE, RECORDS_CREATE, RECORDS_READ};
 use crate::access::rights::{self, Explained};
@@ -273,16 +273,4 @@ pub fn explain(
             }
         }
     })
-}
-
-/// The caller's own access in a workspace, for checks that run before a command (an
-/// invitation looks the user up in the account service only for those who may invite).
-pub fn access(
-    conn: &Connection,
-    env: &Env,
-    caller: &Caller,
-    ws: &str,
-    need: Need,
-) -> Result<Access, ApiError> {
-    access::workspace(conn, env, caller, ws, need)
 }

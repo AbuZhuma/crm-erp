@@ -6,3 +6,11 @@ members = ["server", "tools/asset-strip"]
 lto = true
 codegen-units = 1
 strip = true
+
+# Password hashes are slow on purpose (docs/051); unoptimised, each one in the tests
+# would take seconds.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

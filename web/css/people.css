@@ -93,3 +93,9 @@
 .journal-who { font-weight: 600; }
 .journal-keys { flex-basis: 100%; padding-left: calc(140px + var(--s3)); font-size: var(--fs-sm); }
 .journal-more { padding: var(--s3) 0; }
+
+/* Open invitation links under the invitations (docs/051) */
+.invite-links { margin-top: var(--s5); }
+.invite-link-list { margin: var(--s2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s2); }
+.invite-link-row { display: flex; align-items: center; gap: var(--s4); }
+.invite-link-row .btn { margin-left: auto; }
